@@ -140,9 +140,9 @@ largos de muslo/s: el movimiento más lento es la preparación, cuando la muñec
 mientras se acomoda la cadera.
 Una repetición solo cuenta si en algún momento el torso queda a menos de 30° de la vertical
 (bloqueo): un intento fallido mueve la barra pero deja a la persona inclinada sobre ella. El
-momento del bloqueo es el primer cuadro a menos de 0.05 largos de muslo de la posición más alta de
-la barra: mientras se sostiene el bloqueo la barra casi no se mueve, así que el cuadro más alto en
-sí depende del ruido de los puntos.
+momento del bloqueo es el primer cuadro en que el torso queda a menos de 10° de su ángulo más
+vertical en la repetición, no el cuadro con la barra más alta: el punto de la muñeca salta hacia
+arriba cuando empieza la bajada, y cuánto salta cambia según el procesador.
 
 | Métrica | Significado |
 |---|---|

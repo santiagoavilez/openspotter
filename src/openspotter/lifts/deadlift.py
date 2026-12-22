@@ -31,10 +31,10 @@ LIFTOFF_SPEED = 0.5
 # moves the bar but leaves the lifter bent over it: real lockouts measured 0-10 deg, a failed
 # pull stayed above 60 deg.
 LOCKOUT_MAX_TORSO_DEG = 30.0
-# Lockout time = the first frame within this band (thigh lengths) of the highest bar position.
-# The bar barely moves while the lockout is held, so the highest frame itself is set by landmark
-# noise, which differs between CPUs: it moved one lockout by almost 1 s.
-LOCKOUT_BAND = 0.05
+# Lockout time = the first frame where the (smoothed) torso is within this many degrees of its
+# most upright angle in the rep. Not the highest bar frame: the wrist landmark jumps up when the
+# lowering starts, and that jump differs between CPUs (it moved lockouts by over 1 s).
+LOCKOUT_TORSO_MARGIN_DEG = 10.0
 
 
 def analyze(seq: PoseSequence, rules: DeadliftRules, cfg: DetectionConfig) -> DeadliftResult:
@@ -47,6 +47,7 @@ def analyze(seq: PoseSequence, rules: DeadliftRules, cfg: DetectionConfig) -> De
     # np.gradient needs two samples; a one-frame clip has no motion (and no reps).
     bar_speed = np.gradient(bar_rise) * fps if len(bar_rise) > 1 else np.zeros_like(bar_rise)
     torso = [torso_angle_deg(a, b) for a, b in zip(shoulder, hip, strict=True)]
+    torso_smooth = moving_average(np.array(torso), window)
     windows = [
         w
         for w in detect_reps(bar_rise, fps, cfg)
@@ -54,7 +55,9 @@ def analyze(seq: PoseSequence, rules: DeadliftRules, cfg: DetectionConfig) -> De
     ]
     liftoffs = [first_index_above(bar_speed, w.start, w.peak, LIFTOFF_SPEED) for w in windows]
     lockouts = [
-        first_index_above(bar_rise, s, w.peak, bar_rise[w.peak] - LOCKOUT_BAND)
+        first_index_above(
+            -torso_smooth, s, w.end, -(min(torso_smooth[s : w.end + 1]) + LOCKOUT_TORSO_MARGIN_DEG)
+        )
         for w, s in zip(windows, liftoffs, strict=True)
     ]
     fastest_pull = min(

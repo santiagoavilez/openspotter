@@ -26,8 +26,8 @@ The core knows nothing about Claude: it takes a video and returns a JSON.
   ([evals](../../evals/README.md)).
 - Across machines the output is close but not identical: MediaPipe's landmarks change slightly
   with the CPU. On the sample deadlift, an Intel and an AMD machine agreed on the reps and the
-  liftoffs but put one lockout almost 1 s apart, until lockout became the first frame near the top
-  instead of the highest one. Metrics have to be defined so that small landmark noise cannot move
+  liftoffs but put lockouts up to 1.2 s apart: the highest bar frame followed a wrist landmark jump
+  at the start of the lowering. Lockout is now taken from the torso reaching upright. Metrics have to be defined so that small landmark noise cannot move
   them far.
 - The coach can only talk about what the core measures: a fault with no metric goes unnoticed.
 - Changing a threshold changes the output, so thresholds live in versioned rules files
