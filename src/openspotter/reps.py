@@ -1,4 +1,4 @@
-"""Rep detection for a side-view squat. Pure functions over landmark arrays."""
+"""Rep detection over an excursion signal, for any lift. Pure functions over landmark arrays."""
 
 from dataclasses import dataclass
 from typing import Literal
@@ -11,7 +11,12 @@ from openspotter.pose.base import CORE_JOINTS, PoseSequence, Side, joint_index
 @dataclass(frozen=True)
 class DetectionConfig:
     """Thresholds in thigh lengths (hip-knee distance), measured from the resting position:
-    standing hip height for a squat, bar on the floor for a deadlift."""
+    standing hip height for a squat, bar on the floor for a deadlift.
+
+    Tuned on the squat hip. They also fit the deadlift bar: it travels about 1.6 thigh lengths
+    from the floor to lockout (min_travel 0.5 rejects bar shuffles and setup creep), and a pull
+    takes longer than min_duration_s.
+    """
 
     smooth_s: float = 0.2  # moving-average window
     enter: float = 0.25  # leaving the rest position: a rep starts once it moves this far
@@ -32,8 +37,7 @@ def choose_side(seq: PoseSequence) -> Side:
     """The side whose shoulder, hip, knee and ankle are most visible on average."""
 
     def mean_visibility(side: Side) -> float:
-        idx = [joint_index(j, side) for j in CORE_JOINTS]
-        return float(np.mean([f.visibility[idx].mean() if f else 0.0 for f in seq.frames]))
+        return float(visibility_track(seq, CORE_JOINTS, side).mean())
 
     return "left" if mean_visibility("left") >= mean_visibility("right") else "right"
 
@@ -78,14 +82,14 @@ def excursion_signal(
     return s - np.percentile(s, 5)  # most of a set is spent at or near the rest position
 
 
-State = Literal["waiting", "up", "descending", "ascending"]
+State = Literal["waiting", "rest", "out", "back"]
 
 
 def detect_reps(
-    depth: np.ndarray, fps: float, cfg: DetectionConfig | None = None
+    excursion: np.ndarray, fps: float, cfg: DetectionConfig | None = None
 ) -> list[RepWindow]:
-    """Hysteresis state machine over an excursion signal: up -> descending -> (peak) ->
-    ascending -> up, where "up" is the rest position (named after the squat).
+    """Hysteresis state machine over an excursion signal: rest -> out -> (peak) -> back ->
+    rest. Squat: out = descending, back = ascending. Deadlift: out = pull, back = lowering.
 
     Starts in `waiting`, so a video that begins mid-rep does not count that partial rep.
     """
@@ -93,21 +97,21 @@ def detect_reps(
     reps: list[RepWindow] = []
     state: State = "waiting"
     last_top = start = peak = 0
-    for i, d in enumerate(depth):
-        if state in ("waiting", "up"):
+    for i, d in enumerate(excursion):
+        if state in ("waiting", "rest"):
             if d <= cfg.top_band:
-                state, last_top = "up", i
-            elif state == "up" and d > cfg.enter:
-                state, start, peak = "descending", last_top, i
-        elif state == "descending":
-            if d > depth[peak]:
+                state, last_top = "rest", i
+            elif state == "rest" and d > cfg.enter:
+                state, start, peak = "out", last_top, i
+        elif state == "out":
+            if d > excursion[peak]:
                 peak = i
-            elif d < depth[peak] - cfg.reverse:
-                state = "ascending"
-        elif d > depth[peak]:  # ascending, then went lower again
-            state, peak = "descending", i
+            elif d < excursion[peak] - cfg.reverse:
+                state = "back"
+        elif d > excursion[peak]:  # on the way back, then went farther out again
+            state, peak = "out", i
         elif d <= cfg.top_band:
-            if depth[peak] >= cfg.min_travel and (i - start) / fps >= cfg.min_duration_s:
+            if excursion[peak] >= cfg.min_travel and (i - start) / fps >= cfg.min_duration_s:
                 reps.append(RepWindow(start, peak, i))
-            state, last_top = "up", i
+            state, last_top = "rest", i
     return reps

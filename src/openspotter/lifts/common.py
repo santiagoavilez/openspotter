@@ -31,7 +31,10 @@ def prepare(seq: PoseSequence, joints: list[str]) -> Tracks:
     side = choose_side(seq)
     tracks = {j: joint_track(seq, j, side) for j in joints}
     width_ratio = view_width_ratio(
-        *(joint_track(seq, j, s) for j in ("shoulder", "hip") for s in ("left", "right"))
+        l_shoulder=joint_track(seq, "shoulder", "left"),
+        r_shoulder=joint_track(seq, "shoulder", "right"),
+        l_hip=joint_track(seq, "hip", "left"),
+        r_hip=joint_track(seq, "hip", "right"),
     )
     return Tracks(
         side=side,

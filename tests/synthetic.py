@@ -25,7 +25,7 @@ def frame(
         xy[joint_index("hip", s)] = hip
         xy[joint_index("knee", s)] = KNEE
         xy[joint_index("ankle", s)] = ANKLE
-        xy[joint_index("shoulder", s)] = hip + np.array([80.0 * min(depth, 1.0), -250.0])
+        xy[joint_index("shoulder", s)] = hip + np.array([80.0 * min(depth, 1.0), -TORSO])
     for j in ("shoulder", "hip", "knee", "ankle"):
         xy[joint_index(j, "left")] += np.array([width * TORSO, 0.0])
     vis = np.full(NUM_LANDMARKS, 0.3)

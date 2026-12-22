@@ -10,4 +10,4 @@ bar:
 confidence:
   min: 0.6
 view:
-  max_width_ratio: 0.3   # (shoulder + hip width) / torso; see rules/squat.yaml
+  max_width_ratio: 0.3   # mean of shoulder and hip width / torso length; see rules/squat.yaml

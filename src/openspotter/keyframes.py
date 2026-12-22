@@ -5,10 +5,10 @@ from pathlib import Path
 import cv2
 
 from openspotter.models import DeadliftRep, DeadliftResult, SquatRep, SquatResult
-from openspotter.pose.base import PoseSequence, joint_index
+from openspotter.pose.base import CORE_JOINTS, PoseSequence, joint_index
 from openspotter.video import VideoError, read_bgr_frame
 
-SQUAT_CHAIN = ["shoulder", "hip", "knee", "ankle"]
+SQUAT_CHAIN = CORE_JOINTS
 DEADLIFT_CHAIN = ["wrist", "elbow", "shoulder", "hip", "knee", "ankle"]
 
 

@@ -119,3 +119,16 @@ def test_collapsed_torso_is_low_confidence_not_judged():
     rep = analyze(seq, RULES).reps[0]
     assert rep.view_width_ratio is None
     assert rep.flags == ["low_confidence"]
+
+
+@pytest.mark.parametrize(("offset", "flagged"), [(0.01, False), (-0.01, True)])
+def test_view_limit_from_the_rules_is_honored_at_the_threshold(offset: float, flagged: bool):
+    from openspotter.rules import ViewRules
+
+    seq = sequence(squat_depths(1), width=0.2)
+    ratio = analyze(seq, RULES).reps[0].view_width_ratio
+    assert ratio is not None
+    rules = RULES.model_copy(update={"view": ViewRules(max_width_ratio=ratio + offset)})
+    rep = analyze(seq, rules).reps[0]
+    assert ("wrong_view" in rep.flags) is flagged
+    assert (rep.depth_ok is None) is flagged
