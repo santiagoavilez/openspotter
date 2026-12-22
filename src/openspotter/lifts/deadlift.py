@@ -27,6 +27,10 @@ JOINTS = [*CORE_JOINTS, "wrist"]
 # Liftoff = the bar rising faster than this (thigh lengths/s). Slower movement is setup creep:
 # the wrist drifts up while the hips set, before the bar leaves the floor.
 LIFTOFF_SPEED = 0.5
+# Lockout = the torso gets this close to vertical at some point of the rep. A failed attempt
+# moves the bar but leaves the lifter bent over it: real lockouts measured 0-10 deg, a failed
+# pull stayed above 60 deg.
+LOCKOUT_MAX_TORSO_DEG = 30.0
 
 
 def analyze(seq: PoseSequence, rules: DeadliftRules, cfg: DetectionConfig) -> DeadliftResult:
@@ -38,7 +42,12 @@ def analyze(seq: PoseSequence, rules: DeadliftRules, cfg: DetectionConfig) -> De
     bar_x = moving_average(wrist[:, 0], window)
     # np.gradient needs two samples; a one-frame clip has no motion (and no reps).
     bar_speed = np.gradient(bar_rise) * fps if len(bar_rise) > 1 else np.zeros_like(bar_rise)
-    windows = detect_reps(bar_rise, fps, cfg)
+    torso = [torso_angle_deg(a, b) for a, b in zip(shoulder, hip, strict=True)]
+    windows = [
+        w
+        for w in detect_reps(bar_rise, fps, cfg)
+        if min(torso[w.start : w.end + 1]) <= LOCKOUT_MAX_TORSO_DEG
+    ]
     liftoffs = [first_index_above(bar_speed, w.start, w.peak, LIFTOFF_SPEED) for w in windows]
     fastest_pull = min(
         ((w.peak - s) / fps for w, s in zip(windows, liftoffs, strict=True)), default=1.0

@@ -90,6 +90,8 @@ MediaPipe has no bar landmark, so the **wrist stands in for the bar**. The same 
 on the bar rising from the floor (rest position: bar on the floor; peak: lockout). Liftoff is the
 first frame where the bar rises faster than 0.5 thigh lengths/s: slower movement is setup, when
 the wrist creeps up while the hips set.
+A rep only counts if the torso gets within 30° of vertical at some point (lockout): a failed
+attempt moves the bar but leaves the lifter bent over it.
 
 | Metric | Meaning |
 |---|---|
