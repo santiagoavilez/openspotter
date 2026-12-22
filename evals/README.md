@@ -21,7 +21,8 @@ See `labels.example.csv`.
 ## Rep counting
 
 `rep_counts.csv` holds one row per clip: `clip` (file name), `lift` and `true_reps` counted by
-hand. Then:
+hand. Count only reps that start inside the clip: openspotter waits to see the lifter at rest
+before counting, so a rep already under way in the first frame is left out by design. Then:
 
 ```bash
 uv run python -m evals.rep_count path/to/videos
