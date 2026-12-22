@@ -2,7 +2,7 @@
 
 Open-source AI spotter: rep-by-rep lifting form checks from a phone video, as a Claude Code plugin.
 
-<!-- Demo GIF goes here (roadmap M1). -->
+![Deadlift form check: skeleton, bar path and rep counter](docs/demo.gif)
 
 ## Install
 
@@ -138,7 +138,7 @@ injuries. If something hurts, see a qualified professional.
 
 ## Roadmap
 
-- **M1:** ~~overlay video (skeleton, hip path and rep number)~~ (done: `--overlay`), the demo GIF.
+- **M1:** ~~overlay video (skeleton, hip path and rep number)~~ (done: `--overlay`), ~~the demo GIF~~ (done).
   Plate detection for real scale (45 cm), centimeters, bar path and m/s.
 - **M2:** ~~side-view deadlift (back angle at liftoff, bar drift, hips rising before the bar)~~
   (done) and bench press. Front-view squat (knees caving in, hip shift).
