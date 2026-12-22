@@ -38,6 +38,21 @@ Supported: back squat and conventional deadlift, both from the side. Film it fol
 [protocol/squat-side.md](protocol/squat-side.md) or
 [protocol/deadlift-side.md](protocol/deadlift-side.md).
 
+### Troubleshooting
+
+**`SSL certificate problem: unable to get local issuer certificate` when adding the marketplace
+(Windows).** Git is using its own certificate list instead of the Windows one, which fails on
+networks where an antivirus or proxy inspects HTTPS. Make Git use the Windows certificate store,
+check that it can reach GitHub, then add the marketplace again:
+
+```powershell
+git config --global http.sslBackend schannel
+git ls-remote https://github.com/santiagoavilez/openspotter.git
+```
+
+Do not turn off `http.sslVerify`: that disables HTTPS checks for every repository. The SSH error
+printed next to it only means that the machine has no SSH key for GitHub; HTTPS is enough.
+
 ## Try it without filming
 
 Download a sample side-view deadlift (the author: 3 reps and one failed attempt; background blurred,

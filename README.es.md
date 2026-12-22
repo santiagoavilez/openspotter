@@ -43,6 +43,22 @@ Soportado: sentadilla trasera y peso muerto convencional, ambos filmados de cost
 siguiendo [protocol/squat-side.md](protocol/squat-side.md) o
 [protocol/deadlift-side.md](protocol/deadlift-side.md) (en inglés).
 
+### Solución de problemas
+
+**`SSL certificate problem: unable to get local issuer certificate` al agregar el marketplace
+(Windows).** Git usa su propia lista de certificados en lugar de la de Windows, y eso falla en redes
+donde un antivirus o un proxy inspecciona HTTPS. Haz que Git use el almacén de certificados de
+Windows, comprueba que llega a GitHub y vuelve a agregar el marketplace:
+
+```powershell
+git config --global http.sslBackend schannel
+git ls-remote https://github.com/santiagoavilez/openspotter.git
+```
+
+No desactives `http.sslVerify`: eso apaga la verificación de HTTPS para todos los repositorios. El
+error de SSH que aparece al lado solo significa que la máquina no tiene una clave SSH para GitHub;
+con HTTPS alcanza.
+
 ## Pruébalo sin filmar
 
 Descarga un peso muerto de ejemplo filmado de costado (el autor: 3 repeticiones y un intento
