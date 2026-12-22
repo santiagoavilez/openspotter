@@ -14,10 +14,13 @@ The video never leaves the user's machine. Never upload it, never send it to any
 
 ## Steps
 
-1. **Confirm the lift and the view.** Supported: the barbell back squat (`squat`) and the
-   conventional deadlift (`deadlift`), both filmed from the side. For another lift or view, say it
-   is not supported yet and point to the roadmap in the README (bench and front-view squat are
-   planned). Stop there.
+1. **Find the lift.** Supported: the barbell back squat (`squat`) and the conventional deadlift
+   (`deadlift`), both filmed from the side. Take the lift from the user's message or the file name
+   (`deadlift-side.mp4` is a deadlift; `sentadilla`, `peso muerto`, `PM` and other languages
+   count). Ask only when neither names it, with one short question. Do not ask about the view:
+   assume side, the tool flags reps filmed from another angle as `wrong_view`. If the user names
+   another lift or view, say it is not supported yet and point to the roadmap in the README (bench
+   and front-view squat are planned). Stop there.
 2. **Check `uv`.** Run `uv --version`. If it fails, explain how to install it
    (<https://docs.astral.sh/uv/getting-started/installation/>) and stop.
 3. **Analyze.** Create a temp dir with `mktemp -d`, then run:
