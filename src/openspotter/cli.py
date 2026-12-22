@@ -10,7 +10,7 @@ from pydantic import ValidationError
 
 from openspotter.analysis import NoPersonDetectedError
 from openspotter.analysis import analyze as analyze_poses
-from openspotter.models import AnalysisResult
+from openspotter.models import RESULT_ADAPTER
 from openspotter.pose.base import PoseSequence
 from openspotter.rules import default_rules_path, load_rules
 from openspotter.video import VideoError, iter_rgb_frames, probe_fps
@@ -78,7 +78,7 @@ def analyze(
 
 
 def schema_json() -> str:
-    return json.dumps(AnalysisResult.model_json_schema(), indent=2) + "\n"
+    return json.dumps(RESULT_ADAPTER.json_schema(), indent=2) + "\n"
 
 
 @app.command()

@@ -14,7 +14,10 @@ JOINTS: dict[str, tuple[int, int]] = {
     "hip": (23, 24),
     "knee": (25, 26),
     "ankle": (27, 28),
+    "elbow": (13, 14),
+    "wrist": (15, 16),
 }
+CORE_JOINTS = ["shoulder", "hip", "knee", "ankle"]
 NUM_LANDMARKS = 33
 
 

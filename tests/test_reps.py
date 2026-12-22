@@ -1,6 +1,12 @@
 import numpy as np
 
-from openspotter.reps import DetectionConfig, choose_side, depth_signal, detect_reps, joint_track
+from openspotter.reps import (
+    DetectionConfig,
+    choose_side,
+    detect_reps,
+    excursion_signal,
+    joint_track,
+)
 from tests.synthetic import THIGH, sequence, squat_depths
 
 
@@ -8,7 +14,7 @@ def count(depths: list[float], fps: float = 30.0) -> int:
     seq = sequence(depths, fps)
     hip = joint_track(seq, "hip", choose_side(seq))
     cfg = DetectionConfig()
-    return len(detect_reps(depth_signal(hip, THIGH, fps, cfg), fps, cfg))
+    return len(detect_reps(excursion_signal(hip[:, 1], THIGH, fps, cfg), fps, cfg))
 
 
 def test_three_reps_are_counted():

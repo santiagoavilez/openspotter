@@ -5,33 +5,34 @@ from typing import Literal
 
 import numpy as np
 
-from openspotter.pose.base import JOINTS, PoseSequence, Side, joint_index
+from openspotter.pose.base import CORE_JOINTS, PoseSequence, Side, joint_index
 
 
 @dataclass(frozen=True)
 class DetectionConfig:
-    """Thresholds in thigh lengths (hip-knee distance) below standing hip height."""
+    """Thresholds in thigh lengths (hip-knee distance), measured from the resting position:
+    standing hip height for a squat, bar on the floor for a deadlift."""
 
     smooth_s: float = 0.2  # moving-average window
-    enter: float = 0.25  # leaving the top: a rep starts once the hip drops this far
-    top_band: float = 0.10  # back within this band of standing height: the rep ends
-    reverse: float = 0.10  # rise from the running bottom that switches descending -> ascending
-    min_travel: float = 0.5  # shallower excursions are noise or unracking, not reps
+    enter: float = 0.25  # leaving the rest position: a rep starts once it moves this far
+    top_band: float = 0.10  # back within this band of the rest position: the rep ends
+    reverse: float = 0.10  # return from the running peak that switches out -> back
+    min_travel: float = 0.5  # shorter excursions are noise or unracking, not reps
     min_duration_s: float = 0.6
 
 
 @dataclass(frozen=True)
 class RepWindow:
-    start: int  # last frame at the top before descending
-    bottom: int  # lowest hip position
-    end: int  # first frame back at the top
+    start: int  # last frame at the rest position (standing for a squat, floor for a deadlift)
+    peak: int  # farthest point: squat bottom, deadlift lockout
+    end: int  # first frame back at the rest position
 
 
 def choose_side(seq: PoseSequence) -> Side:
     """The side whose shoulder, hip, knee and ankle are most visible on average."""
 
     def mean_visibility(side: Side) -> float:
-        idx = [joint_index(j, side) for j in JOINTS]
+        idx = [joint_index(j, side) for j in CORE_JOINTS]
         return float(np.mean([f.visibility[idx].mean() if f else 0.0 for f in seq.frames]))
 
     return "left" if mean_visibility("left") >= mean_visibility("right") else "right"
@@ -65,10 +66,16 @@ def moving_average(x: np.ndarray, window: int) -> np.ndarray:
     return np.convolve(padded, np.ones(window) / window, mode="valid")
 
 
-def depth_signal(hip: np.ndarray, thigh: float, fps: float, cfg: DetectionConfig) -> np.ndarray:
-    """Hip drop below standing height, in thigh lengths (image y grows downward)."""
-    s = moving_average(hip[:, 1] / thigh, round(cfg.smooth_s * fps))
-    return s - np.percentile(s, 5)  # the lifter stands for most of a set
+def excursion_signal(
+    y: np.ndarray, thigh: float, fps: float, cfg: DetectionConfig, downward: bool = True
+) -> np.ndarray:
+    """Distance from the rest position in thigh lengths, positive away from rest.
+
+    `downward=True` for a point that drops during the rep (squat hip; image y grows downward),
+    False for one that rises (deadlift bar).
+    """
+    s = moving_average((y if downward else -y) / thigh, round(cfg.smooth_s * fps))
+    return s - np.percentile(s, 5)  # most of a set is spent at or near the rest position
 
 
 State = Literal["waiting", "up", "descending", "ascending"]
@@ -77,29 +84,30 @@ State = Literal["waiting", "up", "descending", "ascending"]
 def detect_reps(
     depth: np.ndarray, fps: float, cfg: DetectionConfig | None = None
 ) -> list[RepWindow]:
-    """Hysteresis state machine: up -> descending -> (bottom) -> ascending -> up.
+    """Hysteresis state machine over an excursion signal: up -> descending -> (peak) ->
+    ascending -> up, where "up" is the rest position (named after the squat).
 
     Starts in `waiting`, so a video that begins mid-rep does not count that partial rep.
     """
     cfg = cfg or DetectionConfig()
     reps: list[RepWindow] = []
     state: State = "waiting"
-    last_top = start = bottom = 0
+    last_top = start = peak = 0
     for i, d in enumerate(depth):
         if state in ("waiting", "up"):
             if d <= cfg.top_band:
                 state, last_top = "up", i
             elif state == "up" and d > cfg.enter:
-                state, start, bottom = "descending", last_top, i
+                state, start, peak = "descending", last_top, i
         elif state == "descending":
-            if d > depth[bottom]:
-                bottom = i
-            elif d < depth[bottom] - cfg.reverse:
+            if d > depth[peak]:
+                peak = i
+            elif d < depth[peak] - cfg.reverse:
                 state = "ascending"
-        elif d > depth[bottom]:  # ascending, then went lower again
-            state, bottom = "descending", i
+        elif d > depth[peak]:  # ascending, then went lower again
+            state, peak = "descending", i
         elif d <= cfg.top_band:
-            if depth[bottom] >= cfg.min_travel and (i - start) / fps >= cfg.min_duration_s:
-                reps.append(RepWindow(start, bottom, i))
+            if depth[peak] >= cfg.min_travel and (i - start) / fps >= cfg.min_duration_s:
+                reps.append(RepWindow(start, peak, i))
             state, last_top = "up", i
     return reps

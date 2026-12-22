@@ -5,7 +5,7 @@ import pytest
 from typer.testing import CliRunner
 
 from openspotter import cli
-from openspotter.models import AnalysisResult
+from openspotter.models import RESULT_ADAPTER
 from openspotter.pose.base import PoseSequence
 from tests.synthetic import sequence, squat_depths
 
@@ -28,7 +28,7 @@ def test_analyze_prints_valid_json(monkeypatch: pytest.MonkeyPatch, video: Path)
     monkeypatch.setattr(cli, "load_poses", fake_poses(sequence(squat_depths(3))))
     result = runner.invoke(cli.app, ["analyze", str(video), "--lift", "squat", "--view", "side"])
     assert result.exit_code == 0, result.output
-    parsed = AnalysisResult.model_validate_json(result.stdout)
+    parsed = RESULT_ADAPTER.validate_json(result.stdout)
     assert parsed.summary.reps == 3
     assert json.loads(result.stdout)["schema"] == "openspotter.result.v1"
 
@@ -40,7 +40,7 @@ def test_analyze_writes_out_file(monkeypatch: pytest.MonkeyPatch, video: Path, t
     result = runner.invoke(cli.app, args)
     assert result.exit_code == 0
     assert result.stdout == ""
-    assert AnalysisResult.model_validate_json(out.read_text()).summary.reps == 1
+    assert RESULT_ADAPTER.validate_json(out.read_text()).summary.reps == 1
 
 
 @pytest.mark.parametrize(("lift", "view"), [("bench", "side"), ("squat", "front")])
@@ -73,7 +73,7 @@ def test_nobody_detected_exits_3(monkeypatch: pytest.MonkeyPatch, video: Path):
 
 
 def test_schema_file_is_in_sync_with_the_model():
-    assert json.loads(SCHEMA_FILE.read_text()) == AnalysisResult.model_json_schema(), (
+    assert json.loads(SCHEMA_FILE.read_text()) == RESULT_ADAPTER.json_schema(), (
         "regenerate with: uv run openspotter schema > schemas/result.v1.json"
     )
 
@@ -81,4 +81,4 @@ def test_schema_file_is_in_sync_with_the_model():
 def test_schema_command_prints_the_schema():
     result = runner.invoke(cli.app, ["schema"])
     assert result.exit_code == 0
-    assert json.loads(result.stdout) == AnalysisResult.model_json_schema()
+    assert json.loads(result.stdout) == RESULT_ADAPTER.json_schema()

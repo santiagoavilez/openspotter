@@ -2,7 +2,7 @@
 
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, TypeAdapter
 
 from openspotter.pose.base import Side
 
@@ -26,7 +26,7 @@ class RulesInfo(_Model):
     status: Literal["draft", "reviewed"]
 
 
-class Rep(_Model):
+class SquatRep(_Model):
     n: int = Field(ge=1)
     start_s: float
     bottom_s: float
@@ -59,22 +59,29 @@ class Rep(_Model):
     flags: list[FlagCode]
 
 
-class Summary(_Model):
+class SquatSummary(_Model):
     reps: int
     depth_ok: int
     low_confidence: int
     wrong_view: int
 
 
-class AnalysisResult(_Model):
+class _ResultBase(_Model):
     model_config = ConfigDict(serialize_by_alias=True, validate_by_name=True)
 
     schema_id: Literal["openspotter.result.v1"] = Field(default=SCHEMA_ID, alias="schema")
     tool_version: str
+
+
+class SquatResult(_ResultBase):
     lift: Literal["squat"]
     view: Literal["side"]
     side_used: Side
     video: VideoInfo
     rules: RulesInfo
-    reps: list[Rep]
-    summary: Summary
+    reps: list[SquatRep]
+    summary: SquatSummary
+
+
+AnalysisResult = SquatResult
+RESULT_ADAPTER: TypeAdapter[AnalysisResult] = TypeAdapter(AnalysisResult)

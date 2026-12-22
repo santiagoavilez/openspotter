@@ -1,6 +1,29 @@
 {
   "$defs": {
-    "Rep": {
+    "RulesInfo": {
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "title": "Version",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "draft",
+            "reviewed"
+          ],
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "version",
+        "status"
+      ],
+      "title": "RulesInfo",
+      "type": "object"
+    },
+    "SquatRep": {
       "additionalProperties": false,
       "properties": {
         "n": {
@@ -101,33 +124,10 @@
         "view_width_ratio",
         "flags"
       ],
-      "title": "Rep",
+      "title": "SquatRep",
       "type": "object"
     },
-    "RulesInfo": {
-      "additionalProperties": false,
-      "properties": {
-        "version": {
-          "title": "Version",
-          "type": "string"
-        },
-        "status": {
-          "enum": [
-            "draft",
-            "reviewed"
-          ],
-          "title": "Status",
-          "type": "string"
-        }
-      },
-      "required": [
-        "version",
-        "status"
-      ],
-      "title": "RulesInfo",
-      "type": "object"
-    },
-    "Summary": {
+    "SquatSummary": {
       "additionalProperties": false,
       "properties": {
         "reps": {
@@ -153,7 +153,7 @@
         "low_confidence",
         "wrong_view"
       ],
-      "title": "Summary",
+      "title": "SquatSummary",
       "type": "object"
     },
     "VideoInfo": {
@@ -219,13 +219,13 @@
     },
     "reps": {
       "items": {
-        "$ref": "#/$defs/Rep"
+        "$ref": "#/$defs/SquatRep"
       },
       "title": "Reps",
       "type": "array"
     },
     "summary": {
-      "$ref": "#/$defs/Summary"
+      "$ref": "#/$defs/SquatSummary"
     }
   },
   "required": [
@@ -238,6 +238,6 @@
     "reps",
     "summary"
   ],
-  "title": "AnalysisResult",
+  "title": "SquatResult",
   "type": "object"
 }
