@@ -38,8 +38,8 @@ Supported: back squat and conventional deadlift, both from the side. Film it fol
 
 ## Try it without filming
 
-Download a sample side-view deadlift (the author, 3 reps and one failed attempt; metadata and audio
-removed) and check it:
+Download a sample side-view deadlift (the author: 3 reps and one failed attempt; background blurred,
+metadata and audio removed) and check it:
 
 ```bash
 curl -LO https://github.com/santiagoavilez/openspotter/releases/download/v0.1.0/deadlift-side.mp4
@@ -50,7 +50,7 @@ curl -LO https://github.com/santiagoavilez/openspotter/releases/download/v0.1.0/
 ```
 
 Or with the CLI, from a clone: `uv run openspotter analyze deadlift-side.mp4 --lift deadlift --view side`.
-It should find 3 reps, at 9.4 s, 15.2 s and 21.5 s; the failed attempt is not counted.
+It should find 3 reps, lifting off at 0.8 s, 6.7 s and 13.0 s; the failed attempt is not counted.
 
 ## How it works
 
