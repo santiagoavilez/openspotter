@@ -2,7 +2,7 @@
 
 Open-source AI spotter: rep-by-rep lifting form checks from a phone video, as a Claude Code plugin.
 
-<!-- Demo GIF goes here (roadmap M1). -->
+![Deadlift form check: skeleton, bar path and rep counter](docs/demo.gif)
 
 ## Install
 
@@ -70,8 +70,9 @@ out. `--out` and `--overlay` refuse to overwrite the input video.
 ### Rep detection
 
 The hip height is normalized by the thigh length (median hip-knee distance over the video),
-smoothed with a 0.2 s moving average and measured from standing height. A hysteresis state
-machine goes up → descending → bottom → ascending → up:
+smoothed with a 0.2 s moving average and measured from standing height, found over a
+centered 10 s window rather than the whole video, so a camera that drifts slowly does not lose
+reps. A hysteresis state machine goes up → descending → bottom → ascending → up:
 
 | Threshold | Value (thigh lengths) |
 |---|---|
@@ -80,6 +81,7 @@ machine goes up → descending → bottom → ascending → up:
 | Descending switches to ascending after rising from the bottom by | 0.10 |
 | Minimum travel to count as a rep | 0.5 |
 | Minimum rep duration | 0.6 s |
+| Window for the rest position | 10 s |
 
 Detection only starts once the lifter is seen standing, so unracking, walking out and a video
 that starts mid-rep are not counted.
@@ -90,6 +92,8 @@ MediaPipe has no bar landmark, so the **wrist stands in for the bar**. The same 
 on the bar rising from the floor (rest position: bar on the floor; peak: lockout). Liftoff is the
 first frame where the bar rises faster than 0.5 thigh lengths/s: slower movement is setup, when
 the wrist creeps up while the hips set.
+A rep only counts if the torso gets within 30° of vertical at some point (lockout): a failed
+attempt moves the bar but leaves the lifter bent over it.
 
 | Metric | Meaning |
 |---|---|
@@ -111,6 +115,10 @@ pull itself: hips that rise during the setup, before liftoff, are not flagged.
 
 The `pose_landmarker_full` model is downloaded on first use to `~/.cache/openspotter/models/`
 and checked against a pinned SHA-256. It is never committed.
+
+## Design decisions
+
+The product decisions and their tradeoffs are recorded in [docs/adr](docs/adr/README.md).
 
 ## Privacy
 
@@ -138,7 +146,7 @@ injuries. If something hurts, see a qualified professional.
 
 ## Roadmap
 
-- **M1:** ~~overlay video (skeleton, hip path and rep number)~~ (done: `--overlay`), the demo GIF.
+- **M1:** ~~overlay video (skeleton, hip path and rep number)~~ (done: `--overlay`), ~~the demo GIF~~ (done).
   Plate detection for real scale (45 cm), centimeters, bar path and m/s.
 - **M2:** ~~side-view deadlift (back angle at liftoff, bar drift, hips rising before the bar)~~
   (done) and bench press. Front-view squat (knees caving in, hip shift).

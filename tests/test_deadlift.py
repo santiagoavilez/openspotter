@@ -93,3 +93,18 @@ def test_squat_schema_rejects_deadlift_flags():
     data["reps"][0]["flags"] = ["bar_drift"]
     with pytest.raises(ValidationError):
         RESULT_ADAPTER.validate_python(data)
+
+
+def test_failed_attempt_without_lockout_is_not_a_rep():
+    # The bar rises 0.4 of the way (0.64 thigh lengths, above min_travel) but the torso stays
+    # bent: no lockout, so only the two completed pulls count.
+    result = run(reps=2, failed_at=0.4)
+    assert result.summary.reps == 2
+    assert [r.n for r in result.reps] == [1, 2]
+
+
+def test_slow_camera_drift_does_not_lose_the_first_pull():
+    # The camera sinks 0.3 thigh lengths over the set: the floor of the first pull sits higher
+    # in the image than the floor of the last one, but every pull still counts.
+    result = run(reps=3, camera_drift=0.3)  # the old whole-video baseline counted 1
+    assert result.summary.reps == 3
