@@ -1,0 +1,12 @@
+{
+  "name": "openspotter",
+  "description": "openspotter: rep-by-rep lifting form checks from a phone video.",
+  "owner": { "name": "Santiago Avilez" },
+  "plugins": [
+    {
+      "name": "openspotter",
+      "source": "./",
+      "description": "Open-source AI spotter: rep-by-rep lifting form checks from a phone video."
+    }
+  ]
+}
