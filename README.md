@@ -145,7 +145,12 @@ injuries. If something hurts, see a qualified professional.
 - **M3, evals with coaches:** inter-coach agreement, precision and recall per fault, and a baseline
   against Claude Code alone, without the plugin. The numbers go in this README.
 - **M4:** optional openGym exporter (`exporters/opengym.py`, with a Workouts token). The core
-  stays untouched.
+  stays untouched. Log the session in openGym as usual, film a set, and later add its form
+  summary as a note on that exercise; weights and sets stay as logged, and only the summary
+  numbers are sent, to the server you name:
+  `uv run --env-file .env python -m exporters.opengym result.json [--date YYYY-MM-DD]`
+  with `OPENGYM_TOKEN` (and optionally `OPENGYM_URL`, default `http://localhost:8080`) in a `.env`
+  copied from `.env.example`; latest session by default, `--exercise ID` for a custom exercise.
 - **M5:** publish to PyPI to install with `uv tool install openspotter`.
 
 ## License

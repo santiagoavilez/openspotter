@@ -19,3 +19,6 @@ build/
 # Local outputs
 tmp/
 *.task
+
+# Local secrets (the openGym exporter token)
+.env
