@@ -126,3 +126,18 @@ def test_keyframe_write_failure_exits_2(
     result = runner.invoke(cli.app, args)
     assert result.exit_code == 2
     assert "cannot encode keyframe" in result.stderr
+
+
+@pytest.mark.parametrize("flag", ["--out", "--overlay"])
+def test_output_that_is_the_source_video_exits_2(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, flag: str
+):
+    video = tmp_path / "Set.mp4"
+    video.write_bytes(b"original video bytes")
+    monkeypatch.setattr(cli, "load_poses", fake_poses(sequence(squat_depths(1))))
+    same = tmp_path / "set.MP4" if Path(str(tmp_path).upper()).exists() else video
+    args = ["analyze", str(video), "--lift", "squat", "--view", "side", flag, str(same)]
+    result = runner.invoke(cli.app, args)
+    assert result.exit_code == 2
+    assert "would overwrite the input video" in result.stderr
+    assert video.read_bytes() == b"original video bytes"

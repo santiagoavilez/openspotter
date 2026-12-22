@@ -1,6 +1,7 @@
 """`openspotter analyze` and `openspotter schema`."""
 
 import json
+import os
 from pathlib import Path
 from typing import Annotated
 
@@ -58,6 +59,10 @@ def analyze(
         )
     if not video.is_file():
         raise fail(f"video not found: {video}", EXIT_INVALID_INPUT)
+    for target in (out, overlay):
+        # samefile, not path equality: catches other casing, relative paths and links.
+        if target is not None and target.exists() and os.path.samefile(target, video):
+            raise fail(f"{target} would overwrite the input video", EXIT_INVALID_INPUT)
     try:
         rule_set = load_rules(rules or default_rules_path(lift))
     except (OSError, yaml.YAMLError, ValidationError) as e:
