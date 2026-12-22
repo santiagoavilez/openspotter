@@ -42,3 +42,10 @@ def test_encoding_failure_raises(squat, tmp_path: Path, monkeypatch: pytest.Monk
     monkeypatch.setattr(keyframes.cv2, "imencode", lambda *_: (False, None))
     with pytest.raises(VideoError, match="cannot encode keyframe"):
         keyframes.write_keyframes(video, seq, result, tmp_path / "out")
+
+
+def test_keyframes_on_a_low_resolution_video(tmp_path: Path):
+    seq = sequence(squat_depths(1), FPS)
+    result = analyze(seq, load_rules(default_rules_path("squat")))
+    video = blank_video(tmp_path / "small.mp4", len(seq.frames), size=(320, 240))
+    assert len(keyframes.write_keyframes(video, seq, result, tmp_path / "out")) == 1

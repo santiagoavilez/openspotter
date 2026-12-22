@@ -42,31 +42,47 @@ def write_keyframes(
 ) -> list[Path]:
     """Squat: the bottom of each rep. Deadlift: the liftoff."""
     out_dir.mkdir(parents=True, exist_ok=True)
-    paths: list[Path] = []
-    for rep in result.reps:
-        t, chain, lines = _spec(rep)
-        index = min(round(t * seq.fps), len(seq.frames) - 1)
-        img = read_bgr_frame(video_path, index)
-        scale = img.shape[0] / 1000
-        pose = seq.frames[index]
-        if pose is not None:
-            pts = [pose.xy[joint_index(j, result.side_used)].astype(int) for j in chain]
-            for a, b in zip(pts, pts[1:], strict=False):
-                cv2.line(img, tuple(a), tuple(b), (0, 255, 0), max(2, int(4 * scale)))
-            for p in pts:
-                cv2.circle(img, tuple(p), max(4, int(8 * scale)), (0, 0, 255), -1)
-        for i, text in enumerate(lines):
-            org = (int(20 * scale), int((40 + 40 * i) * scale))
-            for color, thickness in (((0, 0, 0), 5), ((255, 255, 255), 2)):
-                cv2.putText(
-                    img, text, org, cv2.FONT_HERSHEY_SIMPLEX, scale, color, int(thickness * scale)
-                )
-        path = out_dir / f"rep_{rep.n:02d}.jpg"
-        # imencode + write_bytes instead of imwrite: imwrite returns False on non-ASCII paths
-        # on Windows instead of raising, which would silently write nothing.
-        ok, jpg = cv2.imencode(".jpg", img)
-        if not ok:
-            raise VideoError(f"cannot encode keyframe {path.name}")
-        path.write_bytes(jpg.tobytes())
-        paths.append(path)
-    return paths
+    try:
+        return [_write_one(video_path, seq, result, rep, out_dir) for rep in result.reps]
+    except cv2.error as e:
+        raise VideoError(f"cannot write keyframes: {e}") from e
+
+
+def _write_one(
+    video_path: Path,
+    seq: PoseSequence,
+    result: SquatResult | DeadliftResult,
+    rep: SquatRep | DeadliftRep,
+    out_dir: Path,
+) -> Path:
+    t, chain, lines = _spec(rep)
+    index = min(round(t * seq.fps), len(seq.frames) - 1)
+    img = read_bgr_frame(video_path, index)
+    scale = img.shape[0] / 1000
+    pose = seq.frames[index]
+    if pose is not None:
+        pts = [pose.xy[joint_index(j, result.side_used)].astype(int) for j in chain]
+        for a, b in zip(pts, pts[1:], strict=False):
+            cv2.line(img, tuple(a), tuple(b), (0, 255, 0), max(2, int(4 * scale)))
+        for p in pts:
+            cv2.circle(img, tuple(p), max(4, int(8 * scale)), (0, 0, 255), -1)
+    for i, text in enumerate(lines):
+        org = (int(20 * scale), int((40 + 40 * i) * scale))
+        for color, thickness in (((0, 0, 0), 5), ((255, 255, 255), 2)):
+            cv2.putText(
+                img,
+                text,
+                org,
+                cv2.FONT_HERSHEY_SIMPLEX,
+                scale,
+                color,
+                max(1, int(thickness * scale)),  # legible on low-resolution videos
+            )
+    path = out_dir / f"rep_{rep.n:02d}.jpg"
+    # imencode + write_bytes instead of imwrite: imwrite returns False on non-ASCII paths
+    # on Windows instead of raising, which would silently write nothing.
+    ok, jpg = cv2.imencode(".jpg", img)
+    if not ok:
+        raise VideoError(f"cannot encode keyframe {path.name}")
+    path.write_bytes(jpg.tobytes())
+    return path

@@ -141,3 +141,39 @@ def test_output_that_is_the_source_video_exits_2(
     assert result.exit_code == 2
     assert "would overwrite the input video" in result.stderr
     assert video.read_bytes() == b"original video bytes"
+
+
+def test_failed_extra_output_still_emits_the_json(
+    monkeypatch: pytest.MonkeyPatch, video: Path, tmp_path: Path
+):
+    from openspotter import overlay
+    from openspotter.video import VideoError
+
+    def broken(*_args):
+        raise VideoError("cannot write video: overlay.mp4")
+
+    monkeypatch.setattr(cli, "load_poses", fake_poses(sequence(squat_depths(2))))
+    monkeypatch.setattr(overlay, "write_overlay", broken)
+    args = ["analyze", str(video), "--lift", "squat", "--view", "side"]
+    result = runner.invoke(cli.app, [*args, "--overlay", str(tmp_path / "o.mp4")])
+    assert result.exit_code == 2
+    assert RESULT_ADAPTER.validate_json(result.stdout).summary.reps == 2
+    assert "cannot write video" in result.stderr
+
+
+def test_out_creates_missing_directories(
+    monkeypatch: pytest.MonkeyPatch, video: Path, tmp_path: Path
+):
+    monkeypatch.setattr(cli, "load_poses", fake_poses(sequence(squat_depths(1))))
+    out = tmp_path / "new" / "dir" / "result.json"
+    args = ["analyze", str(video), "--lift", "squat", "--view", "side", "--out", str(out)]
+    assert runner.invoke(cli.app, args).exit_code == 0
+    assert RESULT_ADAPTER.validate_json(out.read_text()).summary.reps == 1
+
+
+def test_unwritable_out_exits_2(monkeypatch: pytest.MonkeyPatch, video: Path, tmp_path: Path):
+    monkeypatch.setattr(cli, "load_poses", fake_poses(sequence(squat_depths(1))))
+    args = ["analyze", str(video), "--lift", "squat", "--view", "side", "--out", str(tmp_path)]
+    result = runner.invoke(cli.app, args)  # tmp_path is a directory, not a file
+    assert result.exit_code == 2
+    assert "cannot write" in result.stderr

@@ -30,6 +30,7 @@ def write_overlay(
     trail: deque[tuple[int, int]] = deque(maxlen=max(2, round(TRAIL_S * seq.fps)))
     out_path.parent.mkdir(parents=True, exist_ok=True)
     writer: cv2.VideoWriter | None = None
+    completed = False
     try:
         for i, img in enumerate(iter_bgr_frames(video_path)):
             if writer is None:
@@ -66,7 +67,12 @@ def write_overlay(
                     max(1, int(thickness * scale)),
                 )
             writer.write(img)
+        completed = True
+    except cv2.error as e:
+        raise VideoError(f"cannot write overlay {out_path.name}: {e}") from e
     finally:
         if writer is not None:
             writer.release()
+        if not completed:
+            out_path.unlink(missing_ok=True)  # never leave a truncated MP4 behind
     return out_path

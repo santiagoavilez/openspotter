@@ -48,3 +48,22 @@ def test_overlay_keeps_every_frame(squat, tmp_path: Path):
     ok, frame = cap.read()
     cap.release()
     assert ok and frame.any()  # something was drawn on the black frame
+
+
+def test_failed_overlay_leaves_no_partial_file(
+    squat, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    from openspotter import overlay
+    from openspotter.video import VideoError
+
+    seq, result = squat
+    video = blank_video(tmp_path / "in.mp4", len(seq.frames))
+
+    def broken(*_args, **_kwargs):
+        raise cv2.error("drawing failed")
+
+    monkeypatch.setattr(overlay.cv2, "polylines", broken)
+    out = tmp_path / "overlay.mp4"
+    with pytest.raises(VideoError, match="drawing failed"):
+        write_overlay(video, seq, result, out)
+    assert not out.exists()

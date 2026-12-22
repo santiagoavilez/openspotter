@@ -76,25 +76,30 @@ def analyze(
         raise fail(str(e), EXIT_INVALID_INPUT) from e
     except NoPersonDetectedError as e:
         raise fail(str(e), EXIT_NO_PERSON) from e
-    if keyframes is not None:
-        from openspotter.keyframes import write_keyframes
-
-        try:
-            write_keyframes(video, seq, result, keyframes)
-        except (VideoError, OSError) as e:
-            raise fail(f"cannot write keyframes: {e}", EXIT_INVALID_INPUT) from e
-    if overlay is not None:
-        from openspotter.overlay import write_overlay
-
-        try:
-            write_overlay(video, seq, result, overlay)
-        except VideoError as e:
-            raise fail(str(e), EXIT_INVALID_INPUT) from e
+    # The result goes out first: a failing optional extra must not lose a finished analysis.
     payload = result.model_dump_json(indent=2)
     if out is None:
         typer.echo(payload)
     else:
-        out.write_text(payload + "\n", encoding="utf-8")
+        try:
+            out.parent.mkdir(parents=True, exist_ok=True)
+            out.write_text(payload + "\n", encoding="utf-8")
+        except OSError as e:
+            raise fail(f"cannot write {out}: {e}", EXIT_INVALID_INPUT) from e
+    if keyframes is not None:
+        from openspotter import keyframes as keyframes_module
+
+        try:
+            keyframes_module.write_keyframes(video, seq, result, keyframes)
+        except (VideoError, OSError) as e:
+            raise fail(f"cannot write keyframes: {e}", EXIT_INVALID_INPUT) from e
+    if overlay is not None:
+        from openspotter import overlay as overlay_module
+
+        try:
+            overlay_module.write_overlay(video, seq, result, overlay)
+        except (VideoError, OSError) as e:
+            raise fail(str(e), EXIT_INVALID_INPUT) from e
 
 
 def schema_json() -> str:

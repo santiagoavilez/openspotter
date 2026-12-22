@@ -28,7 +28,8 @@ The video never leaves the user's machine. Never upload it, never send it to any
 
    The first run installs dependencies and downloads the pose model (only the model, from Google's
    MediaPipe bucket, checked by SHA-256), so it can take a few minutes.
-   Exit codes: `2` invalid input (show the error), `3` nobody detected (ask to re-record following
+   Exit codes: `2` invalid input (show the error; if stdout still holds the JSON, only the
+   keyframes failed, so answer from the JSON without them), `3` nobody detected (ask to re-record following
    the protocol for the lift: `${CLAUDE_PLUGIN_ROOT}/protocol/<lift>-side.md`).
 4. **Read the JSON and look at the keyframes** (`<tmpdir>/rep_NN.jpg`, one per rep with the
    skeleton drawn: the bottom of a squat, the liftoff of a deadlift). Use them to sanity-check the
