@@ -7,12 +7,17 @@ on:
 
 jobs:
   check:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       # Pinned to commits: a moved tag cannot run unreviewed code.
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
       - name: Install system libraries for OpenCV
+        if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y libgl1
       - run: uv sync --locked
       - run: uv run ruff check .
