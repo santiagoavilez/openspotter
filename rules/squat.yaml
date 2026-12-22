@@ -9,3 +9,5 @@ torso:
   max_bottom_deg: 55     # placeholder until coaches review it
 confidence:
   min: 0.6
+view:
+  max_width_ratio: 0.3   # (shoulder + hip width) / torso; a rear 3/4 view measured 0.41

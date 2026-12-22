@@ -8,10 +8,16 @@ THIGH = 200.0
 KNEE = np.array([540.0, 800.0])
 ANKLE = np.array([500.0, 1000.0])
 STAND_HIP_Y = KNEE[1] - THIGH
+TORSO = 250.0
 
 
-def frame(depth: float, visibility: float = 0.95, side: Side = "right") -> FramePose:
-    """One frame with the hip `depth` thigh lengths below standing height."""
+def frame(
+    depth: float, visibility: float = 0.95, side: Side = "right", width: float = 0.0
+) -> FramePose:
+    """One frame with the hip `depth` thigh lengths below standing height.
+
+    `width` separates the left and right landmarks, in torso lengths: 0 is a pure side view.
+    """
     xy = np.zeros((NUM_LANDMARKS, 2))
     hip = np.array([KNEE[0] - 120.0 * min(depth, 1.0), STAND_HIP_Y + depth * THIGH])
     sides: tuple[Side, Side] = ("left", "right")
@@ -20,6 +26,8 @@ def frame(depth: float, visibility: float = 0.95, side: Side = "right") -> Frame
         xy[joint_index("knee", s)] = KNEE
         xy[joint_index("ankle", s)] = ANKLE
         xy[joint_index("shoulder", s)] = hip + np.array([80.0 * min(depth, 1.0), -250.0])
+    for j in ("shoulder", "hip", "knee", "ankle"):
+        xy[joint_index(j, "left")] += np.array([width * TORSO, 0.0])
     vis = np.full(NUM_LANDMARKS, 0.3)
     for j in ("shoulder", "hip", "knee", "ankle"):
         vis[joint_index(j, side)] = visibility  # the other side is mostly occluded
@@ -37,5 +45,7 @@ def squat_depths(
     return depths
 
 
-def sequence(depths: list[float], fps: float = 30.0, visibility: float = 0.95) -> PoseSequence:
-    return PoseSequence(fps=fps, frames=[frame(d, visibility) for d in depths])
+def sequence(
+    depths: list[float], fps: float = 30.0, visibility: float = 0.95, width: float = 0.0
+) -> PoseSequence:
+    return PoseSequence(fps=fps, frames=[frame(d, visibility, width=width) for d in depths])

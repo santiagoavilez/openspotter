@@ -1,7 +1,13 @@
 import numpy as np
 import pytest
 
-from openspotter.metrics import angle_deg, ascent_slowdown_pct, depth_margin, torso_angle_deg
+from openspotter.metrics import (
+    angle_deg,
+    ascent_slowdown_pct,
+    depth_margin,
+    torso_angle_deg,
+    view_width_ratio,
+)
 
 
 def test_right_angle_at_knee():
@@ -29,3 +35,14 @@ def test_depth_margin_sign_and_scale():
 def test_ascent_slowdown():
     assert ascent_slowdown_pct(1.5, 1.0) == pytest.approx(50.0)
     assert ascent_slowdown_pct(1.0, 1.0) == 0.0
+
+
+def test_view_width_ratio_is_zero_when_sides_overlap():
+    sh, hip = np.array([100.0, 300.0]), np.array([100.0, 550.0])
+    assert view_width_ratio(sh, sh, hip, hip) == pytest.approx(0.0)
+
+
+def test_view_width_ratio_from_behind():
+    l_sh, r_sh = np.array([0.0, 300.0]), np.array([200.0, 300.0])
+    l_hip, r_hip = np.array([25.0, 550.0]), np.array([175.0, 550.0])
+    assert view_width_ratio(l_sh, r_sh, l_hip, r_hip) == pytest.approx((200 + 150) / 2 / 250)

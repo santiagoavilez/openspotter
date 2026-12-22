@@ -40,3 +40,25 @@ def test_same_input_gives_same_json():
 def test_nobody_detected_raises():
     with pytest.raises(NoPersonDetectedError):
         analyze(PoseSequence(fps=30.0, frames=[None] * 60), RULES)
+
+
+def test_side_view_has_no_wrong_view():
+    result = analyze(sequence(squat_depths(2)), RULES)
+    assert all(r.view_width_ratio < 0.1 and "wrong_view" not in r.flags for r in result.reps)
+    assert result.summary.wrong_view == 0
+
+
+def test_back_view_is_flagged_wrong_view_and_not_judged():
+    result = analyze(sequence(squat_depths(2), width=0.5), RULES)
+    assert result.summary.reps == 2
+    assert result.summary.wrong_view == 2
+    assert result.summary.depth_ok == 0
+    for rep in result.reps:
+        assert rep.flags == ["wrong_view"]
+        assert rep.depth_ok is None
+        assert rep.view_width_ratio == pytest.approx(0.5, abs=0.05)
+
+
+def test_wrong_view_and_low_confidence_are_both_reported():
+    result = analyze(sequence(squat_depths(1), visibility=0.3, width=0.5), RULES)
+    assert result.reps[0].flags == ["low_confidence", "wrong_view"]

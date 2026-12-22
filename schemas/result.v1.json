@@ -52,7 +52,7 @@
               "type": "null"
             }
           ],
-          "description": "null when the rep has low confidence.",
+          "description": "null when the rep is not judged: low_confidence or wrong_view.",
           "title": "Depth Ok"
         },
         "ascent_slowdown_pct": {
@@ -66,10 +66,16 @@
           "title": "Confidence",
           "type": "number"
         },
+        "view_width_ratio": {
+          "description": "Mean shoulder and hip width over torso length: near 0 from the side, larger when filmed from behind or in front. Above rules.view.max_width_ratio: wrong_view.",
+          "title": "View Width Ratio",
+          "type": "number"
+        },
         "flags": {
           "items": {
             "enum": [
               "low_confidence",
+              "wrong_view",
               "shallow_depth",
               "torso_lean"
             ],
@@ -92,6 +98,7 @@
         "depth_ok",
         "ascent_slowdown_pct",
         "confidence",
+        "view_width_ratio",
         "flags"
       ],
       "title": "Rep",
@@ -134,12 +141,17 @@
         "low_confidence": {
           "title": "Low Confidence",
           "type": "integer"
+        },
+        "wrong_view": {
+          "title": "Wrong View",
+          "type": "integer"
         }
       },
       "required": [
         "reps",
         "depth_ok",
-        "low_confidence"
+        "low_confidence",
+        "wrong_view"
       ],
       "title": "Summary",
       "type": "object"

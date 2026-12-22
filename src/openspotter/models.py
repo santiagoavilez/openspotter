@@ -8,7 +8,7 @@ from openspotter.pose.base import Side
 
 SCHEMA_ID = "openspotter.result.v1"
 
-FlagCode = Literal["low_confidence", "shallow_depth", "torso_lean"]
+FlagCode = Literal["low_confidence", "wrong_view", "shallow_depth", "torso_lean"]
 
 
 class _Model(BaseModel):
@@ -43,11 +43,19 @@ class Rep(_Model):
             "Approximate: the hip landmark is the joint, not the hip crease."
         )
     )
-    depth_ok: bool | None = Field(description="null when the rep has low confidence.")
+    depth_ok: bool | None = Field(
+        description="null when the rep is not judged: low_confidence or wrong_view."
+    )
     ascent_slowdown_pct: float = Field(
         description="How much slower this ascent is than the fastest ascent of the set."
     )
     confidence: float = Field(ge=0, le=1)
+    view_width_ratio: float = Field(
+        description=(
+            "Mean shoulder and hip width over torso length: near 0 from the side, larger when "
+            "filmed from behind or in front. Above rules.view.max_width_ratio: wrong_view."
+        )
+    )
     flags: list[FlagCode]
 
 
@@ -55,6 +63,7 @@ class Summary(_Model):
     reps: int
     depth_ok: int
     low_confidence: int
+    wrong_view: int
 
 
 class AnalysisResult(_Model):

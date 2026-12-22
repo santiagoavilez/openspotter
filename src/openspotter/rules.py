@@ -27,6 +27,10 @@ class ConfidenceRules(_Model):
     min: float = Field(ge=0, le=1)
 
 
+class ViewRules(_Model):
+    max_width_ratio: float = Field(gt=0)
+
+
 class Rules(_Model):
     lift: Literal["squat"]
     version: str
@@ -36,6 +40,7 @@ class Rules(_Model):
     depth: DepthRules
     torso: TorsoRules
     confidence: ConfidenceRules
+    view: ViewRules
 
 
 def load_rules(path: Path) -> Rules:

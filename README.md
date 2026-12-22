@@ -95,7 +95,10 @@ the landmarks, so those frames are seen by Claude like any image you share in a 
 - **Depth is approximate.** The MediaPipe hip landmark is the hip joint, not the hip crease.
 - **No spinal flexion detection.** The torso is a single shoulder-hip line.
 - **No centimeters or m/s.** Without a real-world scale, everything is relative to the thigh length.
-- **Squat, side view only** for now. A view from behind or at an angle distorts the numbers.
+- **Squat, side view only** for now. A view from behind or at an angle distorts the numbers, so
+  those reps get the `wrong_view` flag and no verdict. It is detected from how far apart the left
+  and right shoulders and hips are, relative to the torso (`view_width_ratio`): they overlap from
+  the side. The 0.3 limit is a draft: a rear 3/4 view measured 0.41 and a back view 0.55.
 - **Draft thresholds.** `rules/squat.yaml` has not been reviewed by coaches yet
   ([CONTRIBUTING.md](CONTRIBUTING.md)).
 
