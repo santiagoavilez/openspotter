@@ -18,6 +18,18 @@ Goal: measure how well openspotter agrees with real coaches (roadmap M3).
 
 See `labels.example.csv`.
 
+## Rep counting
+
+`rep_counts.csv` holds one row per clip: `clip` (file name), `lift` and `true_reps` counted by
+hand. Then:
+
+```bash
+uv run python -m evals.rep_count path/to/videos
+```
+
+It prints one table row per clip (true reps, detected reps, reps flagged `wrong_view`) and
+`Exact rep count: X of Y clips.` Angled videos are counted too, but their form is not judged.
+
 ## Consent rule
 
 **Videos of other people are never committed.** Any clip used for evals needs the consent of
