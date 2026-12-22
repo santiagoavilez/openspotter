@@ -28,10 +28,14 @@ def load_poses(video: Path) -> PoseSequence:
     from openspotter.pose.mediapipe_backend import MediaPipeBackend  # heavy import, only here
 
     fps = probe_fps(video)
-    return PoseSequence(fps=fps, frames=MediaPipeBackend().detect(iter_rgb_frames(video), fps))
+    frames = MediaPipeBackend().detect(iter_rgb_frames(video), fps)
+    if not frames:
+        raise VideoError(f"video has no frames that can be decoded: {video}")
+    return PoseSequence(fps=fps, frames=frames)
 
 
 def fail(message: str, code: int) -> typer.Exit:
+    """Print the error and build the exit to raise: callers write `raise fail(...)`."""
     typer.echo(f"error: {message}", err=True)
     return typer.Exit(code)
 
@@ -66,7 +70,7 @@ def analyze(
             raise fail(f"{target} would overwrite the input video", EXIT_INVALID_INPUT)
     try:
         rule_set = load_rules(rules or default_rules_path(lift))
-    except (OSError, yaml.YAMLError, ValidationError) as e:
+    except (OSError, UnicodeError, yaml.YAMLError, ValidationError) as e:
         raise fail(f"invalid rules file: {e}", EXIT_INVALID_INPUT) from e
     if rule_set.lift != lift:
         raise fail(f"these rules are for {rule_set.lift}, not {lift}", EXIT_INVALID_INPUT)

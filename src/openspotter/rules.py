@@ -12,7 +12,7 @@ DEFAULT_RULES_DIR = Path(__file__).resolve().parents[2] / "rules"
 
 
 class _Model(BaseModel):
-    model_config = ConfigDict(extra="forbid", frozen=True)
+    model_config = ConfigDict(extra="forbid", frozen=True, allow_inf_nan=False)
 
 
 class ConfidenceRules(_Model):
@@ -31,7 +31,8 @@ class BaseRules(_Model):
     school: str
     reviewed_by: list[str] = []
     confidence: ConfidenceRules
-    view: ViewRules
+    # Default for rules files written before the view check existed.
+    view: ViewRules = ViewRules(max_width_ratio=0.3)
 
 
 class DepthRules(_Model):
@@ -67,7 +68,7 @@ _ADAPTER: TypeAdapter[SquatRules | DeadliftRules] = TypeAdapter(Rules)
 
 
 def load_rules(path: Path) -> SquatRules | DeadliftRules:
-    """Raises OSError, yaml.YAMLError or pydantic.ValidationError on bad input."""
+    """Raises OSError, UnicodeError, yaml.YAMLError or pydantic.ValidationError."""
     with path.open(encoding="utf-8") as f:
         return _ADAPTER.validate_python(yaml.safe_load(f))
 

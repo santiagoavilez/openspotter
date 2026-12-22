@@ -1,5 +1,6 @@
 """Video I/O. With keyframes.py and overlay.py, the only modules that import cv2."""
 
+import math
 import queue
 import threading
 from collections.abc import Generator, Iterator
@@ -25,8 +26,8 @@ def probe_fps(path: Path) -> float:
     cap = _open(path)
     fps = cap.get(cv2.CAP_PROP_FPS)
     cap.release()
-    if fps <= 0:
-        raise VideoError(f"video has no frame rate: {path}")
+    if not math.isfinite(fps) or fps <= 0:
+        raise VideoError(f"video has no usable frame rate ({fps}): {path}")
     return fps
 
 
