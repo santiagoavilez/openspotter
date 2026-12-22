@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from typing import Literal
 
 import numpy as np
+from numpy.lib.stride_tricks import sliding_window_view
 
 from openspotter.pose.base import CORE_JOINTS, PoseSequence, Side, joint_index
 
@@ -24,6 +25,11 @@ class DetectionConfig:
     reverse: float = 0.10  # return from the running peak that switches out -> back
     min_travel: float = 0.5  # shorter excursions are noise or unracking, not reps
     min_duration_s: float = 0.6
+    # The rest position is the low point of this centered window, not of the whole video: a
+    # handheld camera drifts. Shorter windows fit inside a rep and invent reps (6 s did).
+    # shortcut: a steady drift above ~0.02 thigh lengths/s still loses reps; past that, track a
+    # fixed point of the scene (the plate) instead.
+    rest_window_s: float = 10.0
 
 
 @dataclass(frozen=True)
@@ -79,7 +85,9 @@ def excursion_signal(
     False for one that rises (deadlift bar).
     """
     s = moving_average((y if downward else -y) / thigh, round(cfg.smooth_s * fps))
-    return s - np.percentile(s, 5)  # most of a set is spent at or near the rest position
+    half = round(cfg.rest_window_s * fps / 2)
+    windows = sliding_window_view(np.pad(s, half, mode="edge"), 2 * half + 1)
+    return s - np.percentile(windows, 5, axis=1)  # a set is mostly spent near the rest position
 
 
 State = Literal["waiting", "rest", "out", "back"]

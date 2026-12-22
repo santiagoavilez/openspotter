@@ -70,8 +70,9 @@ out. `--out` and `--overlay` refuse to overwrite the input video.
 ### Rep detection
 
 The hip height is normalized by the thigh length (median hip-knee distance over the video),
-smoothed with a 0.2 s moving average and measured from standing height. A hysteresis state
-machine goes up → descending → bottom → ascending → up:
+smoothed with a 0.2 s moving average and measured from standing height, found over a
+centered 10 s window rather than the whole video, so a camera that drifts slowly does not lose
+reps. A hysteresis state machine goes up → descending → bottom → ascending → up:
 
 | Threshold | Value (thigh lengths) |
 |---|---|
@@ -80,6 +81,7 @@ machine goes up → descending → bottom → ascending → up:
 | Descending switches to ascending after rising from the bottom by | 0.10 |
 | Minimum travel to count as a rep | 0.5 |
 | Minimum rep duration | 0.6 s |
+| Window for the rest position | 10 s |
 
 Detection only starts once the lifter is seen standing, so unracking, walking out and a video
 that starts mid-rep are not counted.

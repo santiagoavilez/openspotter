@@ -94,9 +94,12 @@ def deadlift_sequence(
     width: float = 0.0,
     creep: float = 0.0,
     failed_at: float | None = None,
+    camera_drift: float = 0.0,
 ) -> PoseSequence:
     """`creep`: slow wrist rise (bar progress) during the setup, over 1 s, before liftoff.
-    `failed_at`: one more attempt that stalls at this bar progress and goes back down."""
+    `failed_at`: one more attempt that stalls at this bar progress and goes back down.
+    `camera_drift`: the camera tilts so every point sinks this many thigh lengths, linearly over
+    the clip."""
     pull = list(creep + (1 - creep) * (1 - np.cos(np.linspace(0, np.pi, int(fps)))) / 2)
     setup = list(np.linspace(0, creep, int(fps)))
     progress = [0.0] * int(fps)
@@ -105,5 +108,9 @@ def deadlift_sequence(
     if failed_at is not None:
         stall = [failed_at * q for q in pull]
         progress += stall + [failed_at] * int(fps / 2) + stall[::-1] + [0.0] * int(fps)
-    frames: list[FramePose | None] = [deadlift_frame(p, hips_first, drift, width) for p in progress]
+    frames: list[FramePose | None] = []
+    for i, p in enumerate(progress):
+        f = deadlift_frame(p, hips_first, drift, width)
+        sink = camera_drift * THIGH * i / max(1, len(progress) - 1)
+        frames.append(FramePose(xy=f.xy + np.array([0.0, sink]), visibility=f.visibility))
     return PoseSequence(fps=fps, frames=frames)
