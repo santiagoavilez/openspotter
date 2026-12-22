@@ -35,7 +35,7 @@ target-version = "py312"
 select = ["E", "F", "I", "UP", "B", "SIM"]
 
 [tool.pyright]
-include = ["src", "tests"]
+include = ["src", "tests", "exporters"]
 pythonVersion = "3.12"
 venvPath = "."
 venv = ".venv"
