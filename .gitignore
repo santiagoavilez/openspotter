@@ -1,0 +1,21 @@
+# Videos never get committed (privacy).
+*.mp4
+*.mov
+*.webm
+*.avi
+*.mkv
+
+# Python / tooling
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.pyright/
+dist/
+build/
+*.egg-info/
+
+# Local outputs
+tmp/
+*.task

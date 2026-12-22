@@ -1,0 +1,44 @@
+[project]
+name = "openspotter"
+version = "0.1.0"
+description = "Open-source AI spotter: rep-by-rep lifting form checks from a phone video, as a Claude Code plugin."
+readme = "README.md"
+license = "MIT"
+authors = [{ name = "Santiago Avilez" }]
+requires-python = ">=3.12"
+dependencies = [
+    # 1.5.0 is the newest release and works with the Tasks API; pinned for deterministic output.
+    "mediapipe==1.5.0",
+    # mediapipe already depends on the contrib build; opencv-python would install a second, clashing cv2.
+    "opencv-contrib-python",
+    "numpy",
+    "pydantic>=2",
+    "pyyaml",
+    "typer",
+]
+
+[project.scripts]
+openspotter = "openspotter.cli:app"
+
+[dependency-groups]
+dev = ["pytest", "ruff", "pyright"]
+
+[build-system]
+requires = ["uv_build>=0.11,<0.12"]
+build-backend = "uv_build"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.pyright]
+include = ["src", "tests"]
+pythonVersion = "3.12"
+venvPath = "."
+venv = ".venv"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
