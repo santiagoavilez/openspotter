@@ -4,7 +4,7 @@ status: draft            # not reviewed by coaches yet
 school: general
 reviewed_by: []          # coaches who validated these thresholds (see CONTRIBUTING.md)
 hips:
-  max_torso_increase_deg: 10   # torso angle gain in the first 30% of the bar rise; placeholder
+  max_torso_increase_deg: 10   # torso angle gain early in the pull (see torso_angle_change_early_deg); placeholder
 bar:
   max_drift: 0.25        # horizontal bar (wrist) movement during the pull, thigh lengths; placeholder
 confidence:

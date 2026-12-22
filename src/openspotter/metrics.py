@@ -23,6 +23,8 @@ def depth_margin(hip: np.ndarray, knee: np.ndarray, thigh: float) -> float:
 
 
 def ascent_slowdown_pct(ascent_s: float, fastest_ascent_s: float) -> float:
+    if fastest_ascent_s <= 0:  # a phase shorter than one frame (very low frame rates)
+        return 0.0
     return (ascent_s / fastest_ascent_s - 1.0) * 100.0
 
 

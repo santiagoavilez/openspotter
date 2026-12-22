@@ -1,14 +1,14 @@
 from pathlib import Path
 
 import cv2
-import numpy as np
 import pytest
 
 from openspotter.analysis import analyze
 from openspotter.models import SquatResult
 from openspotter.overlay import rep_at, write_overlay
 from openspotter.rules import default_rules_path, load_rules
-from tests.synthetic import sequence, squat_depths
+from tests.clips import blank_video
+from tests.synthetic import deadlift_sequence, sequence, squat_depths
 
 FPS = 30.0
 
@@ -19,15 +19,6 @@ def squat() -> tuple[object, SquatResult]:
     result = analyze(seq, load_rules(default_rules_path("squat")))
     assert isinstance(result, SquatResult)
     return seq, result
-
-
-def blank_video(path: Path, frames: int, size: tuple[int, int] = (640, 1080)) -> Path:
-    """A generated test clip (not a real recording): black frames at the synthetic fps."""
-    writer = cv2.VideoWriter(str(path), cv2.VideoWriter.fourcc(*"mp4v"), FPS, size)
-    for _ in range(frames):
-        writer.write(np.zeros((size[1], size[0], 3), dtype=np.uint8))
-    writer.release()
-    return path
 
 
 def test_rep_at_follows_rep_windows(squat):
@@ -67,3 +58,56 @@ def test_failed_overlay_leaves_no_partial_file(
     with pytest.raises(VideoError, match="drawing failed"):
         write_overlay(video, seq, result, out)
     assert not out.exists()
+
+
+def test_deadlift_overlay_is_written(tmp_path: Path):
+    seq = deadlift_sequence(1)
+    result = analyze(seq, load_rules(default_rules_path("deadlift")))
+    video = blank_video(tmp_path / "in.mp4", len(seq.frames))
+    out = write_overlay(video, seq, result, tmp_path / "dl.mp4")
+    assert cv2.VideoCapture(str(out)).get(cv2.CAP_PROP_FRAME_COUNT) == len(seq.frames)
+
+
+def test_writer_that_cannot_open_is_a_video_error(
+    squat, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    from openspotter import overlay
+    from openspotter.video import VideoError
+
+    seq, result = squat
+    video = blank_video(tmp_path / "in.mp4", len(seq.frames))
+
+    class Closed:
+        fourcc = staticmethod(cv2.VideoWriter.fourcc)
+
+        def __init__(self, *_args): ...
+        def isOpened(self) -> bool:
+            return False
+
+        def release(self) -> None: ...
+
+    monkeypatch.setattr(overlay.cv2, "VideoWriter", Closed)
+    with pytest.raises(VideoError, match="cannot write video"):
+        write_overlay(video, seq, result, tmp_path / "o.mp4")
+
+
+def test_trail_restarts_after_a_gap_in_detection(
+    squat, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    from openspotter import overlay
+    from openspotter.pose.base import PoseSequence
+
+    seq, result = squat
+    gap = 40
+    frames = [f if not gap <= i < gap + 5 else None for i, f in enumerate(seq.frames)]
+    trails: list[int] = []
+    real = overlay.cv2.polylines
+    monkeypatch.setattr(
+        overlay.cv2,
+        "polylines",
+        lambda img, pts, *a: trails.append(len(pts[0])) or real(img, pts, *a),
+    )
+    video = blank_video(tmp_path / "in.mp4", len(frames))
+    write_overlay(video, PoseSequence(seq.fps, frames), result, tmp_path / "o.mp4")
+    # The first trail drawn after the gap starts from scratch instead of joining old points.
+    assert trails[gap - 1] == 2

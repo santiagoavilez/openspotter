@@ -89,9 +89,9 @@ def test_analyze_deadlift(monkeypatch: pytest.MonkeyPatch, video: Path):
     args = ["analyze", str(video), "--lift", "deadlift", "--view", "side"]
     result = runner.invoke(cli.app, args)
     assert result.exit_code == 0, result.output
-    parsed = json.loads(result.stdout)
-    assert parsed["lift"] == "deadlift"
-    assert parsed["summary"]["reps"] == 2
+    parsed = RESULT_ADAPTER.validate_json(result.stdout)
+    assert parsed.lift == "deadlift"
+    assert parsed.summary.reps == 2
 
 
 def test_rules_for_another_lift_exit_2(video: Path):

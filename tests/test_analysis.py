@@ -106,7 +106,8 @@ def test_collapsed_knee_segment_is_not_judged_and_json_stays_valid():
     assert rep.knee_angle_min_deg is None
     assert rep.flags == ["low_confidence"]
     assert rep.depth_ok is None
-    assert RESULT_ADAPTER.validate_json(result.model_dump_json()) == result
+    payload = result.model_dump_json()
+    assert RESULT_ADAPTER.validate_json(payload).model_dump_json() == payload
 
 
 def test_collapsed_torso_is_low_confidence_not_judged():

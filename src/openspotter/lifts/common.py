@@ -6,7 +6,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from openspotter.metrics import view_width_ratio
-from openspotter.models import FlagCode, VideoInfo
+from openspotter.models import GateFlag, VideoInfo
 from openspotter.pose.base import PoseSequence, Side
 from openspotter.reps import choose_side, joint_track, thigh_length, visibility_track
 from openspotter.rules import BaseRules
@@ -55,12 +55,12 @@ def finite(value: float, digits: int) -> float | None:
 
 def gate_flags(
     confidence: float, ratio: float, rules: BaseRules, measures: tuple[float, ...] = ()
-) -> list[FlagCode]:
+) -> list[GateFlag]:
     """Flags that mean the rep cannot be judged. An empty list means it can.
 
     A non-finite measure (a zero-length segment) also means the landmarks are unreliable.
     """
-    flags: list[FlagCode] = []
+    flags: list[GateFlag] = []
     if confidence < rules.confidence.min or not all(map(math.isfinite, (ratio, *measures))):
         flags.append("low_confidence")  # landmarks too unreliable to judge this rep
     if ratio > rules.view.max_width_ratio:

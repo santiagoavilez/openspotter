@@ -2,15 +2,17 @@
 
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, TypeAdapter
+from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, TypeAdapter
 
 from openspotter.pose.base import Side
 
 SCHEMA_ID = "openspotter.result.v1"
 
-FlagCode = Literal[
-    "low_confidence", "wrong_view", "shallow_depth", "torso_lean", "hips_rise_first", "bar_drift"
-]
+GateFlag = Literal["low_confidence", "wrong_view"]  # the rep cannot be judged
+SquatFlag = Literal[GateFlag, "shallow_depth", "torso_lean"]
+DeadliftFlag = Literal[GateFlag, "hips_rise_first", "bar_drift"]
+
+EARLY_PULL = 0.3  # "early" in the deadlift = until the bar has covered this fraction of its rise
 
 
 class _Model(BaseModel):
@@ -63,7 +65,9 @@ class SquatRep(_Model):
             "null: collapsed torso landmarks (low_confidence)."
         )
     )
-    flags: list[FlagCode]
+    flags: list[SquatFlag]
+    # Exact frame the metrics were measured on (bottom_s is rounded). Not part of the JSON.
+    _frame: int | None = PrivateAttr(default=None)
 
 
 class SquatSummary(_Model):
@@ -102,7 +106,8 @@ class DeadliftRep(_Model):
     )
     torso_angle_change_early_deg: float = Field(
         description=(
-            "Torso angle change during the first 30% of the bar rise. Positive means the chest "
+            f"Torso angle change during the first {EARLY_PULL:.0%} of the bar rise. Positive means "
+            "the chest "
             "drops relative to the hips: the hips rise before the bar."
         )
     )
@@ -117,7 +122,9 @@ class DeadliftRep(_Model):
     )
     confidence: float = Field(ge=0, le=1)
     view_width_ratio: float | None = Field(description="See SquatRep.view_width_ratio.")
-    flags: list[FlagCode]
+    flags: list[DeadliftFlag]
+    # Exact liftoff frame (start_s is rounded). Not part of the JSON.
+    _frame: int | None = PrivateAttr(default=None)
 
 
 class DeadliftSummary(_Model):

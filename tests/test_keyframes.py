@@ -1,25 +1,17 @@
 from pathlib import Path
 
-import cv2
 import numpy as np
 import pytest
 
 from openspotter import keyframes
 from openspotter.analysis import analyze
+from openspotter.models import SquatRep
 from openspotter.rules import default_rules_path, load_rules
 from openspotter.video import VideoError
-from tests.synthetic import sequence, squat_depths
+from tests.clips import blank_video
+from tests.synthetic import deadlift_sequence, sequence, squat_depths
 
 FPS = 30.0
-
-
-def blank_video(path: Path, frames: int, size: tuple[int, int] = (320, 540)) -> Path:
-    """A generated test clip (not a real recording): black frames at the synthetic fps."""
-    writer = cv2.VideoWriter(str(path), cv2.VideoWriter.fourcc(*"mp4v"), FPS, size)
-    for _ in range(frames):
-        writer.write(np.zeros((size[1], size[0], 3), dtype=np.uint8))
-    writer.release()
-    return path
 
 
 @pytest.fixture
@@ -49,3 +41,37 @@ def test_keyframes_on_a_low_resolution_video(tmp_path: Path):
     result = analyze(seq, load_rules(default_rules_path("squat")))
     video = blank_video(tmp_path / "small.mp4", len(seq.frames), size=(320, 240))
     assert len(keyframes.write_keyframes(video, seq, result, tmp_path / "out")) == 1
+
+
+def test_deadlift_keyframes_one_per_pull(tmp_path: Path):
+    seq = deadlift_sequence(2)
+    result = analyze(seq, load_rules(default_rules_path("deadlift")))
+    video = blank_video(tmp_path / "dl.mp4", len(seq.frames))
+    paths = keyframes.write_keyframes(video, seq, result, tmp_path / "out")
+    assert [p.name for p in paths] == ["rep_01.jpg", "rep_02.jpg"]
+
+
+def test_keyframe_is_the_measured_frame_at_high_frame_rate(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    # At 240 fps, bottom_s (rounded to 0.01 s) is up to 1.2 frames off the measured frame.
+    # A V-shaped rep whose deepest frame (481, t = 2.004 s) is not on a 0.01 s boundary.
+    frames = np.arange(4 * 240)
+    depths = np.clip(1.1 - np.abs(frames - 481) * 1.1 / 240, 0, None)
+    seq = sequence(list(depths), 240.0)
+    result = analyze(seq, load_rules(default_rules_path("squat")))
+    read: list[int] = []
+    real_read = keyframes.read_bgr_frame
+    monkeypatch.setattr(keyframes, "read_bgr_frame", lambda v, i: read.append(i) or real_read(v, 0))
+    video = blank_video(tmp_path / "hfr.mp4", 1)
+    keyframes.write_keyframes(video, seq, result, tmp_path / "out")
+    from openspotter.lifts.common import prepare
+    from openspotter.metrics import depth_margin
+    from openspotter.pose.base import CORE_JOINTS
+
+    t = prepare(seq, CORE_JOINTS)
+    i = read[0]
+    margin = depth_margin(t.joints["hip"][i], t.joints["knee"][i], t.thigh)
+    rep = result.reps[0]
+    assert isinstance(rep, SquatRep)
+    assert round(margin, 3) == rep.depth_margin  # the frame the depth was measured on

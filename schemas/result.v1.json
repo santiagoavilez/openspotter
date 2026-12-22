@@ -74,8 +74,6 @@
             "enum": [
               "low_confidence",
               "wrong_view",
-              "shallow_depth",
-              "torso_lean",
               "hips_rise_first",
               "bar_drift"
             ],
@@ -302,9 +300,7 @@
               "low_confidence",
               "wrong_view",
               "shallow_depth",
-              "torso_lean",
-              "hips_rise_first",
-              "bar_drift"
+              "torso_lean"
             ],
             "type": "string"
           },

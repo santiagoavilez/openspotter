@@ -49,6 +49,8 @@ def write_overlay(
                     cv2.circle(img, tuple(p), max(3, int(6 * scale)), (0, 0, 255), -1)
                 x, y = pose.xy[joint_index(tracked, side)].astype(int)
                 trail.append((int(x), int(y)))
+            else:
+                trail.clear()  # a gap in detection breaks the path instead of bridging it
             if len(trail) > 1:
                 path = np.array(trail, dtype=np.int32).reshape(-1, 1, 2)
                 cv2.polylines(img, [path], False, (0, 215, 255), max(2, int(3 * scale)))

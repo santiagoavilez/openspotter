@@ -59,3 +59,37 @@ def test_liftoff_skips_the_slow_setup_creep():
     rep = run(reps=1, creep=0.15).reps[0]
     assert rep.start_s == pytest.approx(2.0, abs=0.15)
     assert rep.pull_s == pytest.approx(1.0, abs=0.2)
+
+
+def test_one_frame_clip_has_no_reps():
+    from openspotter.pose.base import PoseSequence
+    from tests.synthetic import deadlift_frame
+
+    result = analyze(PoseSequence(30.0, [deadlift_frame(0)]), RULES)
+    assert result.summary.reps == 0
+
+
+def test_low_frame_rate_pull_does_not_crash():
+    import numpy as np
+
+    from openspotter.pose.base import PoseSequence
+    from tests.synthetic import BAR_TRAVEL, deadlift_frame
+
+    # 4 fps: liftoff and lockout land on the same frame, a zero-length pull.
+    progress = np.r_[np.arange(0, 1.41, 0.05), [1.2, 1.6, 1.6, 1.4, 0, 0]] / BAR_TRAVEL
+    result = analyze(PoseSequence(4.0, [deadlift_frame(p) for p in progress]), RULES)
+    assert isinstance(result, DeadliftResult)
+    assert all(np.isfinite(r.pull_slowdown_pct) for r in result.reps)
+
+
+def test_squat_schema_rejects_deadlift_flags():
+    from pydantic import ValidationError
+
+    from openspotter.models import RESULT_ADAPTER
+    from tests.synthetic import sequence, squat_depths
+
+    squat = analyze(sequence(squat_depths(1)), load_rules(default_rules_path("squat")))
+    data = squat.model_dump(mode="json")
+    data["reps"][0]["flags"] = ["bar_drift"]
+    with pytest.raises(ValidationError):
+        RESULT_ADAPTER.validate_python(data)

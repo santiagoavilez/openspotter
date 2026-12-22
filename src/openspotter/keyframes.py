@@ -12,6 +12,10 @@ SQUAT_CHAIN = ["shoulder", "hip", "knee", "ankle"]
 DEADLIFT_CHAIN = ["wrist", "elbow", "shoulder", "hip", "knee", "ankle"]
 
 
+def _deg(value: float | None) -> str:
+    return "n/a" if value is None else f"{value:.0f} deg"
+
+
 def _spec(rep: SquatRep | DeadliftRep) -> tuple[float, list[str], list[str]]:
     """(time to capture, joints to draw, text lines) for one rep."""
     if isinstance(rep, SquatRep):
@@ -20,8 +24,7 @@ def _spec(rep: SquatRep | DeadliftRep) -> tuple[float, list[str], list[str]]:
             SQUAT_CHAIN,
             [
                 f"rep {rep.n}  confidence {rep.confidence:.2f}",
-                f"knee {rep.knee_angle_min_deg:.0f} deg  "
-                f"torso {rep.torso_angle_bottom_deg:.0f} deg",
+                f"knee {_deg(rep.knee_angle_min_deg)}  torso {rep.torso_angle_bottom_deg:.0f} deg",
                 f"depth margin {rep.depth_margin:+.2f}  depth_ok {rep.depth_ok}",
             ],
         )
@@ -56,7 +59,8 @@ def _write_one(
     out_dir: Path,
 ) -> Path:
     t, chain, lines = _spec(rep)
-    index = min(round(t * seq.fps), len(seq.frames) - 1)
+    frame = rep._frame if rep._frame is not None else round(t * seq.fps)  # None: loaded from JSON
+    index = min(frame, len(seq.frames) - 1)
     img = read_bgr_frame(video_path, index)
     scale = img.shape[0] / 1000
     pose = seq.frames[index]
