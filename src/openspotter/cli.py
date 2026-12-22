@@ -74,7 +74,10 @@ def analyze(
     if keyframes is not None:
         from openspotter.keyframes import write_keyframes
 
-        write_keyframes(video, seq, result, keyframes)
+        try:
+            write_keyframes(video, seq, result, keyframes)
+        except (VideoError, OSError) as e:
+            raise fail(f"cannot write keyframes: {e}", EXIT_INVALID_INPUT) from e
     if overlay is not None:
         from openspotter.overlay import write_overlay
 

@@ -100,3 +100,29 @@ def test_rules_for_another_lift_exit_2(video: Path):
     result = runner.invoke(cli.app, [*args, "--rules", str(squat_rules)])
     assert result.exit_code == 2
     assert "rules are for squat" in result.stderr  # message: "these rules are for squat"
+
+
+def test_keyframe_write_failure_exits_2(
+    monkeypatch: pytest.MonkeyPatch, video: Path, tmp_path: Path
+):
+    from openspotter import keyframes
+    from openspotter.video import VideoError
+
+    def broken(*_args):
+        raise VideoError("cannot encode keyframe rep_01.jpg")
+
+    monkeypatch.setattr(cli, "load_poses", fake_poses(sequence(squat_depths(1))))
+    monkeypatch.setattr(keyframes, "write_keyframes", broken)
+    args = [
+        "analyze",
+        str(video),
+        "--lift",
+        "squat",
+        "--view",
+        "side",
+        "--keyframes",
+        str(tmp_path),
+    ]
+    result = runner.invoke(cli.app, args)
+    assert result.exit_code == 2
+    assert "cannot encode keyframe" in result.stderr

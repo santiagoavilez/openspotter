@@ -6,7 +6,7 @@ import cv2
 
 from openspotter.models import DeadliftRep, DeadliftResult, SquatRep, SquatResult
 from openspotter.pose.base import PoseSequence, joint_index
-from openspotter.video import read_bgr_frame
+from openspotter.video import VideoError, read_bgr_frame
 
 SQUAT_CHAIN = ["shoulder", "hip", "knee", "ankle"]
 DEADLIFT_CHAIN = ["wrist", "elbow", "shoulder", "hip", "knee", "ankle"]
@@ -62,6 +62,11 @@ def write_keyframes(
                     img, text, org, cv2.FONT_HERSHEY_SIMPLEX, scale, color, int(thickness * scale)
                 )
         path = out_dir / f"rep_{rep.n:02d}.jpg"
-        cv2.imwrite(str(path), img)
+        # imencode + write_bytes instead of imwrite: imwrite returns False on non-ASCII paths
+        # on Windows instead of raising, which would silently write nothing.
+        ok, jpg = cv2.imencode(".jpg", img)
+        if not ok:
+            raise VideoError(f"cannot encode keyframe {path.name}")
+        path.write_bytes(jpg.tobytes())
         paths.append(path)
     return paths
