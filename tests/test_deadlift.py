@@ -2,6 +2,7 @@ import pytest
 
 from openspotter.analysis import analyze
 from openspotter.models import DeadliftResult
+from openspotter.pose.base import FramePose
 from openspotter.rules import DeadliftRules, default_rules_path, load_rules
 from tests.synthetic import TORSO_LIFTOFF_DEG, deadlift_sequence
 
@@ -33,7 +34,9 @@ def test_good_pull_has_no_flags():
     assert rep.torso_angle_liftoff_deg == pytest.approx(TORSO_LIFTOFF_DEG, abs=3)
     assert rep.torso_angle_change_early_deg < 0  # torso rises with the bar
     assert rep.bar_drift == pytest.approx(0.0, abs=0.01)
-    assert rep.pull_s == pytest.approx(1.0, abs=0.2)
+    # The synthetic torso rises in step with the bar, so it is within 10 deg of upright at 83% of
+    # the bar travel: about 0.6 s into the 1 s pull, counted from liftoff.
+    assert rep.pull_s == pytest.approx(0.6, abs=0.1)
 
 
 def test_hips_rising_first_is_flagged():
@@ -58,7 +61,7 @@ def test_liftoff_skips_the_slow_setup_creep():
     # 0.15 of the bar travel crept over 1 s of setup (after 1 s at rest); the pull starts at 2 s.
     rep = run(reps=1, creep=0.15).reps[0]
     assert rep.start_s == pytest.approx(2.0, abs=0.15)
-    assert rep.pull_s == pytest.approx(1.0, abs=0.2)
+    assert rep.pull_s == pytest.approx(0.65, abs=0.1)  # lockout as in test_good_pull_has_no_flags
 
 
 def test_one_frame_clip_has_no_reps():
@@ -108,3 +111,26 @@ def test_slow_camera_drift_does_not_lose_the_first_pull():
     # in the image than the floor of the last one, but every pull still counts.
     result = run(reps=3, camera_drift=0.3)  # the old whole-video baseline counted 1
     assert result.summary.reps == 3
+
+
+def test_wrist_jump_when_the_lowering_starts_does_not_move_the_lockout():
+    # On real clips the wrist landmark jumps about 0.2 thigh lengths up on the last frame at the
+    # top, and how far depends on the CPU. Taking the highest bar frame as lockout followed that
+    # jump; the lockout and the pull time measured up to it must not move.
+    from openspotter.pose.base import joint_index
+    from tests.synthetic import THIGH
+
+    seq = deadlift_sequence(reps=1)
+    fps = int(seq.fps)
+    last_top = 3 * fps + fps // 2 - 1  # floor, setup and pull take 1 s each, then 0.5 s at the top
+    f = seq.frames[last_top]
+    assert f is not None
+    xy = f.xy.copy()
+    for side in ("left", "right"):
+        xy[joint_index("wrist", side), 1] -= 0.2 * THIGH
+    seq.frames[last_top] = FramePose(xy=xy, visibility=f.visibility)
+    jump = analyze(seq, RULES)
+    clean = run(reps=1)
+    assert isinstance(jump, DeadliftResult)
+    assert jump.reps[0].lockout_s == clean.reps[0].lockout_s
+    assert jump.reps[0].pull_s == clean.reps[0].pull_s

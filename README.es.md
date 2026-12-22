@@ -88,8 +88,11 @@ flowchart LR
     J --> C[Coach<br/>skill de Claude Code]
 ```
 
-El núcleo en Python hace todas las mediciones y es determinista: el mismo video con las mismas
-reglas siempre da el mismo JSON. Claude solo explica esos números. También puedes usar la CLI sola:
+El núcleo en Python hace todas las mediciones y es determinista: en la misma máquina, el mismo
+video con las mismas reglas siempre da el mismo JSON. En otro procesador, MediaPipe ubica los
+puntos de forma levemente distinta, así que los números pueden variar un poco (el conteo y los
+despegues coincidieron entre una máquina Intel y una AMD). Claude solo explica esos números.
+También puedes usar la CLI sola, desde un clon:
 
 ```bash
 uv run openspotter analyze squat.mp4 --lift squat --view side --keyframes ./tmp
@@ -136,7 +139,10 @@ piso; pico: bloqueo). El despegue es el primer cuadro en que la barra sube más 
 largos de muslo/s: el movimiento más lento es la preparación, cuando la muñeca sube un poco
 mientras se acomoda la cadera.
 Una repetición solo cuenta si en algún momento el torso queda a menos de 30° de la vertical
-(bloqueo): un intento fallido mueve la barra pero deja a la persona inclinada sobre ella.
+(bloqueo): un intento fallido mueve la barra pero deja a la persona inclinada sobre ella. El
+momento del bloqueo es el primer cuadro en que el torso queda a menos de 10° de su ángulo más
+vertical en la repetición, no el cuadro con la barra más alta: el punto de la muñeca salta hacia
+arriba cuando empieza la bajada, y cuánto salta cambia según el procesador.
 
 | Métrica | Significado |
 |---|---|
@@ -209,7 +215,9 @@ Si algo te duele, consulta a un profesional.
   con `OPENGYM_TOKEN` (y opcionalmente `OPENGYM_URL`, por defecto `http://localhost:8080`) en un
   `.env` copiado de `.env.example`; por defecto, la última sesión; `--exercise ID` para un
   ejercicio personalizado.
-- **M5:** publicar en PyPI para instalar con `uv tool install openspotter`.
+- **M5:** publicar en PyPI para instalar con `uv tool install openspotter`. Antes, los archivos de
+  reglas tienen que viajar dentro del paquete: hoy se leen del repositorio, así que solo funciona
+  desde un clon.
 
 ## Licencia
 

@@ -31,6 +31,10 @@ LIFTOFF_SPEED = 0.5
 # moves the bar but leaves the lifter bent over it: real lockouts measured 0-10 deg, a failed
 # pull stayed above 60 deg.
 LOCKOUT_MAX_TORSO_DEG = 30.0
+# Lockout time = the first frame where the (smoothed) torso is within this many degrees of its
+# most upright angle in the rep. Not the highest bar frame: the wrist landmark jumps up when the
+# lowering starts, and that jump differs between CPUs (it moved lockouts by over 1 s).
+LOCKOUT_TORSO_MARGIN_DEG = 10.0
 
 
 def analyze(seq: PoseSequence, rules: DeadliftRules, cfg: DetectionConfig) -> DeadliftResult:
@@ -43,37 +47,44 @@ def analyze(seq: PoseSequence, rules: DeadliftRules, cfg: DetectionConfig) -> De
     # np.gradient needs two samples; a one-frame clip has no motion (and no reps).
     bar_speed = np.gradient(bar_rise) * fps if len(bar_rise) > 1 else np.zeros_like(bar_rise)
     torso = [torso_angle_deg(a, b) for a, b in zip(shoulder, hip, strict=True)]
+    torso_smooth = moving_average(np.array(torso), window)
     windows = [
         w
         for w in detect_reps(bar_rise, fps, cfg)
         if min(torso[w.start : w.end + 1]) <= LOCKOUT_MAX_TORSO_DEG
     ]
     liftoffs = [first_index_above(bar_speed, w.start, w.peak, LIFTOFF_SPEED) for w in windows]
+    lockouts = [
+        first_index_above(
+            -torso_smooth, s, w.end, -(min(torso_smooth[s : w.end + 1]) + LOCKOUT_TORSO_MARGIN_DEG)
+        )
+        for w, s in zip(windows, liftoffs, strict=True)
+    ]
     fastest_pull = min(
-        ((w.peak - s) / fps for w, s in zip(windows, liftoffs, strict=True)), default=1.0
+        ((lock - s) / fps for lock, s in zip(lockouts, liftoffs, strict=True)), default=1.0
     )
 
     reps: list[DeadliftRep] = []
-    for n, (w, s) in enumerate(zip(windows, liftoffs, strict=True), start=1):
+    for n, (w, s, lock) in enumerate(zip(windows, liftoffs, lockouts, strict=True), start=1):
         confidence, ratio = rep_quality(t, w.start, w.end)
-        early = first_index_reaching(bar_rise, s, w.peak, EARLY_PULL)
+        early = first_index_reaching(bar_rise, s, lock, EARLY_PULL)
         torso_liftoff = torso_angle_deg(shoulder[s], hip[s])
         torso_change = torso_angle_deg(shoulder[early], hip[early]) - torso_liftoff
-        drift = horizontal_drift(bar_x, s, w.peak, t.thigh)
+        drift = horizontal_drift(bar_x, s, lock, t.thigh)
         flags: list[DeadliftFlag] = [*gate_flags(confidence, ratio, rules)]
         if not flags:
             if torso_change > rules.hips.max_torso_increase_deg:
                 flags.append("hips_rise_first")
             if drift > rules.bar.max_drift:
                 flags.append("bar_drift")
-        pull_s = (w.peak - s) / fps
+        pull_s = (lock - s) / fps
         rep = DeadliftRep(
             n=n,
             start_s=round(s / fps, 2),
-            lockout_s=round(w.peak / fps, 2),
+            lockout_s=round(lock / fps, 2),
             end_s=round(w.end / fps, 2),
             pull_s=round(pull_s, 2),
-            lower_s=round((w.end - w.peak) / fps, 2),
+            lower_s=round((w.end - lock) / fps, 2),
             torso_angle_liftoff_deg=round(torso_liftoff, 1),
             torso_angle_change_early_deg=round(torso_change, 1),
             bar_drift=round(drift, 3),

@@ -5,7 +5,8 @@
 1. **The core knows nothing about Claude or openGym.** It takes a video and returns a JSON.
    The skill (`skills/`) and future exporters live outside `src/openspotter/`. The core never
    imports anything from the skill.
-2. **Deterministic.** The same video with the same rules always gives the same JSON. The LLM never
+2. **Deterministic.** On the same machine, the same video with the same rules always gives the
+   same JSON (across CPUs MediaPipe's landmarks shift slightly, so keep metrics robust to noise). The LLM never
    computes numbers: it only explains the ones in the JSON.
 3. **Honest about what it doesn't know.** Every rep carries its confidence. If the landmarks look
    bad, that rep is not judged: say so and ask to re-record following the protocol.

@@ -12,6 +12,15 @@
 - `/openspotter:check` takes the lift from the message or the file name and only asks when
   neither names it. It no longer asks about the view: the tool flags other angles as `wrong_view`.
 
+### Fixed
+
+- Deadlift lockout time is the first frame where the torso is within 10° of its most upright angle
+  in the rep, not the highest bar frame. The wrist landmark jumps up when the lowering starts, by
+  an amount that changes with the CPU: on the sample video an Intel and an AMD machine put lockouts
+  up to 1.2 s apart, which changed `pull_s`, `lower_s`, `pull_slowdown_pct` and `bar_drift` (and
+  flipped a `bar_drift` flag). Pull times get shorter.
+- README, ADR 0002 and AGENTS.md: the output is identical on the same machine, not across CPUs.
+
 ### Added
 
 - Spanish README (`README.es.md`), with a language switch at the top of both READMEs.
