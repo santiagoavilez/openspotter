@@ -7,7 +7,7 @@ from typer.testing import CliRunner
 from openspotter import cli
 from openspotter.models import RESULT_ADAPTER
 from openspotter.pose.base import PoseSequence
-from tests.synthetic import sequence, squat_depths
+from tests.synthetic import deadlift_sequence, sequence, squat_depths
 
 runner = CliRunner()
 SCHEMA_FILE = Path(__file__).parents[1] / "schemas" / "result.v1.json"
@@ -82,3 +82,21 @@ def test_schema_command_prints_the_schema():
     result = runner.invoke(cli.app, ["schema"])
     assert result.exit_code == 0
     assert json.loads(result.stdout) == RESULT_ADAPTER.json_schema()
+
+
+def test_analyze_deadlift(monkeypatch: pytest.MonkeyPatch, video: Path):
+    monkeypatch.setattr(cli, "load_poses", fake_poses(deadlift_sequence(2)))
+    args = ["analyze", str(video), "--lift", "deadlift", "--view", "side"]
+    result = runner.invoke(cli.app, args)
+    assert result.exit_code == 0, result.output
+    parsed = json.loads(result.stdout)
+    assert parsed["lift"] == "deadlift"
+    assert parsed["summary"]["reps"] == 2
+
+
+def test_rules_for_another_lift_exit_2(video: Path):
+    squat_rules = Path(__file__).parents[1] / "rules" / "squat.yaml"
+    args = ["analyze", str(video), "--lift", "deadlift", "--view", "side"]
+    result = runner.invoke(cli.app, [*args, "--rules", str(squat_rules)])
+    assert result.exit_code == 2
+    assert "rules are for squat" in result.stderr  # message: "these rules are for squat"

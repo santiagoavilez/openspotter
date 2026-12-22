@@ -4,34 +4,57 @@ from pathlib import Path
 
 import cv2
 
-from openspotter.models import AnalysisResult
+from openspotter.models import DeadliftRep, DeadliftResult, SquatRep, SquatResult
 from openspotter.pose.base import PoseSequence, joint_index
 from openspotter.video import read_bgr_frame
 
-CHAIN = ["shoulder", "hip", "knee", "ankle"]
+SQUAT_CHAIN = ["shoulder", "hip", "knee", "ankle"]
+DEADLIFT_CHAIN = ["wrist", "elbow", "shoulder", "hip", "knee", "ankle"]
+
+
+def _spec(rep: SquatRep | DeadliftRep) -> tuple[float, list[str], list[str]]:
+    """(time to capture, joints to draw, text lines) for one rep."""
+    if isinstance(rep, SquatRep):
+        return (
+            rep.bottom_s,
+            SQUAT_CHAIN,
+            [
+                f"rep {rep.n}  confidence {rep.confidence:.2f}",
+                f"knee {rep.knee_angle_min_deg:.0f} deg  "
+                f"torso {rep.torso_angle_bottom_deg:.0f} deg",
+                f"depth margin {rep.depth_margin:+.2f}  depth_ok {rep.depth_ok}",
+            ],
+        )
+    return (
+        rep.start_s,
+        DEADLIFT_CHAIN,
+        [
+            f"rep {rep.n} liftoff  confidence {rep.confidence:.2f}",
+            f"torso {rep.torso_angle_liftoff_deg:.0f} deg  "
+            f"early {rep.torso_angle_change_early_deg:+.0f}",
+            f"bar drift {rep.bar_drift:.2f}",
+        ],
+    )
 
 
 def write_keyframes(
-    video_path: Path, seq: PoseSequence, result: AnalysisResult, out_dir: Path
+    video_path: Path, seq: PoseSequence, result: SquatResult | DeadliftResult, out_dir: Path
 ) -> list[Path]:
+    """Squat: the bottom of each rep. Deadlift: the liftoff."""
     out_dir.mkdir(parents=True, exist_ok=True)
     paths: list[Path] = []
     for rep in result.reps:
-        index = min(round(rep.bottom_s * seq.fps), len(seq.frames) - 1)
+        t, chain, lines = _spec(rep)
+        index = min(round(t * seq.fps), len(seq.frames) - 1)
         img = read_bgr_frame(video_path, index)
         scale = img.shape[0] / 1000
         pose = seq.frames[index]
         if pose is not None:
-            pts = [pose.xy[joint_index(j, result.side_used)].astype(int) for j in CHAIN]
+            pts = [pose.xy[joint_index(j, result.side_used)].astype(int) for j in chain]
             for a, b in zip(pts, pts[1:], strict=False):
                 cv2.line(img, tuple(a), tuple(b), (0, 255, 0), max(2, int(4 * scale)))
             for p in pts:
                 cv2.circle(img, tuple(p), max(4, int(8 * scale)), (0, 0, 255), -1)
-        lines = [
-            f"rep {rep.n}  confidence {rep.confidence:.2f}",
-            f"knee {rep.knee_angle_min_deg:.0f} deg  torso {rep.torso_angle_bottom_deg:.0f} deg",
-            f"depth margin {rep.depth_margin:+.2f}  depth_ok {rep.depth_ok}",
-        ]
         for i, text in enumerate(lines):
             org = (int(20 * scale), int((40 + 40 * i) * scale))
             for color, thickness in (((0, 0, 0), 5), ((255, 255, 255), 2)):

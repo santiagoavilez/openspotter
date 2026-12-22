@@ -1,7 +1,7 @@
 """Load and validate `rules/*.yaml`."""
 
 from pathlib import Path
-from typing import Literal
+from typing import Annotated, Literal
 
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter
@@ -48,11 +48,25 @@ class SquatRules(BaseRules):
     torso: TorsoRules
 
 
-Rules = SquatRules
-_ADAPTER: TypeAdapter[Rules] = TypeAdapter(Rules)
+class HipsRules(_Model):
+    max_torso_increase_deg: float = Field(gt=0)
 
 
-def load_rules(path: Path) -> Rules:
+class BarRules(_Model):
+    max_drift: float = Field(gt=0)
+
+
+class DeadliftRules(BaseRules):
+    lift: Literal["deadlift"]
+    hips: HipsRules
+    bar: BarRules
+
+
+Rules = Annotated[SquatRules | DeadliftRules, Field(discriminator="lift")]
+_ADAPTER: TypeAdapter[SquatRules | DeadliftRules] = TypeAdapter(Rules)
+
+
+def load_rules(path: Path) -> SquatRules | DeadliftRules:
     """Raises OSError, yaml.YAMLError or pydantic.ValidationError on bad input."""
     with path.open(encoding="utf-8") as f:
         return _ADAPTER.validate_python(yaml.safe_load(f))

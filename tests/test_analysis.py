@@ -1,11 +1,21 @@
 import pytest
 
-from openspotter.analysis import NoPersonDetectedError, analyze
+from openspotter.analysis import NoPersonDetectedError
+from openspotter.analysis import analyze as analyze_any
+from openspotter.models import SquatResult
 from openspotter.pose.base import PoseSequence
-from openspotter.rules import default_rules_path, load_rules
+from openspotter.rules import SquatRules, default_rules_path, load_rules
 from tests.synthetic import sequence, squat_depths
 
-RULES = load_rules(default_rules_path("squat"))
+_rules = load_rules(default_rules_path("squat"))
+assert isinstance(_rules, SquatRules)
+RULES: SquatRules = _rules
+
+
+def analyze(seq: PoseSequence, rules: SquatRules) -> SquatResult:
+    result = analyze_any(seq, rules)
+    assert isinstance(result, SquatResult)
+    return result
 
 
 def test_deep_reps_pass_depth():

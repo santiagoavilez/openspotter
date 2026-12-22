@@ -36,3 +36,21 @@ def view_width_ratio(
     ) / 2
     torso = np.linalg.norm((l_shoulder + r_shoulder) / 2 - (l_hip + r_hip) / 2, axis=-1)
     return width / torso
+
+
+def horizontal_drift(x: np.ndarray, start: int, end: int, thigh: float) -> float:
+    """Largest horizontal distance from x[start] within [start, end], in thigh lengths."""
+    return float(np.max(np.abs(x[start : end + 1] - x[start])) / thigh)
+
+
+def first_index_reaching(progress: np.ndarray, start: int, end: int, fraction: float) -> int:
+    """First index in [start, end] where `progress` has covered `fraction` of its change."""
+    target = progress[start] + fraction * (progress[end] - progress[start])
+    reached = np.nonzero(progress[start : end + 1] >= target)[0]
+    return start + int(reached[0]) if reached.size else end
+
+
+def first_index_above(x: np.ndarray, start: int, end: int, threshold: float) -> int:
+    """First index in [start, end] where x > threshold; `start` if there is none."""
+    above = np.nonzero(x[start : end + 1] > threshold)[0]
+    return start + int(above[0]) if above.size else start

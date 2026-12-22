@@ -1,5 +1,186 @@
 {
   "$defs": {
+    "DeadliftRep": {
+      "additionalProperties": false,
+      "properties": {
+        "n": {
+          "minimum": 1,
+          "title": "N",
+          "type": "integer"
+        },
+        "start_s": {
+          "description": "Liftoff: the bar starts rising faster than setup movement.",
+          "title": "Start S",
+          "type": "number"
+        },
+        "lockout_s": {
+          "description": "Highest bar position.",
+          "title": "Lockout S",
+          "type": "number"
+        },
+        "end_s": {
+          "description": "Bar back on the floor.",
+          "title": "End S",
+          "type": "number"
+        },
+        "pull_s": {
+          "title": "Pull S",
+          "type": "number"
+        },
+        "lower_s": {
+          "title": "Lower S",
+          "type": "number"
+        },
+        "torso_angle_liftoff_deg": {
+          "description": "Shoulder-hip vector against the vertical, at liftoff.",
+          "title": "Torso Angle Liftoff Deg",
+          "type": "number"
+        },
+        "torso_angle_change_early_deg": {
+          "description": "Torso angle change during the first 30% of the bar rise. Positive means the chest drops relative to the hips: the hips rise before the bar.",
+          "title": "Torso Angle Change Early Deg",
+          "type": "number"
+        },
+        "bar_drift": {
+          "description": "Largest horizontal bar movement during the pull, in thigh lengths. The bar is approximated by the wrist.",
+          "title": "Bar Drift",
+          "type": "number"
+        },
+        "pull_slowdown_pct": {
+          "description": "How much slower this pull is than the fastest pull of the set.",
+          "title": "Pull Slowdown Pct",
+          "type": "number"
+        },
+        "confidence": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Confidence",
+          "type": "number"
+        },
+        "view_width_ratio": {
+          "description": "See SquatRep.view_width_ratio.",
+          "title": "View Width Ratio",
+          "type": "number"
+        },
+        "flags": {
+          "items": {
+            "enum": [
+              "low_confidence",
+              "wrong_view",
+              "shallow_depth",
+              "torso_lean",
+              "hips_rise_first",
+              "bar_drift"
+            ],
+            "type": "string"
+          },
+          "title": "Flags",
+          "type": "array"
+        }
+      },
+      "required": [
+        "n",
+        "start_s",
+        "lockout_s",
+        "end_s",
+        "pull_s",
+        "lower_s",
+        "torso_angle_liftoff_deg",
+        "torso_angle_change_early_deg",
+        "bar_drift",
+        "pull_slowdown_pct",
+        "confidence",
+        "view_width_ratio",
+        "flags"
+      ],
+      "title": "DeadliftRep",
+      "type": "object"
+    },
+    "DeadliftResult": {
+      "additionalProperties": false,
+      "properties": {
+        "schema": {
+          "const": "openspotter.result.v1",
+          "default": "openspotter.result.v1",
+          "title": "Schema",
+          "type": "string"
+        },
+        "tool_version": {
+          "title": "Tool Version",
+          "type": "string"
+        },
+        "lift": {
+          "const": "deadlift",
+          "title": "Lift",
+          "type": "string"
+        },
+        "view": {
+          "const": "side",
+          "title": "View",
+          "type": "string"
+        },
+        "side_used": {
+          "enum": [
+            "left",
+            "right"
+          ],
+          "title": "Side Used",
+          "type": "string"
+        },
+        "video": {
+          "$ref": "#/$defs/VideoInfo"
+        },
+        "rules": {
+          "$ref": "#/$defs/RulesInfo"
+        },
+        "reps": {
+          "items": {
+            "$ref": "#/$defs/DeadliftRep"
+          },
+          "title": "Reps",
+          "type": "array"
+        },
+        "summary": {
+          "$ref": "#/$defs/DeadliftSummary"
+        }
+      },
+      "required": [
+        "tool_version",
+        "lift",
+        "view",
+        "side_used",
+        "video",
+        "rules",
+        "reps",
+        "summary"
+      ],
+      "title": "DeadliftResult",
+      "type": "object"
+    },
+    "DeadliftSummary": {
+      "additionalProperties": false,
+      "properties": {
+        "reps": {
+          "title": "Reps",
+          "type": "integer"
+        },
+        "low_confidence": {
+          "title": "Low Confidence",
+          "type": "integer"
+        },
+        "wrong_view": {
+          "title": "Wrong View",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "reps",
+        "low_confidence",
+        "wrong_view"
+      ],
+      "title": "DeadliftSummary",
+      "type": "object"
+    },
     "RulesInfo": {
       "additionalProperties": false,
       "properties": {
@@ -100,7 +281,9 @@
               "low_confidence",
               "wrong_view",
               "shallow_depth",
-              "torso_lean"
+              "torso_lean",
+              "hips_rise_first",
+              "bar_drift"
             ],
             "type": "string"
           },
@@ -125,6 +308,67 @@
         "flags"
       ],
       "title": "SquatRep",
+      "type": "object"
+    },
+    "SquatResult": {
+      "additionalProperties": false,
+      "properties": {
+        "schema": {
+          "const": "openspotter.result.v1",
+          "default": "openspotter.result.v1",
+          "title": "Schema",
+          "type": "string"
+        },
+        "tool_version": {
+          "title": "Tool Version",
+          "type": "string"
+        },
+        "lift": {
+          "const": "squat",
+          "title": "Lift",
+          "type": "string"
+        },
+        "view": {
+          "const": "side",
+          "title": "View",
+          "type": "string"
+        },
+        "side_used": {
+          "enum": [
+            "left",
+            "right"
+          ],
+          "title": "Side Used",
+          "type": "string"
+        },
+        "video": {
+          "$ref": "#/$defs/VideoInfo"
+        },
+        "rules": {
+          "$ref": "#/$defs/RulesInfo"
+        },
+        "reps": {
+          "items": {
+            "$ref": "#/$defs/SquatRep"
+          },
+          "title": "Reps",
+          "type": "array"
+        },
+        "summary": {
+          "$ref": "#/$defs/SquatSummary"
+        }
+      },
+      "required": [
+        "tool_version",
+        "lift",
+        "view",
+        "side_used",
+        "video",
+        "rules",
+        "reps",
+        "summary"
+      ],
+      "title": "SquatResult",
       "type": "object"
     },
     "SquatSummary": {
@@ -181,63 +425,19 @@
       "type": "object"
     }
   },
-  "additionalProperties": false,
-  "properties": {
-    "schema": {
-      "const": "openspotter.result.v1",
-      "default": "openspotter.result.v1",
-      "title": "Schema",
-      "type": "string"
+  "discriminator": {
+    "mapping": {
+      "deadlift": "#/$defs/DeadliftResult",
+      "squat": "#/$defs/SquatResult"
     },
-    "tool_version": {
-      "title": "Tool Version",
-      "type": "string"
-    },
-    "lift": {
-      "const": "squat",
-      "title": "Lift",
-      "type": "string"
-    },
-    "view": {
-      "const": "side",
-      "title": "View",
-      "type": "string"
-    },
-    "side_used": {
-      "enum": [
-        "left",
-        "right"
-      ],
-      "title": "Side Used",
-      "type": "string"
-    },
-    "video": {
-      "$ref": "#/$defs/VideoInfo"
-    },
-    "rules": {
-      "$ref": "#/$defs/RulesInfo"
-    },
-    "reps": {
-      "items": {
-        "$ref": "#/$defs/SquatRep"
-      },
-      "title": "Reps",
-      "type": "array"
-    },
-    "summary": {
-      "$ref": "#/$defs/SquatSummary"
-    }
+    "propertyName": "lift"
   },
-  "required": [
-    "tool_version",
-    "lift",
-    "view",
-    "side_used",
-    "video",
-    "rules",
-    "reps",
-    "summary"
-  ],
-  "title": "SquatResult",
-  "type": "object"
+  "oneOf": [
+    {
+      "$ref": "#/$defs/SquatResult"
+    },
+    {
+      "$ref": "#/$defs/DeadliftResult"
+    }
+  ]
 }

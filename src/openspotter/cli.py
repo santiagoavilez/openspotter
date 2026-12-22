@@ -17,7 +17,7 @@ from openspotter.video import VideoError, iter_rgb_frames, probe_fps
 
 EXIT_INVALID_INPUT = 2
 EXIT_NO_PERSON = 3
-SUPPORTED = {("squat", "side")}
+SUPPORTED = {("squat", "side"), ("deadlift", "side")}
 
 app = typer.Typer(help="Rep-by-rep lifting form checks from a phone video.", no_args_is_help=True)
 
@@ -37,7 +37,7 @@ def fail(message: str, code: int) -> typer.Exit:
 @app.command()
 def analyze(
     video: Annotated[Path, typer.Argument(help="Phone video of one set.")],
-    lift: Annotated[str, typer.Option(help="Lift performed. Supported: squat.")],
+    lift: Annotated[str, typer.Option(help="Lift performed. Supported: squat, deadlift.")],
     view: Annotated[str, typer.Option(help="Camera view. Supported: side.")],
     out: Annotated[Path | None, typer.Option(help="Write the JSON here instead of stdout.")] = None,
     keyframes: Annotated[
@@ -50,7 +50,7 @@ def analyze(
     """Analyze a video and print an openspotter.result.v1 JSON."""
     if (lift, view) not in SUPPORTED:
         raise fail(
-            f"--lift {lift} --view {view} is not supported yet (only squat/side)",
+            f"--lift {lift} --view {view} is not supported yet (squat/side, deadlift/side)",
             EXIT_INVALID_INPUT,
         )
     if not video.is_file():
@@ -59,6 +59,8 @@ def analyze(
         rule_set = load_rules(rules or default_rules_path(lift))
     except (OSError, yaml.YAMLError, ValidationError) as e:
         raise fail(f"invalid rules file: {e}", EXIT_INVALID_INPUT) from e
+    if rule_set.lift != lift:
+        raise fail(f"these rules are for {rule_set.lift}, not {lift}", EXIT_INVALID_INPUT)
     try:
         seq = load_poses(video)
         result = analyze_poses(seq, rule_set)

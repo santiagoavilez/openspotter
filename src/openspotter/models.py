@@ -1,6 +1,6 @@
 """Result schema `openspotter.result.v1`. `schemas/result.v1.json` is generated from this file."""
 
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter
 
@@ -8,7 +8,9 @@ from openspotter.pose.base import Side
 
 SCHEMA_ID = "openspotter.result.v1"
 
-FlagCode = Literal["low_confidence", "wrong_view", "shallow_depth", "torso_lean"]
+FlagCode = Literal[
+    "low_confidence", "wrong_view", "shallow_depth", "torso_lean", "hips_rise_first", "bar_drift"
+]
 
 
 class _Model(BaseModel):
@@ -83,5 +85,51 @@ class SquatResult(_ResultBase):
     summary: SquatSummary
 
 
-AnalysisResult = SquatResult
-RESULT_ADAPTER: TypeAdapter[AnalysisResult] = TypeAdapter(AnalysisResult)
+class DeadliftRep(_Model):
+    n: int = Field(ge=1)
+    start_s: float = Field(description="Liftoff: the bar starts rising faster than setup movement.")
+    lockout_s: float = Field(description="Highest bar position.")
+    end_s: float = Field(description="Bar back on the floor.")
+    pull_s: float
+    lower_s: float
+    torso_angle_liftoff_deg: float = Field(
+        description="Shoulder-hip vector against the vertical, at liftoff."
+    )
+    torso_angle_change_early_deg: float = Field(
+        description=(
+            "Torso angle change during the first 30% of the bar rise. Positive means the chest "
+            "drops relative to the hips: the hips rise before the bar."
+        )
+    )
+    bar_drift: float = Field(
+        description=(
+            "Largest horizontal bar movement during the pull, in thigh lengths. The bar is "
+            "approximated by the wrist."
+        )
+    )
+    pull_slowdown_pct: float = Field(
+        description="How much slower this pull is than the fastest pull of the set."
+    )
+    confidence: float = Field(ge=0, le=1)
+    view_width_ratio: float = Field(description="See SquatRep.view_width_ratio.")
+    flags: list[FlagCode]
+
+
+class DeadliftSummary(_Model):
+    reps: int
+    low_confidence: int
+    wrong_view: int
+
+
+class DeadliftResult(_ResultBase):
+    lift: Literal["deadlift"]
+    view: Literal["side"]
+    side_used: Side
+    video: VideoInfo
+    rules: RulesInfo
+    reps: list[DeadliftRep]
+    summary: DeadliftSummary
+
+
+AnalysisResult = Annotated[SquatResult | DeadliftResult, Field(discriminator="lift")]
+RESULT_ADAPTER: TypeAdapter[SquatResult | DeadliftResult] = TypeAdapter(AnalysisResult)

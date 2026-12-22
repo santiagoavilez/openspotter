@@ -1,0 +1,13 @@
+lift: deadlift
+version: 0.1.0
+status: draft            # not reviewed by coaches yet
+school: general
+reviewed_by: []          # coaches who validated these thresholds (see CONTRIBUTING.md)
+hips:
+  max_torso_increase_deg: 10   # torso angle gain in the first 30% of the bar rise; placeholder
+bar:
+  max_drift: 0.25        # horizontal bar (wrist) movement during the pull, thigh lengths; placeholder
+confidence:
+  min: 0.6
+view:
+  max_width_ratio: 0.3   # (shoulder + hip width) / torso; see rules/squat.yaml

@@ -1,0 +1,85 @@
+"""Conventional deadlift, side view. The wrist stands in for the bar: MediaPipe has no bar."""
+
+import numpy as np
+
+from openspotter import __version__
+from openspotter.lifts.common import gate_flags, prepare, rep_quality, video_info
+from openspotter.metrics import (
+    ascent_slowdown_pct,
+    first_index_above,
+    first_index_reaching,
+    horizontal_drift,
+    torso_angle_deg,
+)
+from openspotter.models import DeadliftRep, DeadliftResult, DeadliftSummary, RulesInfo
+from openspotter.pose.base import CORE_JOINTS, PoseSequence
+from openspotter.reps import DetectionConfig, detect_reps, excursion_signal, moving_average
+from openspotter.rules import DeadliftRules
+
+JOINTS = [*CORE_JOINTS, "wrist"]
+EARLY_PULL = 0.3  # "early" = until the bar has covered this fraction of its rise
+# Liftoff = the bar rising faster than this (thigh lengths/s). Slower movement is setup creep:
+# the wrist drifts up while the hips set, before the bar leaves the floor.
+LIFTOFF_SPEED = 0.5
+
+
+def analyze(seq: PoseSequence, rules: DeadliftRules, cfg: DetectionConfig) -> DeadliftResult:
+    t = prepare(seq, JOINTS)
+    shoulder, hip, wrist = t.joints["shoulder"], t.joints["hip"], t.joints["wrist"]
+    fps = seq.fps
+    window = round(cfg.smooth_s * fps)
+    bar_rise = excursion_signal(wrist[:, 1], t.thigh, fps, cfg, downward=False)
+    bar_x = moving_average(wrist[:, 0], window)
+    bar_speed = np.gradient(bar_rise) * fps
+    windows = detect_reps(bar_rise, fps, cfg)
+    liftoffs = [first_index_above(bar_speed, w.start, w.peak, LIFTOFF_SPEED) for w in windows]
+    fastest_pull = min(
+        ((w.peak - s) / fps for w, s in zip(windows, liftoffs, strict=True)), default=1.0
+    )
+
+    reps: list[DeadliftRep] = []
+    for n, (w, s) in enumerate(zip(windows, liftoffs, strict=True), start=1):
+        confidence, ratio = rep_quality(t, w.start, w.end)
+        early = first_index_reaching(bar_rise, s, w.peak, EARLY_PULL)
+        torso_liftoff = torso_angle_deg(shoulder[s], hip[s])
+        torso_change = torso_angle_deg(shoulder[early], hip[early]) - torso_liftoff
+        drift = horizontal_drift(bar_x, s, w.peak, t.thigh)
+        flags = gate_flags(confidence, ratio, rules)
+        if not flags:
+            if torso_change > rules.hips.max_torso_increase_deg:
+                flags.append("hips_rise_first")
+            if drift > rules.bar.max_drift:
+                flags.append("bar_drift")
+        pull_s = (w.peak - s) / fps
+        reps.append(
+            DeadliftRep(
+                n=n,
+                start_s=round(s / fps, 2),
+                lockout_s=round(w.peak / fps, 2),
+                end_s=round(w.end / fps, 2),
+                pull_s=round(pull_s, 2),
+                lower_s=round((w.end - w.peak) / fps, 2),
+                torso_angle_liftoff_deg=round(torso_liftoff, 1),
+                torso_angle_change_early_deg=round(torso_change, 1),
+                bar_drift=round(drift, 3),
+                pull_slowdown_pct=round(ascent_slowdown_pct(pull_s, fastest_pull), 1),
+                confidence=round(confidence, 2),
+                view_width_ratio=round(ratio, 2),
+                flags=flags,
+            )
+        )
+
+    return DeadliftResult(
+        tool_version=__version__,
+        lift="deadlift",
+        view="side",
+        side_used=t.side,
+        video=video_info(seq),
+        rules=RulesInfo(version=rules.version, status=rules.status),
+        reps=reps,
+        summary=DeadliftSummary(
+            reps=len(reps),
+            low_confidence=sum("low_confidence" in r.flags for r in reps),
+            wrong_view=sum("wrong_view" in r.flags for r in reps),
+        ),
+    )
