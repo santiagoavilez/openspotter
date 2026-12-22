@@ -1,11 +1,90 @@
+"""`openspotter analyze` and `openspotter schema`."""
+
+import json
+from pathlib import Path
+from typing import Annotated
+
 import typer
+import yaml
+from pydantic import ValidationError
+
+from openspotter.analysis import NoPersonDetectedError
+from openspotter.analysis import analyze as analyze_poses
+from openspotter.models import AnalysisResult
+from openspotter.pose.base import PoseSequence
+from openspotter.rules import default_rules_path, load_rules
+from openspotter.video import VideoError, iter_rgb_frames, probe_fps
+
+EXIT_INVALID_INPUT = 2
+EXIT_NO_PERSON = 3
+SUPPORTED = {("squat", "side")}
 
 app = typer.Typer(help="Rep-by-rep lifting form checks from a phone video.", no_args_is_help=True)
+
+
+def load_poses(video: Path) -> PoseSequence:
+    from openspotter.pose.mediapipe_backend import MediaPipeBackend  # heavy import, only here
+
+    fps = probe_fps(video)
+    return PoseSequence(fps=fps, frames=MediaPipeBackend().detect(iter_rgb_frames(video), fps))
+
+
+def fail(message: str, code: int) -> typer.Exit:
+    typer.echo(f"error: {message}", err=True)
+    return typer.Exit(code)
+
+
+@app.command()
+def analyze(
+    video: Annotated[Path, typer.Argument(help="Phone video of one set.")],
+    lift: Annotated[str, typer.Option(help="Lift performed. Supported: squat.")],
+    view: Annotated[str, typer.Option(help="Camera view. Supported: side.")],
+    out: Annotated[Path | None, typer.Option(help="Write the JSON here instead of stdout.")] = None,
+    keyframes: Annotated[
+        Path | None, typer.Option(help="Directory for one annotated JPG per rep.")
+    ] = None,
+    rules: Annotated[
+        Path | None, typer.Option(help="Rules YAML (default: rules/LIFT.yaml).")
+    ] = None,
+) -> None:
+    """Analyze a video and print an openspotter.result.v1 JSON."""
+    if (lift, view) not in SUPPORTED:
+        raise fail(
+            f"--lift {lift} --view {view} is not supported yet (only squat/side)",
+            EXIT_INVALID_INPUT,
+        )
+    if not video.is_file():
+        raise fail(f"video not found: {video}", EXIT_INVALID_INPUT)
+    try:
+        rule_set = load_rules(rules or default_rules_path(lift))
+    except (OSError, yaml.YAMLError, ValidationError) as e:
+        raise fail(f"invalid rules file: {e}", EXIT_INVALID_INPUT) from e
+    try:
+        seq = load_poses(video)
+        result = analyze_poses(seq, rule_set)
+    except VideoError as e:
+        raise fail(str(e), EXIT_INVALID_INPUT) from e
+    except NoPersonDetectedError as e:
+        raise fail(str(e), EXIT_NO_PERSON) from e
+    if keyframes is not None:
+        from openspotter.keyframes import write_keyframes
+
+        write_keyframes(video, seq, result, keyframes)
+    payload = result.model_dump_json(indent=2)
+    if out is None:
+        typer.echo(payload)
+    else:
+        out.write_text(payload + "\n", encoding="utf-8")
+
+
+def schema_json() -> str:
+    return json.dumps(AnalysisResult.model_json_schema(), indent=2) + "\n"
 
 
 @app.command()
 def schema() -> None:
     """Print the result JSON Schema."""
+    typer.echo(schema_json(), nl=False)
 
 
 if __name__ == "__main__":

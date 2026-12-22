@@ -1,0 +1,231 @@
+{
+  "$defs": {
+    "Rep": {
+      "additionalProperties": false,
+      "properties": {
+        "n": {
+          "minimum": 1,
+          "title": "N",
+          "type": "integer"
+        },
+        "start_s": {
+          "title": "Start S",
+          "type": "number"
+        },
+        "bottom_s": {
+          "title": "Bottom S",
+          "type": "number"
+        },
+        "end_s": {
+          "title": "End S",
+          "type": "number"
+        },
+        "descent_s": {
+          "title": "Descent S",
+          "type": "number"
+        },
+        "ascent_s": {
+          "title": "Ascent S",
+          "type": "number"
+        },
+        "knee_angle_min_deg": {
+          "description": "Hip-knee-ankle angle at the bottom.",
+          "title": "Knee Angle Min Deg",
+          "type": "number"
+        },
+        "torso_angle_bottom_deg": {
+          "description": "Shoulder-hip vector against the vertical, at the bottom.",
+          "title": "Torso Angle Bottom Deg",
+          "type": "number"
+        },
+        "depth_margin": {
+          "description": "(hip_y - knee_y) / thigh length in image coordinates; positive means hip below knee. Approximate: the hip landmark is the joint, not the hip crease.",
+          "title": "Depth Margin",
+          "type": "number"
+        },
+        "depth_ok": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "null when the rep has low confidence.",
+          "title": "Depth Ok"
+        },
+        "ascent_slowdown_pct": {
+          "description": "How much slower this ascent is than the fastest ascent of the set.",
+          "title": "Ascent Slowdown Pct",
+          "type": "number"
+        },
+        "confidence": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Confidence",
+          "type": "number"
+        },
+        "flags": {
+          "items": {
+            "enum": [
+              "low_confidence",
+              "shallow_depth",
+              "torso_lean"
+            ],
+            "type": "string"
+          },
+          "title": "Flags",
+          "type": "array"
+        }
+      },
+      "required": [
+        "n",
+        "start_s",
+        "bottom_s",
+        "end_s",
+        "descent_s",
+        "ascent_s",
+        "knee_angle_min_deg",
+        "torso_angle_bottom_deg",
+        "depth_margin",
+        "depth_ok",
+        "ascent_slowdown_pct",
+        "confidence",
+        "flags"
+      ],
+      "title": "Rep",
+      "type": "object"
+    },
+    "RulesInfo": {
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "title": "Version",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "draft",
+            "reviewed"
+          ],
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "version",
+        "status"
+      ],
+      "title": "RulesInfo",
+      "type": "object"
+    },
+    "Summary": {
+      "additionalProperties": false,
+      "properties": {
+        "reps": {
+          "title": "Reps",
+          "type": "integer"
+        },
+        "depth_ok": {
+          "title": "Depth Ok",
+          "type": "integer"
+        },
+        "low_confidence": {
+          "title": "Low Confidence",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "reps",
+        "depth_ok",
+        "low_confidence"
+      ],
+      "title": "Summary",
+      "type": "object"
+    },
+    "VideoInfo": {
+      "additionalProperties": false,
+      "properties": {
+        "fps": {
+          "title": "Fps",
+          "type": "number"
+        },
+        "frames": {
+          "title": "Frames",
+          "type": "integer"
+        },
+        "duration_s": {
+          "title": "Duration S",
+          "type": "number"
+        }
+      },
+      "required": [
+        "fps",
+        "frames",
+        "duration_s"
+      ],
+      "title": "VideoInfo",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "const": "openspotter.result.v1",
+      "default": "openspotter.result.v1",
+      "title": "Schema",
+      "type": "string"
+    },
+    "tool_version": {
+      "title": "Tool Version",
+      "type": "string"
+    },
+    "lift": {
+      "const": "squat",
+      "title": "Lift",
+      "type": "string"
+    },
+    "view": {
+      "const": "side",
+      "title": "View",
+      "type": "string"
+    },
+    "side_used": {
+      "enum": [
+        "left",
+        "right"
+      ],
+      "title": "Side Used",
+      "type": "string"
+    },
+    "video": {
+      "$ref": "#/$defs/VideoInfo"
+    },
+    "rules": {
+      "$ref": "#/$defs/RulesInfo"
+    },
+    "reps": {
+      "items": {
+        "$ref": "#/$defs/Rep"
+      },
+      "title": "Reps",
+      "type": "array"
+    },
+    "summary": {
+      "$ref": "#/$defs/Summary"
+    }
+  },
+  "required": [
+    "tool_version",
+    "lift",
+    "view",
+    "side_used",
+    "video",
+    "rules",
+    "reps",
+    "summary"
+  ],
+  "title": "AnalysisResult",
+  "type": "object"
+}
