@@ -1,1 +1,121 @@
 # openspotter
+
+Open-source AI spotter: rep-by-rep lifting form checks from a phone video, as a Claude Code plugin.
+
+<!-- Demo GIF goes here (roadmap M1). -->
+
+## Install
+
+Requires [uv](https://docs.astral.sh/uv/getting-started/installation/).
+
+From the marketplace:
+
+```bash
+claude plugin marketplace add santiagoavilez/openspotter
+claude plugin install openspotter@openspotter
+```
+
+Or in one step, on Claude Code 2.1.275 or later:
+
+```
+/plugin install openspotter --marketplace santiagoavilez/openspotter
+```
+
+Or clone it and load it directly:
+
+```bash
+git clone https://github.com/santiagoavilez/openspotter
+cd openspotter
+claude --plugin-dir .
+```
+
+Then, in Claude Code, share a video: `/openspotter:check path/to/squat.mp4`.
+The first run installs dependencies and downloads the pose model, so it takes a few minutes.
+
+Film it following [protocol/squat-side.md](protocol/squat-side.md).
+
+## How it works
+
+```mermaid
+flowchart LR
+    V[Phone video] --> P[Pose<br/>MediaPipe]
+    P --> R[Reps<br/>hip-height state machine]
+    R --> M[Metrics<br/>angles, depth, tempo]
+    M --> RU[Rules<br/>rules/squat.yaml]
+    RU --> J[JSON<br/>openspotter.result.v1]
+    J --> C[Coach<br/>Claude Code skill]
+```
+
+The Python core does all the measuring and is deterministic: the same video with the same rules
+always gives the same JSON. Claude only explains those numbers. You can also use the CLI on its own:
+
+```bash
+uv run openspotter analyze squat.mp4 --lift squat --view side --keyframes ./tmp
+uv run openspotter schema   # prints the result JSON Schema
+```
+
+Exit codes: `0` success, `2` invalid input, `3` nobody detected.
+
+### Rep detection
+
+The hip height is normalized by the thigh length (median hip-knee distance over the video),
+smoothed with a 0.2 s moving average and measured from standing height. A hysteresis state
+machine goes up → descending → bottom → ascending → up:
+
+| Threshold | Value (thigh lengths) |
+|---|---|
+| Rep starts when the hip drops below standing by | 0.25 |
+| Rep ends when the hip is back within | 0.10 |
+| Descending switches to ascending after rising from the bottom by | 0.10 |
+| Minimum travel to count as a rep | 0.5 |
+| Minimum rep duration | 0.6 s |
+
+Detection only starts once the lifter is seen standing, so unracking, walking out and a video
+that starts mid-rep are not counted.
+
+### MediaPipe version
+
+`mediapipe==1.5.0`, the newest release when this was written. It works with the Tasks API
+(`PoseLandmarker`, VIDEO mode) on Python 3.13, so there was no need to fall back to the older
+0.10.x line. It is pinned to keep the output deterministic. MediaPipe depends on
+`opencv-contrib-python`, so openspotter uses that build instead of `opencv-python` (both install
+`cv2` and clash).
+
+The `pose_landmarker_full` model is downloaded on first use to `~/.cache/openspotter/models/`
+and checked against a pinned SHA-256. It is never committed.
+
+## Privacy
+
+The video is processed locally and is never uploaded. The only download is the pose model.
+Note that the Claude Code skill opens the annotated keyframes (one JPG per rep) to sanity-check
+the landmarks, so those frames are seen by Claude like any image you share in a chat.
+
+## Limitations
+
+- **Depth is approximate.** The MediaPipe hip landmark is the hip joint, not the hip crease.
+- **No spinal flexion detection.** The torso is a single shoulder-hip line.
+- **No centimeters or m/s.** Without a real-world scale, everything is relative to the thigh length.
+- **Squat, side view only** for now. A view from behind or at an angle distorts the numbers.
+- **Draft thresholds.** `rules/squat.yaml` has not been reviewed by coaches yet
+  ([CONTRIBUTING.md](CONTRIBUTING.md)).
+
+## Not medical advice
+
+openspotter gives feedback on form. It does not diagnose anything and makes no promises about
+injuries. If something hurts, see a qualified professional.
+
+## Roadmap
+
+- **M1:** overlay video (skeleton, hip path and rep number) for the demo GIF. Plate detection for
+  real scale (45 cm), centimeters, bar path and m/s.
+- **M2:** side-view deadlift (back angle at liftoff, bar drift, hips rising before the bar) and
+  bench press. Front-view squat (knees caving in, hip shift).
+- **M3, evals with coaches:** inter-coach agreement, precision and recall per fault, and a baseline
+  against Claude Code alone, without the plugin. The numbers go in this README.
+- **M4:** optional openGym exporter (`exporters/opengym.py`, with a Workouts token). The core
+  stays untouched.
+- **M5:** publish to PyPI to install with `uv tool install openspotter`.
+
+## License
+
+[MIT](LICENSE)

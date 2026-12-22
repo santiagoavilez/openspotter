@@ -1,0 +1,5 @@
+clip_id,rep,coach_id,depth_ok,faults,notes
+squat-side-001,1,coach-a,true,,
+squat-side-001,2,coach-a,false,shallow_depth,hip stayed above the knee
+squat-side-001,1,coach-b,true,,
+squat-side-001,2,coach-b,false,shallow_depth;torso_lean,
