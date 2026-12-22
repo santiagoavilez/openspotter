@@ -32,7 +32,9 @@ claude --plugin-dir .
 Then, in Claude Code, share a video: `/openspotter:check path/to/squat.mp4`.
 The first run installs dependencies and downloads the pose model, so it takes a few minutes.
 
-Film it following [protocol/squat-side.md](protocol/squat-side.md).
+Supported: back squat and conventional deadlift, both from the side. Film it following
+[protocol/squat-side.md](protocol/squat-side.md) or
+[protocol/deadlift-side.md](protocol/deadlift-side.md).
 
 ## How it works
 
@@ -51,6 +53,7 @@ always gives the same JSON. Claude only explains those numbers. You can also use
 
 ```bash
 uv run openspotter analyze squat.mp4 --lift squat --view side --keyframes ./tmp
+uv run openspotter analyze deadlift.mp4 --lift deadlift --view side
 uv run openspotter schema   # prints the result JSON Schema
 ```
 
@@ -72,6 +75,23 @@ machine goes up → descending → bottom → ascending → up:
 
 Detection only starts once the lifter is seen standing, so unracking, walking out and a video
 that starts mid-rep are not counted.
+
+### Deadlift
+
+MediaPipe has no bar landmark, so the **wrist stands in for the bar**. The same state machine runs
+on the bar rising from the floor (rest position: bar on the floor; peak: lockout). Liftoff is the
+first frame where the bar rises faster than 0.5 thigh lengths/s: slower movement is setup, when
+the wrist creeps up while the hips set.
+
+| Metric | Meaning |
+|---|---|
+| `torso_angle_liftoff_deg` | shoulder-hip line against the vertical, at liftoff |
+| `torso_angle_change_early_deg` | change during the first 30% of the bar rise; positive means the chest drops relative to the hips, i.e. the hips rise before the bar (`hips_rise_first` above 10°) |
+| `bar_drift` | largest horizontal wrist movement during the pull, in thigh lengths (`bar_drift` above 0.25) |
+| `pull_s`, `lower_s`, `pull_slowdown_pct` | tempo and a fatigue proxy |
+
+Both limits are drafts in `rules/deadlift.yaml`. Note that `hips_rise_first` only looks at the
+pull itself: hips that rise during the setup, before liftoff, are not flagged.
 
 ### MediaPipe version
 
@@ -95,11 +115,12 @@ the landmarks, so those frames are seen by Claude like any image you share in a 
 - **Depth is approximate.** The MediaPipe hip landmark is the hip joint, not the hip crease.
 - **No spinal flexion detection.** The torso is a single shoulder-hip line.
 - **No centimeters or m/s.** Without a real-world scale, everything is relative to the thigh length.
-- **Squat, side view only** for now. A view from behind or at an angle distorts the numbers, so
+- **The deadlift bar is the wrist.** Bar drift and timing are approximate.
+- **Squat and deadlift, side view only** for now. A view from behind or at an angle distorts the numbers, so
   those reps get the `wrong_view` flag and no verdict. It is detected from how far apart the left
   and right shoulders and hips are, relative to the torso (`view_width_ratio`): they overlap from
   the side. The 0.3 limit is a draft: a rear 3/4 view measured 0.41 and a back view 0.55.
-- **Draft thresholds.** `rules/squat.yaml` has not been reviewed by coaches yet
+- **Draft thresholds.** `rules/*.yaml` have not been reviewed by coaches yet
   ([CONTRIBUTING.md](CONTRIBUTING.md)).
 
 ## Not medical advice
@@ -111,8 +132,8 @@ injuries. If something hurts, see a qualified professional.
 
 - **M1:** overlay video (skeleton, hip path and rep number) for the demo GIF. Plate detection for
   real scale (45 cm), centimeters, bar path and m/s.
-- **M2:** side-view deadlift (back angle at liftoff, bar drift, hips rising before the bar) and
-  bench press. Front-view squat (knees caving in, hip shift).
+- **M2:** ~~side-view deadlift (back angle at liftoff, bar drift, hips rising before the bar)~~
+  (done) and bench press. Front-view squat (knees caving in, hip shift).
 - **M3, evals with coaches:** inter-coach agreement, precision and recall per fault, and a baseline
   against Claude Code alone, without the plugin. The numbers go in this README.
 - **M4:** optional openGym exporter (`exporters/opengym.py`, with a Workouts token). The core

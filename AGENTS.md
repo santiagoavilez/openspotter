@@ -19,7 +19,8 @@
 
 - `src/openspotter/pose/mediapipe_backend.py` is the only module that imports `mediapipe`.
 - `video.py` and `keyframes.py` are the only modules that import `cv2`.
-- `reps.py` and `metrics.py` are pure functions; `analysis.py` assembles the result.
+- `reps.py` and `metrics.py` are pure functions. `lifts/<lift>.py` assembles each lift's result,
+  `lifts/common.py` holds what lifts share, and `analysis.py` dispatches by lift.
 - `schemas/result.v1.json` is generated: `uv run openspotter schema > schemas/result.v1.json`.
 
 ## Commands
