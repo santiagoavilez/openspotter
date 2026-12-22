@@ -177,3 +177,15 @@ def test_unwritable_out_exits_2(monkeypatch: pytest.MonkeyPatch, video: Path, tm
     result = runner.invoke(cli.app, args)  # tmp_path is a directory, not a file
     assert result.exit_code == 2
     assert "cannot write" in result.stderr
+
+
+def test_model_unavailable_exits_4(monkeypatch: pytest.MonkeyPatch, video: Path):
+    from openspotter.pose.base import PoseModelUnavailableError
+
+    def offline(_video):
+        raise PoseModelUnavailableError("cannot download the pose model: offline")
+
+    monkeypatch.setattr(cli, "load_poses", offline)
+    result = runner.invoke(cli.app, ["analyze", str(video), "--lift", "squat", "--view", "side"])
+    assert result.exit_code == 4
+    assert "cannot download the pose model" in result.stderr

@@ -62,7 +62,8 @@ uv run openspotter schema   # prints the result JSON Schema
 squat, bar for the deadlift) and the rep in progress. Use it to check the detection by eye. It is
 an MP4 at the source resolution, so a 4K clip gives a large file.
 
-Exit codes: `0` success, `2` invalid input, `3` nobody detected. The JSON is written before the
+Exit codes: `0` success, `2` invalid input, `3` nobody detected, `4` the pose model could not be
+downloaded or verified (first run without network). The JSON is written before the
 keyframes and the overlay: if one of those fails, the exit code is `2` but the analysis is already
 out. `--out` and `--overlay` refuse to overwrite the input video.
 

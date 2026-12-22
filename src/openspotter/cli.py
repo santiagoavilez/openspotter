@@ -12,12 +12,13 @@ from pydantic import ValidationError
 from openspotter.analysis import NoPersonDetectedError
 from openspotter.analysis import analyze as analyze_poses
 from openspotter.models import RESULT_ADAPTER
-from openspotter.pose.base import PoseSequence
+from openspotter.pose.base import PoseModelUnavailableError, PoseSequence
 from openspotter.rules import default_rules_path, load_rules
 from openspotter.video import VideoError, iter_rgb_frames, probe_fps
 
 EXIT_INVALID_INPUT = 2
 EXIT_NO_PERSON = 3
+EXIT_MODEL_UNAVAILABLE = 4
 SUPPORTED = {("squat", "side"), ("deadlift", "side")}
 
 app = typer.Typer(help="Rep-by-rep lifting form checks from a phone video.", no_args_is_help=True)
@@ -76,6 +77,8 @@ def analyze(
         raise fail(str(e), EXIT_INVALID_INPUT) from e
     except NoPersonDetectedError as e:
         raise fail(str(e), EXIT_NO_PERSON) from e
+    except PoseModelUnavailableError as e:
+        raise fail(str(e), EXIT_MODEL_UNAVAILABLE) from e
     # The result goes out first: a failing optional extra must not lose a finished analysis.
     payload = result.model_dump_json(indent=2)
     if out is None:

@@ -26,6 +26,10 @@ def joint_index(joint: str, side: Side) -> int:
     return left if side == "left" else right
 
 
+class PoseModelUnavailableError(Exception):
+    """The pose model could not be downloaded or verified."""
+
+
 @dataclass(frozen=True)
 class FramePose:
     """Landmarks of one person in one frame."""

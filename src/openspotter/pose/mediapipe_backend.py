@@ -1,6 +1,10 @@
 """MediaPipe PoseLandmarker (Tasks API, VIDEO mode). The only module that imports mediapipe."""
 
 import hashlib
+import os
+import shutil
+import tempfile
+import urllib.error
 import urllib.request
 from collections.abc import Iterable
 from pathlib import Path
@@ -9,7 +13,7 @@ import mediapipe as mp
 import numpy as np
 from mediapipe.tasks.python import BaseOptions, vision
 
-from openspotter.pose.base import FramePose
+from openspotter.pose.base import FramePose, PoseModelUnavailableError
 
 MODEL_URL = (
     "https://storage.googleapis.com/mediapipe-models/pose_landmarker/"
@@ -17,6 +21,7 @@ MODEL_URL = (
 )
 MODEL_SHA256 = "5134a3aad27a58b93da0088d431f366da362b44e3ccfbe3462b3827a839011b1"
 MODEL_PATH = Path.home() / ".cache" / "openspotter" / "models" / "pose_landmarker_full.task"
+DOWNLOAD_TIMEOUT_S = 60.0  # per socket operation, so a stalled connection cannot hang the CLI
 
 
 def _sha256(path: Path) -> str:
@@ -28,12 +33,30 @@ def ensure_model(path: Path = MODEL_PATH) -> Path:
     if path.exists() and _sha256(path) == MODEL_SHA256:
         return path
     path.parent.mkdir(parents=True, exist_ok=True)
-    partial = path.with_suffix(".part")
-    urllib.request.urlretrieve(MODEL_URL, partial)
-    if _sha256(partial) != MODEL_SHA256:
-        partial.unlink()
-        raise RuntimeError(f"model checksum mismatch for {MODEL_URL}")
-    partial.replace(path)
+    # A unique temp file per attempt: concurrent first runs never share a partial download.
+    fd, name = tempfile.mkstemp(dir=path.parent, prefix=path.name, suffix=".part")
+    os.close(fd)
+    partial = Path(name)
+    try:
+        with (
+            urllib.request.urlopen(MODEL_URL, timeout=DOWNLOAD_TIMEOUT_S) as response,
+            partial.open("wb") as f,
+        ):
+            shutil.copyfileobj(response, f)
+        if _sha256(partial) != MODEL_SHA256:
+            raise PoseModelUnavailableError(f"pose model checksum mismatch for {MODEL_URL}")
+        try:
+            partial.replace(path)  # atomic: readers see the old file or the verified new one
+        except PermissionError:
+            # Windows refuses the rename while a concurrent run reads the file it just placed.
+            if not (path.exists() and _sha256(path) == MODEL_SHA256):
+                raise
+    except (OSError, urllib.error.URLError) as e:
+        raise PoseModelUnavailableError(
+            f"cannot download the pose model from {MODEL_URL}: {e}"
+        ) from e
+    finally:
+        partial.unlink(missing_ok=True)
     return path
 
 
