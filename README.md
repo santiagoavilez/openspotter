@@ -146,8 +146,10 @@ injuries. If something hurts, see a qualified professional.
   against Claude Code alone, without the plugin. The numbers go in this README.
 - **M4:** optional openGym exporter (`exporters/opengym.py`, with a Workouts token). The core
   stays untouched. Log the session in openGym as usual, film a set, and later add its form
-  summary as a note on that exercise; weights and sets stay as logged, and only the summary
-  numbers are sent, to the server you name:
+  summary as a note on that exercise; weights and sets stay as logged. The video never leaves
+  your machine: the exporter reads the part of your profile the token may see from the openGym
+  server you name and writes it back there with the note added (`https://` unless the server is
+  on this machine):
   `uv run --env-file .env python -m exporters.opengym result.json [--date YYYY-MM-DD]`
   with `OPENGYM_TOKEN` (and optionally `OPENGYM_URL`, default `http://localhost:8080`) in a `.env`
   copied from `.env.example`; latest session by default, `--exercise ID` for a custom exercise.
