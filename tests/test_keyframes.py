@@ -75,3 +75,24 @@ def test_keyframe_is_the_measured_frame_at_high_frame_rate(
     rep = result.reps[0]
     assert isinstance(rep, SquatRep)
     assert round(margin, 3) == rep.depth_margin  # the frame the depth was measured on
+
+
+def test_drawing_failure_message_is_not_prefixed_twice(
+    squat, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    import cv2
+    from typer.testing import CliRunner
+
+    from openspotter import cli
+
+    video, seq, _ = squat
+
+    def broken(*_args, **_kwargs):
+        raise cv2.error("drawing failed")
+
+    monkeypatch.setattr(keyframes.cv2, "line", broken)
+    monkeypatch.setattr(cli, "load_poses", lambda _v: seq)
+    args = ["analyze", str(video), "--lift", "squat", "--view", "side"]
+    result = CliRunner().invoke(cli.app, [*args, "--keyframes", str(tmp_path / "k")])
+    assert result.exit_code == 2
+    assert result.stderr.count("cannot write keyframes") == 1

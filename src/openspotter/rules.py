@@ -19,6 +19,9 @@ class ConfidenceRules(_Model):
     min: float = Field(ge=0, le=1)
 
 
+DEFAULT_MAX_WIDTH_RATIO = 0.3
+
+
 class ViewRules(_Model):
     max_width_ratio: float = Field(gt=0)
 
@@ -31,8 +34,9 @@ class BaseRules(_Model):
     school: str
     reviewed_by: list[str] = []
     confidence: ConfidenceRules
-    # Default for rules files written before the view check existed.
-    view: ViewRules = ViewRules(max_width_ratio=0.3)
+    # Default for rules files written before the view check existed; keep it equal to the
+    # max_width_ratio in rules/*.yaml.
+    view: ViewRules = ViewRules(max_width_ratio=DEFAULT_MAX_WIDTH_RATIO)
 
 
 class DepthRules(_Model):

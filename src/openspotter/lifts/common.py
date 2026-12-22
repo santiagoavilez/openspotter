@@ -36,12 +36,15 @@ def prepare(seq: PoseSequence, joints: list[str]) -> Tracks:
         l_hip=joint_track(seq, "hip", "left"),
         r_hip=joint_track(seq, "hip", "right"),
     )
+    thigh = thigh_length(tracks["hip"], tracks["knee"])
+    if not thigh > 0:  # every metric is in thigh lengths
+        raise NoPersonDetectedError("no usable person: the hip and knee landmarks collapsed")
     return Tracks(
         side=side,
         joints=tracks,
         visibility=visibility_track(seq, joints, side),
         width_ratio=width_ratio,
-        thigh=thigh_length(tracks["hip"], tracks["knee"]),
+        thigh=thigh,
     )
 
 

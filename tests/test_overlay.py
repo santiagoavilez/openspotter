@@ -109,5 +109,27 @@ def test_trail_restarts_after_a_gap_in_detection(
     )
     video = blank_video(tmp_path / "in.mp4", len(frames))
     write_overlay(video, PoseSequence(seq.fps, frames), result, tmp_path / "o.mp4")
-    # The first trail drawn after the gap starts from scratch instead of joining old points.
+    # polylines runs once the trail has 2 points: frames 1..39 are calls 0..38. The gap clears the
+    # trail and frame 45 adds one point, so call 39 (frame 46) is the first after the gap: it
+    # must start from scratch (2 points) instead of joining the points from before the gap.
     assert trails[gap - 1] == 2
+
+
+def test_failure_before_writing_keeps_an_existing_file(
+    squat, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    from openspotter import overlay
+    from openspotter.video import VideoError
+
+    seq, result = squat
+
+    def unreadable(_path):
+        raise VideoError("cannot open video")
+        yield  # a generator, like iter_bgr_frames
+
+    monkeypatch.setattr(overlay, "iter_bgr_frames", unreadable)
+    out = tmp_path / "mine.mp4"
+    out.write_bytes(b"the user's own file")
+    with pytest.raises(VideoError):
+        write_overlay(tmp_path / "in.mp4", seq, result, out)
+    assert out.read_bytes() == b"the user's own file"

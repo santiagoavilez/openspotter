@@ -48,7 +48,7 @@ def write_keyframes(
     try:
         return [_write_one(video_path, seq, result, rep, out_dir) for rep in result.reps]
     except cv2.error as e:
-        raise VideoError(f"cannot write keyframes: {e}") from e
+        raise VideoError(str(e)) from e  # the CLI adds "cannot write keyframes"
 
 
 def _write_one(

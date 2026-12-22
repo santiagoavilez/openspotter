@@ -91,3 +91,20 @@ def test_concurrent_first_runs_both_get_the_model(fake_download, tmp_path: Path)
     assert results == [target, target]
     assert target.read_bytes() == GOOD
     assert [p.name for p in tmp_path.iterdir()] == ["pose.task"]
+
+
+def test_unwritable_cache_is_a_clear_error(fake_download, tmp_path: Path):
+    blocker = tmp_path / "file"
+    blocker.write_bytes(b"")  # a file where the cache directory should be
+    with pytest.raises(PoseModelUnavailableError, match="cannot download the pose model"):
+        mb.ensure_model(blocker / "models" / "pose.task")
+
+
+def test_connection_dropped_mid_download_is_a_clear_error(fake_download, tmp_path: Path):
+    import http.client
+
+    state, _ = fake_download
+    state["error"] = http.client.IncompleteRead(b"partial")
+    with pytest.raises(PoseModelUnavailableError, match="cannot download the pose model"):
+        mb.ensure_model(tmp_path / "pose.task")
+    assert list(tmp_path.iterdir()) == []

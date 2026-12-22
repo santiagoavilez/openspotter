@@ -75,6 +75,6 @@ def write_overlay(
     finally:
         if writer is not None:
             writer.release()
-        if not completed:
-            out_path.unlink(missing_ok=True)  # never leave a truncated MP4 behind
+        if writer is not None and not completed:
+            out_path.unlink(missing_ok=True)  # ours and truncated; a file we never opened stays
     return out_path

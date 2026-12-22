@@ -58,7 +58,10 @@ def test_rules_without_a_view_section_use_the_default_limit(tmp_path: Path):
     path.write_text(text[:start] + text[end + 1 :], encoding="utf-8")
     rules = load_rules(path)
     assert isinstance(rules, SquatRules)
-    assert rules.view.max_width_ratio == 0.3
+    from openspotter.rules import DEFAULT_MAX_WIDTH_RATIO
+
+    assert rules.view.max_width_ratio == DEFAULT_MAX_WIDTH_RATIO
+    assert "max_width_ratio: 0.3 " in squat_rules_text()  # the YAML and the default agree
 
 
 @pytest.mark.parametrize("fps", [float("nan"), float("inf"), 0.0, -1.0])

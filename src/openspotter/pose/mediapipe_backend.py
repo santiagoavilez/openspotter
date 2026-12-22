@@ -1,10 +1,10 @@
 """MediaPipe PoseLandmarker (Tasks API, VIDEO mode). The only module that imports mediapipe."""
 
 import hashlib
+import http.client
 import os
 import shutil
 import tempfile
-import urllib.error
 import urllib.request
 from collections.abc import Iterable
 from pathlib import Path
@@ -32,9 +32,12 @@ def ensure_model(path: Path = MODEL_PATH) -> Path:
     """Download the model on first use and verify its SHA-256. Only the model is downloaded."""
     if path.exists() and _sha256(path) == MODEL_SHA256:
         return path
-    path.parent.mkdir(parents=True, exist_ok=True)
-    # A unique temp file per attempt: concurrent first runs never share a partial download.
-    fd, name = tempfile.mkstemp(dir=path.parent, prefix=path.name, suffix=".part")
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        # A unique temp file per attempt: concurrent first runs never share a partial download.
+        fd, name = tempfile.mkstemp(dir=path.parent, prefix=path.name, suffix=".part")
+    except OSError as e:
+        raise PoseModelUnavailableError(f"cannot download the pose model to {path}: {e}") from e
     os.close(fd)
     partial = Path(name)
     try:
@@ -51,7 +54,7 @@ def ensure_model(path: Path = MODEL_PATH) -> Path:
             # Windows refuses the rename while a concurrent run reads the file it just placed.
             if not (path.exists() and _sha256(path) == MODEL_SHA256):
                 raise
-    except (OSError, urllib.error.URLError) as e:
+    except (OSError, http.client.HTTPException) as e:  # URLError is an OSError
         raise PoseModelUnavailableError(
             f"cannot download the pose model from {MODEL_URL}: {e}"
         ) from e

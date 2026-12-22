@@ -132,3 +132,10 @@ def test_view_limit_from_the_rules_is_honored_at_the_threshold(offset: float, fl
     rep = analyze(seq, rules).reps[0]
     assert ("wrong_view" in rep.flags) is flagged
     assert (rep.depth_ok is None) is flagged
+
+
+def test_body_collapsed_for_the_whole_clip_is_not_analyzed():
+    seq = sequence(squat_depths(1))
+    seq = degenerate(seq, [("hip", "knee")], range(len(seq.frames)))
+    with pytest.raises(NoPersonDetectedError, match="collapsed"):
+        analyze(seq, RULES)
