@@ -10,6 +10,11 @@
   the bar rests on the floor, the plate hides the wrist and its jitter drew a yellow scribble.
 - The demo GIF shows the rep counter going from 1/3 reps to rep 2.
 
+### Added
+
+- Spanish README (`README.es.md`), with a language switch at the top of both READMEs.
+- `docs/social-preview.png`, the image for the repository's social preview.
+
 ## 0.1.0 - 2026-12-22
 
 First release.

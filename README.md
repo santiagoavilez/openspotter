@@ -1,5 +1,7 @@
 # openspotter
 
+**English** | [Español](README.es.md)
+
 Open-source AI spotter: rep-by-rep lifting form checks from a phone video, as a Claude Code plugin.
 
 ![Deadlift form check: skeleton, bar path and rep counter](docs/demo.gif)

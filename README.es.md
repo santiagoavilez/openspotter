@@ -1,0 +1,200 @@
+# openspotter
+
+[English](README.md) | **Español**
+
+Spotter de IA de código abierto: revisa la técnica de cada repetición a partir de un video del
+celular, como plugin de Claude Code.
+
+> Traducción del [README en inglés](README.md), que es la versión de referencia. Si difieren, vale
+> la versión en inglés.
+
+![Revisión de peso muerto: esqueleto, recorrido de la barra y contador de repeticiones](docs/demo.gif)
+
+## Instalación
+
+Requiere [uv](https://docs.astral.sh/uv/getting-started/installation/).
+
+Desde el marketplace:
+
+```bash
+claude plugin marketplace add santiagoavilez/openspotter
+claude plugin install openspotter@openspotter
+```
+
+O en un solo paso, con Claude Code 2.1.275 o posterior:
+
+```
+/plugin install openspotter --marketplace santiagoavilez/openspotter
+```
+
+O clonando el repositorio y cargándolo directamente:
+
+```bash
+git clone https://github.com/santiagoavilez/openspotter
+cd openspotter
+claude --plugin-dir .
+```
+
+Después, en Claude Code, comparte un video: `/openspotter:check ruta/a/sentadilla.mp4`.
+La primera ejecución instala las dependencias y descarga el modelo de pose, así que tarda unos
+minutos.
+
+Soportado: sentadilla trasera y peso muerto convencional, ambos filmados de costado. Filma
+siguiendo [protocol/squat-side.md](protocol/squat-side.md) o
+[protocol/deadlift-side.md](protocol/deadlift-side.md) (en inglés).
+
+## Pruébalo sin filmar
+
+Descarga un peso muerto de ejemplo filmado de costado (el autor: 3 repeticiones y un intento
+fallido; fondo desenfocado, sin metadatos ni audio) y analízalo:
+
+```bash
+curl -LO https://github.com/santiagoavilez/openspotter/releases/download/v0.1.0/deadlift-side.mp4
+```
+
+```
+/openspotter:check deadlift-side.mp4
+```
+
+O con la CLI, desde un clon: `uv run openspotter analyze deadlift-side.mp4 --lift deadlift --view side`.
+Debería encontrar 3 repeticiones, con despegue a los 0.8 s, 6.7 s y 13.0 s; el intento fallido no
+se cuenta.
+
+## Cómo funciona
+
+```mermaid
+flowchart LR
+    V[Video del celular] --> P[Pose<br/>MediaPipe]
+    P --> R[Repeticiones<br/>máquina de estados sobre la altura de la cadera]
+    R --> M[Métricas<br/>ángulos, profundidad, tempo]
+    M --> RU[Reglas<br/>rules/squat.yaml]
+    RU --> J[JSON<br/>openspotter.result.v1]
+    J --> C[Coach<br/>skill de Claude Code]
+```
+
+El núcleo en Python hace todas las mediciones y es determinista: el mismo video con las mismas
+reglas siempre da el mismo JSON. Claude solo explica esos números. También puedes usar la CLI sola:
+
+```bash
+uv run openspotter analyze squat.mp4 --lift squat --view side --keyframes ./tmp
+uv run openspotter analyze deadlift.mp4 --lift deadlift --view side --overlay ./tmp/overlay.mp4
+uv run openspotter schema   # imprime el JSON Schema del resultado
+```
+
+`--keyframes DIR` escribe un JPG anotado por repetición (fondo de la sentadilla, despegue del peso
+muerto). `--overlay ARCHIVO.mp4` escribe el video completo con el esqueleto, el recorrido seguido
+(la cadera en la sentadilla, la barra en el peso muerto, dibujado solo durante una repetición y
+reiniciado en cada una) y la repetición en curso. Sirve para revisar la detección a ojo. Es un MP4
+con la resolución original, así que un clip en 4K da un archivo grande.
+
+Códigos de salida: `0` éxito, `2` entrada inválida, `3` no se detectó a nadie, `4` no se pudo
+descargar o verificar el modelo de pose (primera ejecución sin red). El JSON se escribe antes que
+los keyframes y el overlay: si alguno de esos falla, el código de salida es `2`, pero el análisis
+ya está escrito. `--out` y `--overlay` se niegan a sobrescribir el video de entrada.
+
+### Detección de repeticiones
+
+La altura de la cadera se normaliza por el largo del muslo (la mediana de la distancia
+cadera-rodilla en el video), se suaviza con un promedio móvil de 0.2 s y se mide desde la altura
+de parado, que se busca en una ventana centrada de 10 s y no en todo el video, para que una cámara
+que se desplaza despacio no pierda repeticiones. Una máquina de estados con histéresis recorre
+arriba → bajando → fondo → subiendo → arriba:
+
+| Umbral | Valor (largos de muslo) |
+|---|---|
+| La repetición empieza cuando la cadera baja respecto de parado más de | 0.25 |
+| La repetición termina cuando la cadera vuelve a menos de | 0.10 |
+| Bajando pasa a subiendo después de subir desde el fondo | 0.10 |
+| Recorrido mínimo para contar como repetición | 0.5 |
+| Duración mínima de una repetición | 0.6 s |
+| Ventana para la posición de reposo | 10 s |
+
+La detección empieza recién cuando se ve a la persona parada, así que sacar la barra del rack,
+caminar hacia atrás y un video que empieza a mitad de una repetición no se cuentan.
+
+### Peso muerto
+
+MediaPipe no tiene un punto para la barra, así que **la muñeca reemplaza a la barra**. La misma
+máquina de estados corre sobre la barra subiendo desde el piso (posición de reposo: barra en el
+piso; pico: bloqueo). El despegue es el primer cuadro en que la barra sube más rápido que 0.5
+largos de muslo/s: el movimiento más lento es la preparación, cuando la muñeca sube un poco
+mientras se acomoda la cadera.
+Una repetición solo cuenta si en algún momento el torso queda a menos de 30° de la vertical
+(bloqueo): un intento fallido mueve la barra pero deja a la persona inclinada sobre ella.
+
+| Métrica | Significado |
+|---|---|
+| `torso_angle_liftoff_deg` | línea hombro-cadera respecto de la vertical, en el despegue |
+| `torso_angle_change_early_deg` | cambio durante el primer 30% de la subida de la barra; positivo significa que el pecho baja respecto de la cadera, es decir, la cadera sube antes que la barra (`hips_rise_first` por encima de 10°) |
+| `bar_drift` | mayor desplazamiento horizontal de la muñeca durante el tirón, en largos de muslo (`bar_drift` por encima de 0.25) |
+| `pull_s`, `lower_s`, `pull_slowdown_pct` | tempo y un indicador aproximado de fatiga |
+
+Los dos límites son borradores en `rules/deadlift.yaml`. `hips_rise_first` solo mira el tirón: si
+la cadera sube durante la preparación, antes del despegue, no se marca.
+
+### Versión de MediaPipe
+
+`mediapipe==1.5.0`, la versión más nueva cuando se escribió esto. Funciona con la Tasks API
+(`PoseLandmarker`, modo VIDEO) en Python 3.13, así que no hizo falta volver a la línea 0.10.x. Está
+fijada para que la salida sea determinista. MediaPipe depende de `opencv-contrib-python`, así que
+openspotter usa esa variante en lugar de `opencv-python` (las dos instalan `cv2` y chocan).
+
+El modelo `pose_landmarker_full` se descarga en el primer uso a `~/.cache/openspotter/models/` y se
+verifica contra un SHA-256 fijo. Nunca se commitea.
+
+## Decisiones de diseño
+
+Las decisiones de producto y sus tradeoffs están en [docs/adr](docs/adr/README.md) (en inglés).
+
+## Privacidad
+
+El video se procesa localmente y nunca se sube. Lo único que se descarga es el modelo de pose.
+La skill de Claude Code abre los keyframes anotados (un JPG por repetición) para verificar los
+puntos detectados, así que Claude ve esos cuadros como cualquier imagen que compartas en un chat.
+
+## Limitaciones
+
+- **La profundidad es aproximada.** El punto de cadera de MediaPipe es la articulación, no el
+  pliegue de la cadera.
+- **No detecta flexión de la columna.** El torso es una sola línea hombro-cadera.
+- **No hay centímetros ni m/s.** Sin una escala real, todo es relativo al largo del muslo.
+- **En el peso muerto, la barra es la muñeca.** El desplazamiento y los tiempos de la barra son
+  aproximados.
+- **Por ahora, solo sentadilla y peso muerto filmados de costado.** Una vista de atrás o en
+  diagonal distorsiona los números, así que esas repeticiones reciben la marca `wrong_view` y no se
+  evalúan. Se detecta por cuánto se separan los hombros y las caderas izquierdos y derechos en
+  relación con el torso (`view_width_ratio`): de costado se superponen. El límite de 0.3 es un
+  borrador: una vista trasera a 3/4 midió 0.41 y una vista de espaldas 0.55.
+- **Umbrales en borrador.** Los `rules/*.yaml` todavía no fueron revisados por coaches
+  ([CONTRIBUTING.md](CONTRIBUTING.md)).
+
+## No es consejo médico
+
+openspotter da devoluciones sobre la técnica. No diagnostica nada ni promete nada sobre lesiones.
+Si algo te duele, consulta a un profesional.
+
+## Hoja de ruta
+
+- **M1:** ~~video con overlay (esqueleto, recorrido de la cadera y número de repetición)~~ (hecho:
+  `--overlay`), ~~el GIF de demo~~ (hecho). Detección del disco para tener escala real (45 cm),
+  centímetros, recorrido de la barra y m/s.
+- **M2:** ~~peso muerto de costado (ángulo de la espalda en el despegue, desplazamiento de la
+  barra, cadera que sube antes que la barra)~~ (hecho) y press de banca. Sentadilla de frente
+  (rodillas hacia adentro, desplazamiento de la cadera).
+- **M3, evaluaciones con coaches:** acuerdo entre coaches, precisión y recall por falla, y una
+  comparación con Claude Code solo, sin el plugin. Los números van en este README.
+- **M4:** exportador opcional a openGym (`exporters/opengym.py`, con un token de Workouts). El
+  núcleo no se toca. Registras la sesión en openGym como siempre, filmas una serie y después
+  agregas su resumen de técnica como nota en ese ejercicio; los pesos y las series quedan como
+  los registraste. El video nunca sale de tu máquina: el exportador lee la parte de tu perfil que
+  el token puede ver desde el servidor de openGym que indiques y la vuelve a escribir ahí con la
+  nota agregada (`https://` salvo que el servidor esté en esta máquina):
+  `uv run --env-file .env python -m exporters.opengym result.json [--date YYYY-MM-DD]`
+  con `OPENGYM_TOKEN` (y opcionalmente `OPENGYM_URL`, por defecto `http://localhost:8080`) en un
+  `.env` copiado de `.env.example`; por defecto, la última sesión; `--exercise ID` para un
+  ejercicio personalizado.
+- **M5:** publicar en PyPI para instalar con `uv tool install openspotter`.
+
+## Licencia
+
+[MIT](LICENSE)
