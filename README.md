@@ -75,7 +75,8 @@ uv run openspotter schema   # prints the result JSON Schema
 
 `--keyframes DIR` writes one annotated JPG per rep (squat bottom, deadlift liftoff).
 `--overlay FILE.mp4` writes the whole video with the skeleton, the tracked path (hip for the
-squat, bar for the deadlift) and the rep in progress. Use it to check the detection by eye. It is
+squat, bar for the deadlift, drawn only during a rep and restarted at each one) and the rep in
+progress. Use it to check the detection by eye. It is
 an MP4 at the source resolution, so a 4K clip gives a large file.
 
 Exit codes: `0` success, `2` invalid input, `3` nobody detected, `4` the pose model could not be

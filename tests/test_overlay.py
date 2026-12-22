@@ -91,15 +91,10 @@ def test_writer_that_cannot_open_is_a_video_error(
         write_overlay(video, seq, result, tmp_path / "o.mp4")
 
 
-def test_trail_restarts_after_a_gap_in_detection(
-    squat, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-):
+def record_trails(monkeypatch: pytest.MonkeyPatch) -> list[int]:
+    """Point count of every path drawn, in frame order."""
     from openspotter import overlay
-    from openspotter.pose.base import PoseSequence
 
-    seq, result = squat
-    gap = 40
-    frames = [f if not gap <= i < gap + 5 else None for i, f in enumerate(seq.frames)]
     trails: list[int] = []
     real = overlay.cv2.polylines
     monkeypatch.setattr(
@@ -107,12 +102,47 @@ def test_trail_restarts_after_a_gap_in_detection(
         "polylines",
         lambda img, pts, *a: trails.append(len(pts[0])) or real(img, pts, *a),
     )
+    return trails
+
+
+def rep_frames(seq, result) -> list[list[int]]:
+    return [
+        [i for i in range(len(seq.frames)) if rep_at(result, i / seq.fps) == r.n]
+        for r in result.reps
+    ]
+
+
+def test_path_is_drawn_only_during_a_rep_and_restarts_each_rep(
+    squat, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    seq, result = squat
+    trails = record_trails(monkeypatch)
+    write_overlay(
+        blank_video(tmp_path / "in.mp4", len(seq.frames)), seq, result, tmp_path / "o.mp4"
+    )
+    # Each rep's first frame has one point (nothing to draw), then one path per frame. Between reps
+    # nothing is drawn, so the jitter of a resting point never shows up.
+    per_rep = [len(f) - 1 for f in rep_frames(seq, result)]
+    assert len(trails) == sum(per_rep)
+    assert trails[per_rep[0]] == 2  # rep 2 starts from scratch, not from rep 1's points
+
+
+def test_trail_restarts_after_a_gap_in_detection(
+    squat, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    from openspotter.pose.base import PoseSequence
+
+    seq, result = squat
+    first = rep_frames(seq, result)[0]
+    gap = first[0] + 10
+    frames = [f if not gap <= i < gap + 5 else None for i, f in enumerate(seq.frames)]
+    trails = record_trails(monkeypatch)
     video = blank_video(tmp_path / "in.mp4", len(frames))
     write_overlay(video, PoseSequence(seq.fps, frames), result, tmp_path / "o.mp4")
-    # polylines runs once the trail has 2 points: frames 1..39 are calls 0..38. The gap clears the
-    # trail and frame 45 adds one point, so call 39 (frame 46) is the first after the gap: it
-    # must start from scratch (2 points) instead of joining the points from before the gap.
-    assert trails[gap - 1] == 2
+    # Frames first[0]+1 .. gap-1 draw before the gap. The gap clears the path, frame gap+5 adds one
+    # point, so the next call (frame gap+6) must start from scratch (2 points) instead of joining
+    # the points from before the gap.
+    assert trails[gap - first[0] - 1] == 2
 
 
 def test_failure_before_writing_keeps_an_existing_file(
