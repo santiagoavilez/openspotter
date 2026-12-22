@@ -1,0 +1,71 @@
+"""Result schema `openspotter.result.v1`. `schemas/result.v1.json` is generated from this file."""
+
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from openspotter.pose.base import Side
+
+SCHEMA_ID = "openspotter.result.v1"
+
+FlagCode = Literal["low_confidence", "shallow_depth", "torso_lean"]
+
+
+class _Model(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+
+class VideoInfo(_Model):
+    fps: float
+    frames: int
+    duration_s: float
+
+
+class RulesInfo(_Model):
+    version: str
+    status: Literal["draft", "reviewed"]
+
+
+class Rep(_Model):
+    n: int = Field(ge=1)
+    start_s: float
+    bottom_s: float
+    end_s: float
+    descent_s: float
+    ascent_s: float
+    knee_angle_min_deg: float = Field(description="Hip-knee-ankle angle at the bottom.")
+    torso_angle_bottom_deg: float = Field(
+        description="Shoulder-hip vector against the vertical, at the bottom."
+    )
+    depth_margin: float = Field(
+        description=(
+            "(hip_y - knee_y) / thigh length in image coordinates; positive means hip below knee. "
+            "Approximate: the hip landmark is the joint, not the hip crease."
+        )
+    )
+    depth_ok: bool | None = Field(description="null when the rep has low confidence.")
+    ascent_slowdown_pct: float = Field(
+        description="How much slower this ascent is than the fastest ascent of the set."
+    )
+    confidence: float = Field(ge=0, le=1)
+    flags: list[FlagCode]
+
+
+class Summary(_Model):
+    reps: int
+    depth_ok: int
+    low_confidence: int
+
+
+class AnalysisResult(_Model):
+    model_config = ConfigDict(serialize_by_alias=True, validate_by_name=True)
+
+    schema_id: Literal["openspotter.result.v1"] = Field(default=SCHEMA_ID, alias="schema")
+    tool_version: str
+    lift: Literal["squat"]
+    view: Literal["side"]
+    side_used: Side
+    video: VideoInfo
+    rules: RulesInfo
+    reps: list[Rep]
+    summary: Summary

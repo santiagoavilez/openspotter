@@ -1,0 +1,11 @@
+lift: squat
+version: 0.1.0
+status: draft            # not reviewed by coaches yet
+school: general
+reviewed_by: []          # coaches who validated these thresholds (see CONTRIBUTING.md)
+depth:
+  min_margin: 0.0        # hip at knee height or lower
+torso:
+  max_bottom_deg: 55     # placeholder until coaches review it
+confidence:
+  min: 0.6
