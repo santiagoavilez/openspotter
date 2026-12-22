@@ -9,6 +9,8 @@
 - The overlay draws the tracked path only during a rep and restarts it at each rep. Between reps
   the bar rests on the floor, the plate hides the wrist and its jitter drew a yellow scribble.
 - The demo GIF shows the rep counter going from 1/3 reps to rep 2.
+- `/openspotter:check` takes the lift from the message or the file name and only asks when
+  neither names it. It no longer asks about the view: the tool flags other angles as `wrong_view`.
 
 ### Added
 
