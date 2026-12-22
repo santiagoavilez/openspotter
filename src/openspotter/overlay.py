@@ -1,4 +1,4 @@
-"""The whole video with the skeleton, the tracked path and the current rep drawn on it."""
+"""The whole video with the skeleton, the current rep's tracked path and the rep counter."""
 
 from collections import deque
 from pathlib import Path
@@ -28,6 +28,7 @@ def write_overlay(
     )
     side = result.side_used
     trail: deque[tuple[int, int]] = deque(maxlen=max(2, round(TRAIL_S * seq.fps)))
+    trail_rep: int | None = None
     out_path.parent.mkdir(parents=True, exist_ok=True)
     writer: cv2.VideoWriter | None = None
     completed = False
@@ -40,6 +41,10 @@ def write_overlay(
                 if not writer.isOpened():
                     raise VideoError(f"cannot write video: {out_path}")
             scale = img.shape[0] / 1000
+            n = rep_at(result, i / seq.fps)
+            if n != trail_rep:  # one path per rep; between reps a resting point only jitters
+                trail.clear()
+                trail_rep = n
             pose = seq.frames[i] if i < len(seq.frames) else None
             if pose is not None:
                 pts = [pose.xy[joint_index(j, side)].astype(int) for j in chain]
@@ -47,14 +52,14 @@ def write_overlay(
                     cv2.line(img, tuple(a), tuple(b), (0, 255, 0), max(2, int(4 * scale)))
                 for p in pts:
                     cv2.circle(img, tuple(p), max(3, int(6 * scale)), (0, 0, 255), -1)
-                x, y = pose.xy[joint_index(tracked, side)].astype(int)
-                trail.append((int(x), int(y)))
+                if n:
+                    x, y = pose.xy[joint_index(tracked, side)].astype(int)
+                    trail.append((int(x), int(y)))
             else:
                 trail.clear()  # a gap in detection breaks the path instead of bridging it
             if len(trail) > 1:
                 path = np.array(trail, dtype=np.int32).reshape(-1, 1, 2)
                 cv2.polylines(img, [path], False, (0, 215, 255), max(2, int(3 * scale)))
-            n = rep_at(result, i / seq.fps)
             done = sum(r.end_s < i / seq.fps for r in result.reps)
             label = f"rep {n}" if n else f"{done}/{len(result.reps)} reps"
             org = (int(20 * scale), int(60 * scale))

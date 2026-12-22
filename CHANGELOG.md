@@ -6,7 +6,9 @@
 
 - Rep counting eval labels count only reps that start inside the clip. The squat clip starts
   mid-rep, so its label is 3, not 4: 5 of 5 clips.
-- The demo GIF shows the rep counter going from rep 1 to rep 2.
+- The overlay draws the tracked path only during a rep and restarts it at each rep. Between reps
+  the bar rests on the floor, the plate hides the wrist and its jitter drew a yellow scribble.
+- The demo GIF shows the rep counter going from 1/3 reps to rep 2.
 
 ## 0.1.0 - 2026-12-22
 
