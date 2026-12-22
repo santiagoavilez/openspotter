@@ -31,6 +31,9 @@ def probe_fps(path: Path) -> float:
     return fps
 
 
+JOIN_TIMEOUT_S = 2.0  # longer than one 4K frame decode
+
+
 def prefetch[T](items: Iterator[T], size: int = 8) -> Generator[T]:
     """Pull `items` on a background thread, keeping their order.
 
@@ -55,7 +58,7 @@ def prefetch[T](items: Iterator[T], size: int = 8) -> Generator[T]:
                 if not put(("item", item)):
                     return
             put(("done", None))
-        except Exception as e:
+        except BaseException as e:  # any exit must reach the consumer, or it waits forever
             put(("error", e))
         finally:
             if isinstance(items, Generator):
@@ -73,7 +76,9 @@ def prefetch[T](items: Iterator[T], size: int = 8) -> Generator[T]:
             yield value
     finally:
         stop.set()
-        thread.join()
+        # Bounded: a producer stuck inside the decoder cannot see `stop`. It is a daemon thread
+        # and closes the source itself once the read returns.
+        thread.join(timeout=JOIN_TIMEOUT_S)
 
 
 def iter_bgr_frames(path: Path) -> Iterator[np.ndarray]:
