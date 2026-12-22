@@ -116,6 +116,10 @@ pull itself: hips that rise during the setup, before liftoff, are not flagged.
 The `pose_landmarker_full` model is downloaded on first use to `~/.cache/openspotter/models/`
 and checked against a pinned SHA-256. It is never committed.
 
+## Design decisions
+
+The product decisions and their tradeoffs are recorded in [docs/adr](docs/adr/README.md).
+
 ## Privacy
 
 The video is processed locally and is never uploaded. The only download is the pose model.
