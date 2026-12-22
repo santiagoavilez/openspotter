@@ -81,8 +81,11 @@ flowchart LR
     J --> C[Coach<br/>Claude Code skill]
 ```
 
-The Python core does all the measuring and is deterministic: the same video with the same rules
-always gives the same JSON. Claude only explains those numbers. You can also use the CLI on its own:
+The Python core does all the measuring and is deterministic: on the same machine, the same video
+with the same rules always gives the same JSON. On a different CPU, MediaPipe places the landmarks
+slightly differently, so the numbers can shift a little (the rep count and liftoff times matched
+between an Intel and an AMD machine). Claude only explains those numbers. You can also use the CLI
+on its own, from a clone:
 
 ```bash
 uv run openspotter analyze squat.mp4 --lift squat --view side --keyframes ./tmp
@@ -127,7 +130,9 @@ on the bar rising from the floor (rest position: bar on the floor; peak: lockout
 first frame where the bar rises faster than 0.5 thigh lengths/s: slower movement is setup, when
 the wrist creeps up while the hips set.
 A rep only counts if the torso gets within 30° of vertical at some point (lockout): a failed
-attempt moves the bar but leaves the lifter bent over it.
+attempt moves the bar but leaves the lifter bent over it. Lockout time is the first frame within
+0.05 thigh lengths of the highest bar position: the bar barely moves while the lockout is held, so
+the highest frame itself depends on landmark noise.
 
 | Metric | Meaning |
 |---|---|
@@ -195,7 +200,8 @@ injuries. If something hurts, see a qualified professional.
   `uv run --env-file .env python -m exporters.opengym result.json [--date YYYY-MM-DD]`
   with `OPENGYM_TOKEN` (and optionally `OPENGYM_URL`, default `http://localhost:8080`) in a `.env`
   copied from `.env.example`; latest session by default, `--exercise ID` for a custom exercise.
-- **M5:** publish to PyPI to install with `uv tool install openspotter`.
+- **M5:** publish to PyPI to install with `uv tool install openspotter`. The rules files have to
+  ship inside the package first: today they are read from the repository, so only a clone works.
 
 ## License
 

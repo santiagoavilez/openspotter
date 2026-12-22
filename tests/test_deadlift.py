@@ -2,6 +2,7 @@ import pytest
 
 from openspotter.analysis import analyze
 from openspotter.models import DeadliftResult
+from openspotter.pose.base import FramePose
 from openspotter.rules import DeadliftRules, default_rules_path, load_rules
 from tests.synthetic import TORSO_LIFTOFF_DEG, deadlift_sequence
 
@@ -33,7 +34,8 @@ def test_good_pull_has_no_flags():
     assert rep.torso_angle_liftoff_deg == pytest.approx(TORSO_LIFTOFF_DEG, abs=3)
     assert rep.torso_angle_change_early_deg < 0  # torso rises with the bar
     assert rep.bar_drift == pytest.approx(0.0, abs=0.01)
-    assert rep.pull_s == pytest.approx(1.0, abs=0.2)
+    # The 1 s pull eases in and out: liftoff skips the slow start, lockout the last 0.05 thighs.
+    assert rep.pull_s == pytest.approx(0.8, abs=0.15)
 
 
 def test_hips_rising_first_is_flagged():
@@ -108,3 +110,22 @@ def test_slow_camera_drift_does_not_lose_the_first_pull():
     # in the image than the floor of the last one, but every pull still counts.
     result = run(reps=3, camera_drift=0.3)  # the old whole-video baseline counted 1
     assert result.summary.reps == 3
+
+
+def test_lockout_does_not_move_with_noise_on_the_top_plateau():
+    # The bar barely moves while the lifter holds the lockout, so the highest frame of that plateau
+    # is decided by landmark noise, which changes from one CPU to another. A 0.02-thigh blip late on
+    # the plateau must not move the lockout, nor the pull time measured up to it.
+    from tests.synthetic import THIGH
+
+    seq = deadlift_sequence(reps=1)
+    fps = int(seq.fps)
+    last_top = 3 * fps + fps // 2 - 1  # floor, setup and pull take 1 s each, then 0.5 s at the top
+    f = seq.frames[last_top]
+    assert f is not None
+    seq.frames[last_top] = FramePose(xy=f.xy - [0.0, 0.02 * THIGH], visibility=f.visibility)
+    blip = analyze(seq, RULES)
+    clean = run(reps=1)
+    assert isinstance(blip, DeadliftResult)
+    assert blip.reps[0].lockout_s == clean.reps[0].lockout_s
+    assert blip.reps[0].pull_s == clean.reps[0].pull_s
