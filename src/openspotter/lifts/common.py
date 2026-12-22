@@ -1,5 +1,6 @@
 """What every lift analysis shares: landmark tracks, rep gating and video info."""
 
+import math
 from dataclasses import dataclass
 
 import numpy as np
@@ -47,10 +48,20 @@ def rep_quality(tracks: Tracks, start: int, end: int) -> tuple[float, float]:
     return float(np.mean(tracks.visibility[window])), float(np.median(tracks.width_ratio[window]))
 
 
-def gate_flags(confidence: float, ratio: float, rules: BaseRules) -> list[FlagCode]:
-    """Flags that mean the rep cannot be judged. An empty list means it can."""
+def finite(value: float, digits: int) -> float | None:
+    """Rounded value, or None when collapsed landmarks made it NaN or infinite."""
+    return round(value, digits) if math.isfinite(value) else None
+
+
+def gate_flags(
+    confidence: float, ratio: float, rules: BaseRules, measures: tuple[float, ...] = ()
+) -> list[FlagCode]:
+    """Flags that mean the rep cannot be judged. An empty list means it can.
+
+    A non-finite measure (a zero-length segment) also means the landmarks are unreliable.
+    """
     flags: list[FlagCode] = []
-    if confidence < rules.confidence.min:
+    if confidence < rules.confidence.min or not all(map(math.isfinite, (ratio, *measures))):
         flags.append("low_confidence")  # landmarks too unreliable to judge this rep
     if ratio > rules.view.max_width_ratio:
         flags.append("wrong_view")  # not a side view: 2D angles and depth are distorted

@@ -1,7 +1,7 @@
 """Back squat, side view."""
 
 from openspotter import __version__
-from openspotter.lifts.common import gate_flags, prepare, rep_quality, video_info
+from openspotter.lifts.common import finite, gate_flags, prepare, rep_quality, video_info
 from openspotter.metrics import angle_deg, ascent_slowdown_pct, depth_margin, torso_angle_deg
 from openspotter.models import RulesInfo, SquatRep, SquatResult, SquatSummary
 from openspotter.pose.base import CORE_JOINTS, PoseSequence
@@ -22,7 +22,8 @@ def analyze(seq: PoseSequence, rules: SquatRules, cfg: DetectionConfig) -> Squat
         confidence, ratio = rep_quality(t, w.start, w.end)
         margin = depth_margin(hip[b], knee[b], t.thigh)
         torso = torso_angle_deg(shoulder[b], hip[b])
-        flags = gate_flags(confidence, ratio, rules)
+        knee_angle = angle_deg(hip[b], knee[b], ankle[b])
+        flags = gate_flags(confidence, ratio, rules, (knee_angle, margin))
         depth_ok: bool | None = None
         if not flags:
             depth_ok = margin >= rules.depth.min_margin
@@ -39,13 +40,13 @@ def analyze(seq: PoseSequence, rules: SquatRules, cfg: DetectionConfig) -> Squat
                 end_s=round(w.end / fps, 2),
                 descent_s=round((b - w.start) / fps, 2),
                 ascent_s=round(ascent_s, 2),
-                knee_angle_min_deg=round(angle_deg(hip[b], knee[b], ankle[b]), 1),
+                knee_angle_min_deg=finite(knee_angle, 1),
                 torso_angle_bottom_deg=round(torso, 1),
                 depth_margin=round(margin, 3),
                 depth_ok=depth_ok,
                 ascent_slowdown_pct=round(ascent_slowdown_pct(ascent_s, fastest_ascent), 1),
                 confidence=round(confidence, 2),
-                view_width_ratio=round(ratio, 2),
+                view_width_ratio=finite(ratio, 2),
                 flags=flags,
             )
         )

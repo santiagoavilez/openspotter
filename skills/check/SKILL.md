@@ -47,7 +47,8 @@ The video never leaves the user's machine. Never upload it, never send it to any
    real-world scale.
 6. **Reps that are not judged.** If a rep has the `low_confidence` flag (landmarks unreliable)
    or the `wrong_view` flag (filmed from behind, in front or at an angle: `view_width_ratio` above
-   the rules limit), do not judge its form: angles and depth are distorted. You can still report
+   the rules limit), do not judge its form: angles and depth are distorted. A `null` metric means
+   the landmarks collapsed and it could not be measured: say so, never estimate it. You can still report
    the rep count and the tempo. Ask the user to re-record following
    `${CLAUDE_PLUGIN_ROOT}/protocol/<lift>-side.md`.
 7. **Draft thresholds.** While `rules.status` is `draft`, say the thresholds have not been reviewed

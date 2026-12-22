@@ -3,7 +3,7 @@
 import numpy as np
 
 from openspotter import __version__
-from openspotter.lifts.common import gate_flags, prepare, rep_quality, video_info
+from openspotter.lifts.common import finite, gate_flags, prepare, rep_quality, video_info
 from openspotter.metrics import (
     ascent_slowdown_pct,
     first_index_above,
@@ -64,7 +64,7 @@ def analyze(seq: PoseSequence, rules: DeadliftRules, cfg: DetectionConfig) -> De
                 bar_drift=round(drift, 3),
                 pull_slowdown_pct=round(ascent_slowdown_pct(pull_s, fastest_pull), 1),
                 confidence=round(confidence, 2),
-                view_width_ratio=round(ratio, 2),
+                view_width_ratio=finite(ratio, 2),
                 flags=flags,
             )
         )

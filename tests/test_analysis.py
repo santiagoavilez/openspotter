@@ -54,7 +54,10 @@ def test_nobody_detected_raises():
 
 def test_side_view_has_no_wrong_view():
     result = analyze(sequence(squat_depths(2)), RULES)
-    assert all(r.view_width_ratio < 0.1 and "wrong_view" not in r.flags for r in result.reps)
+    assert all(
+        r.view_width_ratio is not None and r.view_width_ratio < 0.1 and "wrong_view" not in r.flags
+        for r in result.reps
+    )
     assert result.summary.wrong_view == 0
 
 
@@ -72,3 +75,46 @@ def test_back_view_is_flagged_wrong_view_and_not_judged():
 def test_wrong_view_and_low_confidence_are_both_reported():
     result = analyze(sequence(squat_depths(1), visibility=0.3, width=0.5), RULES)
     assert result.reps[0].flags == ["low_confidence", "wrong_view"]
+
+
+def degenerate(seq: PoseSequence, joints: list[tuple[str, str]], at: range) -> PoseSequence:
+    """Copy `src` onto `dst` (same side) over the frames `at`: a collapsed segment."""
+    from dataclasses import replace
+
+    from openspotter.pose.base import joint_index
+
+    frames = list(seq.frames)
+    for i in at:
+        f = frames[i]
+        assert f is not None
+        xy = f.xy.copy()
+        for src, dst in joints:
+            for side in ("left", "right"):
+                xy[joint_index(dst, side)] = xy[joint_index(src, side)]
+        frames[i] = replace(f, xy=xy)
+    return PoseSequence(fps=seq.fps, frames=frames)
+
+
+def test_collapsed_knee_segment_is_not_judged_and_json_stays_valid():
+    from openspotter.models import RESULT_ADAPTER
+
+    seq = degenerate(
+        sequence(squat_depths(1)), [("knee", "ankle")], range(len(sequence(squat_depths(1)).frames))
+    )
+    result = analyze(seq, RULES)
+    rep = result.reps[0]
+    assert rep.knee_angle_min_deg is None
+    assert rep.flags == ["low_confidence"]
+    assert rep.depth_ok is None
+    assert RESULT_ADAPTER.validate_json(result.model_dump_json()) == result
+
+
+def test_collapsed_torso_is_low_confidence_not_judged():
+    seq = degenerate(
+        sequence(squat_depths(1)),
+        [("hip", "shoulder")],
+        range(len(sequence(squat_depths(1)).frames)),
+    )
+    rep = analyze(seq, RULES).reps[0]
+    assert rep.view_width_ratio is None
+    assert rep.flags == ["low_confidence"]

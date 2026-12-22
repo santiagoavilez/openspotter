@@ -35,7 +35,11 @@ class SquatRep(_Model):
     end_s: float
     descent_s: float
     ascent_s: float
-    knee_angle_min_deg: float = Field(description="Hip-knee-ankle angle at the bottom.")
+    knee_angle_min_deg: float | None = Field(
+        description=(
+            "Hip-knee-ankle angle at the bottom. null: collapsed landmarks (low_confidence)."
+        ),
+    )
     torso_angle_bottom_deg: float = Field(
         description="Shoulder-hip vector against the vertical, at the bottom."
     )
@@ -52,10 +56,11 @@ class SquatRep(_Model):
         description="How much slower this ascent is than the fastest ascent of the set."
     )
     confidence: float = Field(ge=0, le=1)
-    view_width_ratio: float = Field(
+    view_width_ratio: float | None = Field(
         description=(
             "Mean shoulder and hip width over torso length: near 0 from the side, larger when "
-            "filmed from behind or in front. Above rules.view.max_width_ratio: wrong_view."
+            "filmed from behind or in front. Above rules.view.max_width_ratio: wrong_view. "
+            "null: collapsed torso landmarks (low_confidence)."
         )
     )
     flags: list[FlagCode]
@@ -111,7 +116,7 @@ class DeadliftRep(_Model):
         description="How much slower this pull is than the fastest pull of the set."
     )
     confidence: float = Field(ge=0, le=1)
-    view_width_ratio: float = Field(description="See SquatRep.view_width_ratio.")
+    view_width_ratio: float | None = Field(description="See SquatRep.view_width_ratio.")
     flags: list[FlagCode]
 
 

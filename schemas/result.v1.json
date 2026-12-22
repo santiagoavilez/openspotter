@@ -58,9 +58,16 @@
           "type": "number"
         },
         "view_width_ratio": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
           "description": "See SquatRep.view_width_ratio.",
-          "title": "View Width Ratio",
-          "type": "number"
+          "title": "View Width Ratio"
         },
         "flags": {
           "items": {
@@ -233,9 +240,16 @@
           "type": "number"
         },
         "knee_angle_min_deg": {
-          "description": "Hip-knee-ankle angle at the bottom.",
-          "title": "Knee Angle Min Deg",
-          "type": "number"
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Hip-knee-ankle angle at the bottom. null: collapsed landmarks (low_confidence).",
+          "title": "Knee Angle Min Deg"
         },
         "torso_angle_bottom_deg": {
           "description": "Shoulder-hip vector against the vertical, at the bottom.",
@@ -271,9 +285,16 @@
           "type": "number"
         },
         "view_width_ratio": {
-          "description": "Mean shoulder and hip width over torso length: near 0 from the side, larger when filmed from behind or in front. Above rules.view.max_width_ratio: wrong_view.",
-          "title": "View Width Ratio",
-          "type": "number"
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Mean shoulder and hip width over torso length: near 0 from the side, larger when filmed from behind or in front. Above rules.view.max_width_ratio: wrong_view. null: collapsed torso landmarks (low_confidence).",
+          "title": "View Width Ratio"
         },
         "flags": {
           "items": {

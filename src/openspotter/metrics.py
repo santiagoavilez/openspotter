@@ -6,7 +6,8 @@ import numpy as np
 def angle_deg(a: np.ndarray, b: np.ndarray, c: np.ndarray) -> float:
     """Angle at `b` formed by the segments b->a and b->c."""
     ba, bc = a - b, c - b
-    cos = np.dot(ba, bc) / (np.linalg.norm(ba) * np.linalg.norm(bc))
+    with np.errstate(invalid="ignore", divide="ignore"):  # zero-length segment -> NaN, gated
+        cos = np.dot(ba, bc) / (np.linalg.norm(ba) * np.linalg.norm(bc))
     return float(np.degrees(np.arccos(np.clip(cos, -1.0, 1.0))))
 
 
@@ -35,7 +36,8 @@ def view_width_ratio(
         np.linalg.norm(l_shoulder - r_shoulder, axis=-1) + np.linalg.norm(l_hip - r_hip, axis=-1)
     ) / 2
     torso = np.linalg.norm((l_shoulder + r_shoulder) / 2 - (l_hip + r_hip) / 2, axis=-1)
-    return width / torso
+    with np.errstate(invalid="ignore", divide="ignore"):  # collapsed torso -> NaN/inf, gated
+        return width / torso
 
 
 def horizontal_drift(x: np.ndarray, start: int, end: int, thigh: float) -> float:
