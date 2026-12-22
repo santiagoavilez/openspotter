@@ -12,6 +12,7 @@
 
 ### Added
 
+- Spanish README (`README.es.md`), with a language switch at the top of both READMEs.
 - `docs/social-preview.png`, the image for the repository's social preview.
 
 ## 0.1.0 - 2026-12-22
