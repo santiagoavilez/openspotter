@@ -285,3 +285,37 @@ def test_cli_never_sends_the_token_to_a_redirect_target(tmp_path: Path, monkeypa
         server.shutdown()
         other.shutdown()
     assert leaked in ([], [None])
+
+
+def test_a_malformed_url_is_a_clean_refusal():
+    with pytest.raises(opengym.ExportError, match="URL"):
+        opengym.export(result(), "http://[::1", "t", send=FakeServer())
+
+
+def test_cli_reports_an_error_reply_cut_short(tmp_path: Path, monkeypatch, capsys):
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self):  # noqa: N802
+            self.send_response(500)
+            self.send_header("Content-Length", "100")
+            self.end_headers()
+            self.wfile.write(b'{"err')
+            self.close_connection = True
+
+        def log_message(self, format: str, *args: Any) -> None:
+            pass
+
+    server, url = serve(Handler)
+    try:
+        assert run_cli(tmp_path, monkeypatch, url) == 1
+    finally:
+        server.shutdown()
+    assert "openGym" in capsys.readouterr().err
+
+
+def test_cli_blames_the_token_when_it_cannot_be_sent(tmp_path: Path, monkeypatch, capsys):
+    path = tmp_path / "r.json"
+    path.write_text(json.dumps(result()))
+    monkeypatch.setenv("OPENGYM_TOKEN", "ogt_bad\nX-Injected: 1")
+    assert opengym.main([str(path), "--url", "http://127.0.0.1:9"]) == 1
+    err = capsys.readouterr().err
+    assert "OPENGYM_TOKEN" in err and "JSON" not in err

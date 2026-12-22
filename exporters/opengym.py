@@ -43,18 +43,28 @@ def http_send(method: str, url: str, token: str, body: Any = None) -> tuple[int,
     # Unredirected: a redirect to another host must never carry the token.
     req.add_unredirected_header("Authorization", f"Bearer {token}")
     req.add_header("Content-Type", "application/json")
+    unreachable = (OSError, http.client.HTTPException)  # URLError, timeouts, dropped connections
     try:
-        with urllib.request.urlopen(req, timeout=30) as resp:
-            return resp.status, json.load(resp)
+        resp = urllib.request.urlopen(req, timeout=30)
+        status: int = resp.status
     except urllib.error.HTTPError as e:
-        try:
-            return e.code, json.load(e)
-        except ValueError:
-            return e.code, {}
-    except ValueError as e:
-        raise ExportError(f"openGym at {url} did not answer with JSON: check the address") from e
-    except (OSError, http.client.HTTPException) as e:  # URLError, timeouts, dropped connections
+        resp, status = e, e.code
+    except ValueError as e:  # raised while building the request, before anything is sent
+        raise ExportError(f"cannot send the request: check OPENGYM_TOKEN ({e})") from e
+    except unreachable as e:
         raise ExportError(f"cannot reach openGym at {url}: {e}") from e
+    error = isinstance(resp, urllib.error.HTTPError)
+    with resp:
+        try:
+            return status, json.load(resp)
+        except ValueError as e:
+            if error:
+                return status, {}
+            raise ExportError(
+                f"openGym at {url} did not answer with JSON: check the address"
+            ) from e
+        except unreachable as e:
+            raise ExportError(f"openGym at {url} stopped answering: {e}") from e
 
 
 def _loopback(host: str) -> bool:
@@ -106,10 +116,14 @@ def export(
     """Add the note to the matching session. Returns the session and whether the note is new.
 
     Raises ExportError on any refusal."""
-    parts = urlsplit(base_url)
+    try:
+        parts = urlsplit(base_url)
+        host = parts.hostname or ""
+    except ValueError as e:
+        raise ExportError(f"the openGym URL is malformed: {e}") from e
     if parts.scheme not in ("http", "https"):
         raise ExportError("the openGym URL must start with http:// or https://")
-    if parts.scheme == "http" and not _loopback(parts.hostname or ""):
+    if parts.scheme == "http" and not _loopback(host):
         raise ExportError("use https:// for an openGym server that is not on this machine")
     send = send or http_send
     line = note_line(result)
