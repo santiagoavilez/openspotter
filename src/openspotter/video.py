@@ -1,4 +1,4 @@
-"""Video I/O. With keyframes.py, the only modules that import cv2."""
+"""Video I/O. With keyframes.py and overlay.py, the only modules that import cv2."""
 
 from collections.abc import Iterator
 from pathlib import Path
@@ -27,16 +27,21 @@ def probe_fps(path: Path) -> float:
     return fps
 
 
-def iter_rgb_frames(path: Path) -> Iterator[np.ndarray]:
+def iter_bgr_frames(path: Path) -> Iterator[np.ndarray]:
     cap = _open(path)
     try:
         while True:
             ok, bgr = cap.read()
             if not ok:
                 return
-            yield cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB)
+            yield bgr
     finally:
         cap.release()
+
+
+def iter_rgb_frames(path: Path) -> Iterator[np.ndarray]:
+    for bgr in iter_bgr_frames(path):
+        yield cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB)
 
 
 def read_bgr_frame(path: Path, index: int) -> np.ndarray:

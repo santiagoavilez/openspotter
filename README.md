@@ -53,9 +53,14 @@ always gives the same JSON. Claude only explains those numbers. You can also use
 
 ```bash
 uv run openspotter analyze squat.mp4 --lift squat --view side --keyframes ./tmp
-uv run openspotter analyze deadlift.mp4 --lift deadlift --view side
+uv run openspotter analyze deadlift.mp4 --lift deadlift --view side --overlay ./tmp/overlay.mp4
 uv run openspotter schema   # prints the result JSON Schema
 ```
+
+`--keyframes DIR` writes one annotated JPG per rep (squat bottom, deadlift liftoff).
+`--overlay FILE.mp4` writes the whole video with the skeleton, the tracked path (hip for the
+squat, bar for the deadlift) and the rep in progress. Use it to check the detection by eye. It is
+an MP4 at the source resolution, so a 4K clip gives a large file.
 
 Exit codes: `0` success, `2` invalid input, `3` nobody detected.
 
@@ -130,8 +135,8 @@ injuries. If something hurts, see a qualified professional.
 
 ## Roadmap
 
-- **M1:** overlay video (skeleton, hip path and rep number) for the demo GIF. Plate detection for
-  real scale (45 cm), centimeters, bar path and m/s.
+- **M1:** ~~overlay video (skeleton, hip path and rep number)~~ (done: `--overlay`), the demo GIF.
+  Plate detection for real scale (45 cm), centimeters, bar path and m/s.
 - **M2:** ~~side-view deadlift (back angle at liftoff, bar drift, hips rising before the bar)~~
   (done) and bench press. Front-view squat (knees caving in, hip shift).
 - **M3, evals with coaches:** inter-coach agreement, precision and recall per fault, and a baseline

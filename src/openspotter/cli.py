@@ -43,6 +43,9 @@ def analyze(
     keyframes: Annotated[
         Path | None, typer.Option(help="Directory for one annotated JPG per rep.")
     ] = None,
+    overlay: Annotated[
+        Path | None, typer.Option(help="Write the video with the skeleton and rep count (MP4).")
+    ] = None,
     rules: Annotated[
         Path | None, typer.Option(help="Rules YAML (default: rules/LIFT.yaml).")
     ] = None,
@@ -72,6 +75,13 @@ def analyze(
         from openspotter.keyframes import write_keyframes
 
         write_keyframes(video, seq, result, keyframes)
+    if overlay is not None:
+        from openspotter.overlay import write_overlay
+
+        try:
+            write_overlay(video, seq, result, overlay)
+        except VideoError as e:
+            raise fail(str(e), EXIT_INVALID_INPUT) from e
     payload = result.model_dump_json(indent=2)
     if out is None:
         typer.echo(payload)
