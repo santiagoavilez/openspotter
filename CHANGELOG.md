@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- Rep counting eval labels count only reps that start inside the clip. The squat clip starts
+  mid-rep, so its label is 3, not 4: 5 of 5 clips.
+- The demo GIF shows the rep counter going from rep 1 to rep 2.
+
 ## 0.1.0 - 2026-12-22
 
 First release.
