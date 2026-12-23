@@ -9,8 +9,10 @@ from openspotter.pose.base import Side
 SCHEMA_ID = "openspotter.result.v1"
 
 GateFlag = Literal["low_confidence", "wrong_view"]  # the rep cannot be judged
-SquatFlag = Literal[GateFlag, "shallow_depth", "torso_lean"]
-DeadliftFlag = Literal[GateFlag, "hips_rise_first", "bar_drift"]
+SquatFault = Literal["shallow_depth", "torso_lean"]
+DeadliftFault = Literal["hips_rise_first", "bar_drift"]
+SquatFlag = Literal[GateFlag, SquatFault]
+DeadliftFlag = Literal[GateFlag, DeadliftFault]
 
 EARLY_PULL = 0.3  # "early" in the deadlift = until the bar has covered this fraction of its rise
 
@@ -77,6 +79,15 @@ class SquatSummary(_Model):
     wrong_view: int
 
 
+class FeedbackItem(_Model):
+    flag: SquatFault | DeadliftFault
+    reps: list[int] = Field(description="Reps with this flag.")
+    worst: float = Field(description="The worst value among those reps, in the rep's own units.")
+    limit: float = Field(description="The rules threshold the value crossed.")
+    unit: Literal["deg", "thigh"] = Field(description="Degrees, or thigh lengths (ADR 0005).")
+    cue: str | None = Field(description="One cue from the rules file; null when it has none.")
+
+
 class _ResultBase(_Model):
     model_config = ConfigDict(serialize_by_alias=True, validate_by_name=True)
 
@@ -92,6 +103,13 @@ class SquatResult(_ResultBase):
     rules: RulesInfo
     reps: list[SquatRep]
     summary: SquatSummary
+    feedback: list[FeedbackItem] = Field(
+        default=[],
+        description=(
+            "One item per flag that fired, the flag on most reps first (ties: the lift's fixed "
+            "order). The first item is the main fix. Absent before 0.2.0."
+        ),
+    )
 
 
 class DeadliftRep(_Model):
@@ -143,6 +161,13 @@ class DeadliftResult(_ResultBase):
     rules: RulesInfo
     reps: list[DeadliftRep]
     summary: DeadliftSummary
+    feedback: list[FeedbackItem] = Field(
+        default=[],
+        description=(
+            "One item per flag that fired, the flag on most reps first (ties: the lift's fixed "
+            "order). The first item is the main fix. Absent before 0.2.0."
+        ),
+    )
 
 
 AnalysisResult = Annotated[SquatResult | DeadliftResult, Field(discriminator="lift")]

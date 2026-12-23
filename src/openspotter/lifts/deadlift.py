@@ -3,7 +3,15 @@
 import numpy as np
 
 from openspotter import __version__
-from openspotter.lifts.common import finite, gate_flags, prepare, rep_quality, video_info
+from openspotter.lifts.common import (
+    Measure,
+    feedback,
+    finite,
+    gate_flags,
+    prepare,
+    rep_quality,
+    video_info,
+)
 from openspotter.metrics import (
     ascent_slowdown_pct,
     first_index_above,
@@ -108,5 +116,19 @@ def analyze(seq: PoseSequence, rules: DeadliftRules, cfg: DetectionConfig) -> De
             reps=len(reps),
             low_confidence=sum("low_confidence" in r.flags for r in reps),
             wrong_view=sum("wrong_view" in r.flags for r in reps),
+        ),
+        feedback=feedback(
+            reps,
+            [
+                Measure(
+                    "hips_rise_first",
+                    "torso_angle_change_early_deg",
+                    rules.hips.max_torso_increase_deg,
+                    "deg",
+                    True,
+                ),
+                Measure("bar_drift", "bar_drift", rules.bar.max_drift, "thigh", True),
+            ],
+            rules.cues,
         ),
     )

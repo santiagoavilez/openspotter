@@ -1,12 +1,14 @@
-"""What every lift analysis shares: landmark tracks, rep gating and video info."""
+"""What every lift analysis shares: landmark tracks, rep gating, feedback and video info."""
 
 import math
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from typing import Any, Literal, NamedTuple
 
 import numpy as np
 
 from openspotter.metrics import view_width_ratio
-from openspotter.models import GateFlag, VideoInfo
+from openspotter.models import DeadliftRep, FeedbackItem, GateFlag, SquatRep, VideoInfo
 from openspotter.pose.base import PoseSequence, Side
 from openspotter.reps import choose_side, joint_track, thigh_length, visibility_track
 from openspotter.rules import BaseRules
@@ -78,3 +80,41 @@ def video_info(seq: PoseSequence) -> VideoInfo:
     return VideoInfo(
         fps=round(seq.fps, 2), frames=len(seq.frames), duration_s=round(seq.duration_s, 2)
     )
+
+
+class Measure(NamedTuple):
+    """How a flag is measured: the rep field it reads, the limit it crossed and its unit."""
+
+    flag: str
+    field: str
+    limit: float
+    unit: Literal["deg", "thigh"]
+    higher_is_worse: bool
+
+
+def feedback(
+    reps: Sequence[SquatRep] | Sequence[DeadliftRep],
+    measures: list[Measure],
+    cues: Mapping[Any, str],  # keyed by the lift's own fault names
+) -> list[FeedbackItem]:
+    """One item per flag that fired, the flag on most reps first; ties keep `measures` order."""
+    items = []
+    for m in measures:
+        hit = [r for r in reps if m.flag in r.flags]
+        if not hit:
+            continue
+        values = [getattr(r, m.field) for r in hit]
+        worst = max(values) if m.higher_is_worse else min(values)
+        items.append(
+            FeedbackItem.model_validate(
+                {
+                    "flag": m.flag,
+                    "reps": [r.n for r in hit],
+                    "worst": worst,
+                    "limit": m.limit,
+                    "unit": m.unit,
+                    "cue": cues.get(m.flag),
+                }
+            )
+        )
+    return sorted(items, key=lambda i: -len(i.reps))  # sorted() is stable: ties keep their order

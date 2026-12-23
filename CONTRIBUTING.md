@@ -7,7 +7,8 @@ The thresholds that decide `depth_ok` and the form flags live in `rules/*.yaml`.
 
 1. Open a pull request that edits the file (for example `rules/squat.yaml`).
 2. Explain each threshold you change and the school or reference it follows (`school`).
-3. Add your name to `reviewed_by`. Once enough coaches agree, `status` becomes `reviewed`.
+3. Review the `cues` too: one short cue per flag, about form only (ADR 0007).
+4. Add your name to `reviewed_by`. Once enough coaches agree, `status` becomes `reviewed`.
 
 Your name stays in the rules file you validated.
 
