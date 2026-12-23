@@ -1,7 +1,15 @@
 """Back squat, side view."""
 
 from openspotter import __version__
-from openspotter.lifts.common import finite, gate_flags, prepare, rep_quality, video_info
+from openspotter.lifts.common import (
+    Measure,
+    feedback,
+    finite,
+    gate_flags,
+    prepare,
+    rep_quality,
+    video_info,
+)
 from openspotter.metrics import angle_deg, ascent_slowdown_pct, depth_margin, torso_angle_deg
 from openspotter.models import RulesInfo, SquatFlag, SquatRep, SquatResult, SquatSummary
 from openspotter.pose.base import CORE_JOINTS, PoseSequence
@@ -64,5 +72,15 @@ def analyze(seq: PoseSequence, rules: SquatRules, cfg: DetectionConfig) -> Squat
             depth_ok=sum(r.depth_ok is True for r in reps),
             low_confidence=sum("low_confidence" in r.flags for r in reps),
             wrong_view=sum("wrong_view" in r.flags for r in reps),
+        ),
+        feedback=feedback(
+            reps,
+            [
+                Measure("shallow_depth", "depth_margin", rules.depth.min_margin, "thigh", False),
+                Measure(
+                    "torso_lean", "torso_angle_bottom_deg", rules.torso.max_bottom_deg, "deg", True
+                ),
+            ],
+            rules.cues,
         ),
     )

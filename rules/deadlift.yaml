@@ -11,3 +11,6 @@ confidence:
   min: 0.6
 view:
   max_width_ratio: 0.3   # mean of shoulder and hip width / torso length; see rules/squat.yaml
+cues:                    # see rules/squat.yaml
+  hips_rise_first: Chest and hips up together.
+  bar_drift: Keep the bar close to your legs all the way up.

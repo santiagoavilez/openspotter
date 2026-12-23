@@ -147,6 +147,15 @@
         },
         "summary": {
           "$ref": "#/$defs/DeadliftSummary"
+        },
+        "feedback": {
+          "default": [],
+          "description": "One item per flag that fired, the flag on most reps first (ties: the lift's fixed order). The first item is the main fix. Absent before 0.2.0.",
+          "items": {
+            "$ref": "#/$defs/FeedbackItem"
+          },
+          "title": "Feedback",
+          "type": "array"
         }
       },
       "required": [
@@ -184,6 +193,79 @@
         "wrong_view"
       ],
       "title": "DeadliftSummary",
+      "type": "object"
+    },
+    "FeedbackItem": {
+      "additionalProperties": false,
+      "properties": {
+        "flag": {
+          "anyOf": [
+            {
+              "enum": [
+                "shallow_depth",
+                "torso_lean"
+              ],
+              "type": "string"
+            },
+            {
+              "enum": [
+                "hips_rise_first",
+                "bar_drift"
+              ],
+              "type": "string"
+            }
+          ],
+          "title": "Flag"
+        },
+        "reps": {
+          "description": "Reps with this flag.",
+          "items": {
+            "type": "integer"
+          },
+          "title": "Reps",
+          "type": "array"
+        },
+        "worst": {
+          "description": "The worst value among those reps, in the rep's own units.",
+          "title": "Worst",
+          "type": "number"
+        },
+        "limit": {
+          "description": "The rules threshold the value crossed.",
+          "title": "Limit",
+          "type": "number"
+        },
+        "unit": {
+          "description": "Degrees, or thigh lengths (ADR 0005).",
+          "enum": [
+            "deg",
+            "thigh"
+          ],
+          "title": "Unit",
+          "type": "string"
+        },
+        "cue": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "One cue from the rules file; null when it has none.",
+          "title": "Cue"
+        }
+      },
+      "required": [
+        "flag",
+        "reps",
+        "worst",
+        "limit",
+        "unit",
+        "cue"
+      ],
+      "title": "FeedbackItem",
       "type": "object"
     },
     "RulesInfo": {
@@ -373,6 +455,15 @@
         },
         "summary": {
           "$ref": "#/$defs/SquatSummary"
+        },
+        "feedback": {
+          "default": [],
+          "description": "One item per flag that fired, the flag on most reps first (ties: the lift's fixed order). The first item is the main fix. Absent before 0.2.0.",
+          "items": {
+            "$ref": "#/$defs/FeedbackItem"
+          },
+          "title": "Feedback",
+          "type": "array"
         }
       },
       "required": [

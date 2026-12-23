@@ -11,3 +11,6 @@ confidence:
   min: 0.6
 view:
   max_width_ratio: 0.3   # mean of shoulder and hip width / torso length; a rear 3/4 view measured 0.41
+cues:                    # one per flag, shown with the main fix; plain words, about form only
+  shallow_depth: Sit deeper, hips down to knee height or lower.
+  torso_lean: Keep your chest up at the bottom.

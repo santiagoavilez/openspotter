@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `feedback` in the result (`openspotter.result.v1`, new field): one item per flag that fired,
+  with its reps, worst value, limit, unit and cue, the flag on most reps first (ADR 0009). The
+  first item is the main fix.
+- Optional `cues` in `rules/*.yaml`, one per flag. Rules files without them still load.
+
 ## 0.1.1 - 2026-12-23
 
 ### Changed

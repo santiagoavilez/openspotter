@@ -12,3 +12,4 @@ Product decisions behind openspotter: what was decided, why, and what it costs.
 | [0006](0006-draft-rules-reviewed-by-coaches.md) | Thresholds are draft rules that coaches review |
 | [0007](0007-form-language.md) | Talk about form, never safety or injuries |
 | [0008](0008-integrations-outside-the-core.md) | Integrations live outside the core |
+| [0009](0009-feedback-main-fix.md) | The core picks the main fix: the flag on most reps |

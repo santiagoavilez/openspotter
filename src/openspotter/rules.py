@@ -6,6 +6,8 @@ from typing import Annotated, Literal
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter
 
+from openspotter.models import DeadliftFault, SquatFault
+
 # shortcut: resolves the repo checkout (src layout, editable install); move rules into the
 # package as data files before publishing to PyPI (roadmap M5).
 DEFAULT_RULES_DIR = Path(__file__).resolve().parents[2] / "rules"
@@ -51,6 +53,7 @@ class SquatRules(BaseRules):
     lift: Literal["squat"]
     depth: DepthRules
     torso: TorsoRules
+    cues: dict[SquatFault, str] = {}  # optional: rules files written before 0.2.0 have none
 
 
 class HipsRules(_Model):
@@ -65,6 +68,7 @@ class DeadliftRules(BaseRules):
     lift: Literal["deadlift"]
     hips: HipsRules
     bar: BarRules
+    cues: dict[DeadliftFault, str] = {}  # see SquatRules.cues
 
 
 Rules = Annotated[SquatRules | DeadliftRules, Field(discriminator="lift")]
