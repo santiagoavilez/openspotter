@@ -14,7 +14,7 @@
           "type": "number"
         },
         "lockout_s": {
-          "description": "Highest bar position.",
+          "description": "First frame with the torso within 10 deg of its most upright angle in the rep.",
           "title": "Lockout S",
           "type": "number"
         },

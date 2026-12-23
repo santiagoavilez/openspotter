@@ -97,7 +97,9 @@ class SquatResult(_ResultBase):
 class DeadliftRep(_Model):
     n: int = Field(ge=1)
     start_s: float = Field(description="Liftoff: the bar starts rising faster than setup movement.")
-    lockout_s: float = Field(description="Highest bar position.")
+    lockout_s: float = Field(
+        description="First frame with the torso within 10 deg of its most upright angle in the rep."
+    )
     end_s: float = Field(description="Bar back on the floor.")
     pull_s: float
     lower_s: float
