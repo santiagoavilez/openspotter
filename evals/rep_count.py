@@ -2,6 +2,8 @@
 
 Usage: uv run python -m evals.rep_count VIDEO_DIR [LABELS_CSV]
 
+Clips are looked up in VIDEO_DIR and every folder below it.
+
 LABELS_CSV (default evals/rep_counts.csv) has the columns clip, lift, true_reps. The videos stay
 in VIDEO_DIR on your machine; only the labels and the printed table are meant to be shared.
 """
@@ -14,6 +16,17 @@ import sys
 from pathlib import Path
 
 DEFAULT_LABELS = Path(__file__).parent / "rep_counts.csv"
+
+
+def find_clip(video_dir: Path, clip: str) -> Path:
+    """The clip in VIDEO_DIR or any folder below it (videos/deadlift/, videos/squat/...)."""
+    direct = video_dir / clip
+    if direct.is_file():
+        return direct
+    found = sorted(video_dir.rglob(clip))
+    if len(found) > 1:
+        raise SystemExit(f"{clip} is in more than one folder: {', '.join(map(str, found))}")
+    return found[0] if found else direct  # a missing clip fails in the CLI with its own error
 
 
 def run_openspotter(video: Path, lift: str) -> dict | str:
@@ -68,7 +81,7 @@ def main(argv: list[str]) -> None:
     results = []
     for row in rows:
         print(f"analyzing {row['clip']}...", file=sys.stderr)
-        results.append(run_openspotter(video_dir / row["clip"], row["lift"]))
+        results.append(run_openspotter(find_clip(video_dir, row["clip"]), row["lift"]))
     print(table(rows, results))
 
 

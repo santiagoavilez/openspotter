@@ -5,7 +5,8 @@ Usage: uv run python -m evals.faults VIDEO_DIR [LABELS_CSV] [REP_COUNTS_CSV]
 LABELS_CSV (default evals/labels.csv) has one row per rep and coach: clip_id (the file name),
 rep, coach_id, depth_ok, faults (`;`-separated), notes. REP_COUNTS_CSV (default
 evals/rep_counts.csv) gives each clip's lift. Only the faults the lift measures are scored; any
-other labelled fault stays a note. The videos stay in VIDEO_DIR on your machine.
+other labelled fault stays a note. The videos stay in VIDEO_DIR (or folders below it) on your
+machine.
 """
 
 import csv
@@ -15,7 +16,7 @@ from collections.abc import Mapping
 from pathlib import Path
 
 from evals.rep_count import DEFAULT_LABELS as DEFAULT_REP_COUNTS
-from evals.rep_count import run_openspotter
+from evals.rep_count import find_clip, run_openspotter
 
 DEFAULT_LABELS = Path(__file__).parent / "labels.csv"
 FLAGS = {"squat": ("shallow_depth", "torso_lean"), "deadlift": ("hips_rise_first", "bar_drift")}
@@ -79,7 +80,7 @@ def main(argv: list[str]) -> None:
     for clip in dict.fromkeys(r["clip_id"] for r in labels):
         if clip in lifts:
             print(f"analyzing {clip}...", file=sys.stderr)
-            results[clip] = run_openspotter(video_dir / clip, lifts[clip])
+            results[clip] = run_openspotter(find_clip(video_dir, clip), lifts[clip])
     print(score(labels, lifts, results))
 
 

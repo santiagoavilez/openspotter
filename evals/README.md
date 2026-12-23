@@ -28,6 +28,9 @@ before counting, so a rep already under way in the first frame is left out by de
 uv run python -m evals.rep_count path/to/videos
 ```
 
+Clips are found in that folder or any folder below it, so `videos/squat/`, `videos/deadlift/`
+and so on work in one run. A file name found in two folders is an error: rename one.
+
 It prints one table row per clip (true reps, detected reps, reps flagged `wrong_view`) and
 `Exact rep count: X of Y clips.` Angled videos are counted too, but their form is not judged.
 
