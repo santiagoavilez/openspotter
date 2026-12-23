@@ -2,7 +2,7 @@
   "name": "openspotter",
   "displayName": "openspotter",
   "description": "Open-source AI spotter: rep-by-rep lifting form checks from a phone video, as a Claude Code plugin.",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "author": { "name": "Santiago Avilez" },
   "homepage": "https://github.com/santiagoavilez/openspotter",
   "repository": "https://github.com/santiagoavilez/openspotter",
