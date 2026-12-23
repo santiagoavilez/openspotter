@@ -31,6 +31,28 @@ uv run python -m evals.rep_count path/to/videos
 It prints one table row per clip (true reps, detected reps, reps flagged `wrong_view`) and
 `Exact rep count: X of Y clips.` Angled videos are counted too, but their form is not judged.
 
+## Fault flags
+
+`labels.csv` uses the format above, with `clip_id` set to the file name listed in
+`rep_counts.csv` (which gives the lift). Write the labels before looking at openspotter's output.
+Then:
+
+```bash
+uv run python -m evals.faults path/to/videos
+```
+
+It prints, per flag, hits, false positives, missed faults and reps not judged (`low_confidence`
+or `wrong_view`: neither a hit nor an error), then one line per disagreement. A clip whose
+detected reps do not match the labelled reps is skipped with a warning: its reps are not paired.
+Only the flags each lift measures are scored (squat: `shallow_depth`, `torso_lean`; deadlift:
+`hips_rise_first`, `bar_drift`); label a shallow squat in `faults`, not only in `depth_ok`. Any
+other fault (a rounded back, for example) goes in `notes`: openspotter does not measure it.
+
+The current labels are by the author, who is also the lifter and made the faults on purpose.
+They show whether the flags fire on clear faults; they are **not an independent validation**,
+and deliberate faults are larger than everyday ones. The rules stay `status: draft` with an
+empty `reviewed_by`.
+
 ## Consent rule
 
 **Videos of other people are never committed.** Any clip used for evals needs the consent of
