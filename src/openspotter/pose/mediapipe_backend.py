@@ -6,7 +6,7 @@ import os
 import shutil
 import tempfile
 import urllib.request
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from pathlib import Path
 
 import mediapipe as mp
@@ -64,14 +64,23 @@ def ensure_model(path: Path = MODEL_PATH) -> Path:
 
 
 class MediaPipeBackend:
-    def __init__(self, model_path: Path | None = None) -> None:
+    def __init__(
+        self,
+        model_path: Path | None = None,
+        num_poses: int = 1,
+        pick: Callable[[list[FramePose]], FramePose] | None = None,
+    ) -> None:
+        """`num_poses` > 1 detects that many people per frame and keeps the one `pick` returns
+        (for the bench: `most_lying`, so a spotter is not tracked instead of the lifter)."""
         self.model_path = model_path or ensure_model()
+        self.num_poses = num_poses
+        self.pick = pick
 
     def detect(self, frames: Iterable[np.ndarray], fps: float) -> list[FramePose | None]:
         options = vision.PoseLandmarkerOptions(
             base_options=BaseOptions(model_asset_path=str(self.model_path)),
             running_mode=vision.RunningMode.VIDEO,
-            num_poses=1,
+            num_poses=self.num_poses,
         )
         poses: list[FramePose | None] = []
         with vision.PoseLandmarker.create_from_options(options) as landmarker:
@@ -82,9 +91,11 @@ class MediaPipeBackend:
                     poses.append(None)
                     continue
                 h, w = rgb.shape[:2]
-                lms = result.pose_landmarks[0]
-                # Pixels, not normalized coords: angles are only valid with the real aspect ratio.
-                xy = np.array([[(lm.x or 0.0) * w, (lm.y or 0.0) * h] for lm in lms])
-                vis = np.array([lm.visibility or 0.0 for lm in lms])
-                poses.append(FramePose(xy=xy, visibility=vis))
+                found = []
+                for lms in result.pose_landmarks:
+                    # Pixels, not normalized: angles are only valid with the real aspect ratio.
+                    xy = np.array([[(lm.x or 0.0) * w, (lm.y or 0.0) * h] for lm in lms])
+                    vis = np.array([lm.visibility or 0.0 for lm in lms])
+                    found.append(FramePose(xy=xy, visibility=vis))
+                poses.append(self.pick(found) if self.pick else found[0])
         return poses
