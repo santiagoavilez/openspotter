@@ -90,7 +90,21 @@ on its own, from a clone:
 ```bash
 uv run openspotter analyze squat.mp4 --lift squat --view side --keyframes ./tmp
 uv run openspotter analyze deadlift.mp4 --lift deadlift --view side --overlay ./tmp/overlay.mp4
+uv run openspotter analyze deadlift.mp4 --lift deadlift --view side --format text --out result.json
 uv run openspotter schema   # prints the result JSON Schema
+```
+
+`--format text` prints a plain report instead of the JSON: the main fix with its cue, then each
+rep. It comes from templates, with no model and no subscription. `--out FILE` always writes the
+JSON, so both can come from one run:
+
+```
+Deadlift, side view: 3 reps (draft limits, not reviewed by coaches)
+Main fix: hips rose first on reps 2 and 3 (worst 14 deg, limit 10)
+  Cue: Chest and hips up together.
+Rep 1  ok
+Rep 2  hips_rise_first (14 deg)
+Rep 3  hips_rise_first (12 deg)
 ```
 
 `--keyframes DIR` writes one annotated JPG per rep (squat bottom, deadlift liftoff).

@@ -33,6 +33,35 @@ def test_analyze_prints_valid_json(monkeypatch: pytest.MonkeyPatch, video: Path)
     assert json.loads(result.stdout)["schema"] == "openspotter.result.v1"
 
 
+def test_format_text_prints_the_report(monkeypatch: pytest.MonkeyPatch, video: Path):
+    monkeypatch.setattr(cli, "load_poses", fake_poses(sequence(squat_depths(2))))
+    args = ["analyze", str(video), "--lift", "squat", "--view", "side", "--format", "text"]
+    result = runner.invoke(cli.app, args)
+    assert result.exit_code == 0, result.output
+    assert result.stdout.startswith("Squat, side view: 2 reps")
+    assert "Rep 2  ok" in result.stdout
+
+
+def test_format_text_with_out_prints_the_report_and_writes_the_json(
+    monkeypatch: pytest.MonkeyPatch, video: Path, tmp_path: Path
+):
+    monkeypatch.setattr(cli, "load_poses", fake_poses(sequence(squat_depths(1))))
+    out = tmp_path / "result.json"
+    args = ["analyze", str(video), "--lift", "squat", "--view", "side"]
+    result = runner.invoke(cli.app, [*args, "--format", "text", "--out", str(out)])
+    assert result.exit_code == 0, result.output
+    assert result.stdout.startswith("Squat, side view: 1 rep (")
+    assert RESULT_ADAPTER.validate_json(out.read_text()).summary.reps == 1
+
+
+def test_unknown_format_is_rejected(monkeypatch: pytest.MonkeyPatch, video: Path):
+    monkeypatch.setattr(cli, "load_poses", fake_poses(sequence(squat_depths(1))))
+    args = ["analyze", str(video), "--lift", "squat", "--view", "side", "--format", "yaml"]
+    result = runner.invoke(cli.app, args)
+    assert result.exit_code == cli.EXIT_INVALID_INPUT
+    assert "--format yaml is not supported (json, text)" in result.output
+
+
 def test_analyze_writes_out_file(monkeypatch: pytest.MonkeyPatch, video: Path, tmp_path: Path):
     monkeypatch.setattr(cli, "load_poses", fake_poses(sequence(squat_depths(1))))
     out = tmp_path / "result.json"

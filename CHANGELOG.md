@@ -8,6 +8,9 @@
   with its reps, worst value, limit, unit and cue, the flag on most reps first (ADR 0009). The
   first item is the main fix.
 - Optional `cues` in `rules/*.yaml`, one per flag. Rules files without them still load.
+- `openspotter analyze --format text`: a plain report (main fix, cue, each rep, reps not judged
+  pointing to the protocol), from templates, no model. `--out` still writes the JSON. Default
+  stays `json`.
 
 ## 0.1.1 - 2026-12-23
 

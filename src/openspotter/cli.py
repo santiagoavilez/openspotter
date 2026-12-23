@@ -13,6 +13,7 @@ from openspotter.analysis import NoPersonDetectedError
 from openspotter.analysis import analyze as analyze_poses
 from openspotter.models import RESULT_ADAPTER
 from openspotter.pose.base import PoseModelUnavailableError, PoseSequence
+from openspotter.report import text_report
 from openspotter.rules import default_rules_path, load_rules
 from openspotter.video import VideoError, iter_rgb_frames, probe_fps
 
@@ -20,6 +21,7 @@ EXIT_INVALID_INPUT = 2
 EXIT_NO_PERSON = 3
 EXIT_MODEL_UNAVAILABLE = 4
 SUPPORTED = {("squat", "side"), ("deadlift", "side")}
+FORMATS = ("json", "text")
 
 app = typer.Typer(help="Rep-by-rep lifting form checks from a phone video.", no_args_is_help=True)
 
@@ -45,7 +47,12 @@ def analyze(
     video: Annotated[Path, typer.Argument(help="Phone video of one set.")],
     lift: Annotated[str, typer.Option(help="Lift performed. Supported: squat, deadlift.")],
     view: Annotated[str, typer.Option(help="Camera view. Supported: side.")],
-    out: Annotated[Path | None, typer.Option(help="Write the JSON here instead of stdout.")] = None,
+    out: Annotated[
+        Path | None, typer.Option(help="Write the JSON here (with --format json, not to stdout).")
+    ] = None,
+    format: Annotated[
+        str, typer.Option(help="What stdout shows: json, or text (a plain report, no model).")
+    ] = "json",
     keyframes: Annotated[
         Path | None, typer.Option(help="Directory for one annotated JPG per rep.")
     ] = None,
@@ -56,7 +63,9 @@ def analyze(
         Path | None, typer.Option(help="Rules YAML (default: rules/LIFT.yaml).")
     ] = None,
 ) -> None:
-    """Analyze a video and print an openspotter.result.v1 JSON."""
+    """Analyze a video and print an openspotter.result.v1 JSON, or a text report."""
+    if format not in FORMATS:
+        raise fail(f"--format {format} is not supported (json, text)", EXIT_INVALID_INPUT)
     if (lift, view) not in SUPPORTED:
         raise fail(
             f"--lift {lift} --view {view} is not supported yet (squat/side, deadlift/side)",
@@ -85,9 +94,11 @@ def analyze(
         raise fail(str(e), EXIT_MODEL_UNAVAILABLE) from e
     # The result goes out first: a failing optional extra must not lose a finished analysis.
     payload = result.model_dump_json(indent=2)
-    if out is None:
+    if format == "text":
+        typer.echo(text_report(result))
+    elif out is None:
         typer.echo(payload)
-    else:
+    if out is not None:
         try:
             out.parent.mkdir(parents=True, exist_ok=True)
             out.write_text(payload + "\n", encoding="utf-8")

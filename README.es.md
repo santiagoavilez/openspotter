@@ -97,8 +97,14 @@ También puedes usar la CLI sola, desde un clon:
 ```bash
 uv run openspotter analyze squat.mp4 --lift squat --view side --keyframes ./tmp
 uv run openspotter analyze deadlift.mp4 --lift deadlift --view side --overlay ./tmp/overlay.mp4
+uv run openspotter analyze deadlift.mp4 --lift deadlift --view side --format text --out result.json
 uv run openspotter schema   # imprime el JSON Schema del resultado
 ```
+
+`--format text` imprime un reporte en texto en vez del JSON: la corrección principal con su
+indicación y después cada repetición. Sale de plantillas, sin ningún modelo ni suscripción. Por
+ahora el reporte está en inglés. `--out ARCHIVO` siempre escribe el JSON, así que una sola corrida
+da las dos cosas.
 
 `--keyframes DIR` escribe un JPG anotado por repetición (fondo de la sentadilla, despegue del peso
 muerto). `--overlay ARCHIVO.mp4` escribe el video completo con el esqueleto, el recorrido seguido
