@@ -262,6 +262,7 @@ def test_with_two_filmed_sets_the_reps_decide_among_them_only():
     [
         "openspotter flagged my hips, felt fine",
         "openspotter: was wrong here, I hit depth",
+        "openspotter: wrong",
         f"{NOTE} felt heavy",
         f"grip slipped {NOTE} felt heavy",
         "openspotter: hips rose first on 2 of 4 reps (worst 14.2°, draft limit 10°). Cue: Up. ok",
@@ -276,6 +277,11 @@ def test_text_the_person_wrote_is_never_dropped(theirs):
         assert [c[0] for c in server.calls] == ["GET"]
         return
     assert server.squat_sets()[2]["note"].startswith(f"{theirs} openspotter: hips rose first")
+    # The next export, with another result, still keeps their text.
+    server.state["workouts"] = server.sent_workouts()
+    server.calls.clear()
+    opengym.export(result(), "http://localhost", "t", send=server)
+    assert server.squat_sets()[2]["note"] == f"{theirs} {NOTE}"
 
 
 def test_only_our_generated_lines_are_replaced():

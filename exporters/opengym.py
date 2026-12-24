@@ -55,11 +55,12 @@ FAULTS = {
 }
 UNITS = {"deg": "°", "thigh": " thigh", "torso": " torso", "pct": "%"}
 CONTROL = re.compile(r"[\x00-\x1f\x7f]")
-# A note this exporter wrote, and nothing else: the cue is one sentence ending in "." or "…".
+# A note this exporter wrote, and nothing else: the fault is in lowercase words (FAULTS, or a
+# flag name with spaces) and the cue is one sentence ending in "." or "…", neither holding ":".
 GENERATED = re.compile(
     r"openspotter: (?:\d+ of \d+ reps judged, no flags \((?:draft|reviewed) limits\)\."
-    r"|[^()]+ on \d+ of \d+ reps \(worst [^,()]+, (?:draft )?limit [^,()]+\)\."
-    r"(?: Cue: [^.…]*[.…])?)"
+    r"|[a-z' ]+ on \d+ of \d+ reps \(worst [^,():]+, (?:draft )?limit [^,():]+\)\."
+    r"(?: Cue: [^.…:]*[.…])?)"
 )
 
 Send = Callable[[str, str, str, Any], tuple[int, Any]]
