@@ -7,7 +7,7 @@ from typer.testing import CliRunner
 from openspotter import cli
 from openspotter.models import RESULT_ADAPTER
 from openspotter.pose.base import PoseSequence
-from tests.synthetic import deadlift_sequence, sequence, squat_depths
+from tests.synthetic import bench_sequence, deadlift_sequence, sequence, squat_depths
 
 runner = CliRunner()
 SCHEMA_FILE = Path(__file__).parents[1] / "schemas" / "result.v1.json"
@@ -121,6 +121,49 @@ def test_analyze_deadlift(monkeypatch: pytest.MonkeyPatch, video: Path):
     parsed = RESULT_ADAPTER.validate_json(result.stdout)
     assert parsed.lift == "deadlift"
     assert parsed.summary.reps == 2
+
+
+def test_analyze_bench(monkeypatch: pytest.MonkeyPatch, video: Path):
+    monkeypatch.setattr(cli, "load_poses", fake_poses(bench_sequence(2)))
+    args = ["analyze", str(video), "--lift", "bench", "--view", "diagonal", "--format", "text"]
+    result = runner.invoke(cli.app, args)
+    assert result.exit_code == 0, result.output
+    assert result.stdout.startswith("Bench, diagonal view: 2 reps")
+
+
+def test_bench_keyframes_and_overlay_skip_the_frames_the_analysis_dropped(
+    monkeypatch: pytest.MonkeyPatch, video: Path, tmp_path: Path
+):
+    from openspotter import keyframes, overlay
+
+    seq = bench_sequence(3, flip=(4.6, 5.4))  # a mirrored skeleton during the second rep
+    flipped = [i for i in range(len(seq.frames)) if 4.6 <= i / seq.fps < 5.4]
+    drawn: dict[str, list] = {}
+    monkeypatch.setattr(cli, "load_poses", fake_poses(seq))
+    monkeypatch.setattr(keyframes, "write_keyframes", lambda _v, s, *_: drawn.update(k=s.frames))
+    monkeypatch.setattr(overlay, "write_overlay", lambda _v, s, *_: drawn.update(o=s.frames))
+    args = ["analyze", str(video), "--lift", "bench", "--view", "diagonal"]
+    extra = ["--keyframes", str(tmp_path / "k"), "--overlay", str(tmp_path / "o.mp4")]
+    result = runner.invoke(cli.app, [*args, *extra])
+    assert result.exit_code == 0, result.output
+    for frames in (drawn["k"], drawn["o"]):
+        assert all(frames[i] is None for i in flipped)
+        assert frames[0] is seq.frames[0]
+
+
+def test_squat_keyframes_get_the_poses_unchanged(
+    monkeypatch: pytest.MonkeyPatch, video: Path, tmp_path: Path
+):
+    from openspotter import keyframes
+
+    seq = sequence(squat_depths(2))
+    drawn: dict[str, list] = {}
+    monkeypatch.setattr(cli, "load_poses", fake_poses(seq))
+    monkeypatch.setattr(keyframes, "write_keyframes", lambda _v, s, *_: drawn.update(k=s.frames))
+    args = ["analyze", str(video), "--lift", "squat", "--view", "side"]
+    result = runner.invoke(cli.app, [*args, "--keyframes", str(tmp_path / "k")])
+    assert result.exit_code == 0, result.output
+    assert drawn["k"] == seq.frames
 
 
 def test_rules_for_another_lift_exit_2(video: Path):

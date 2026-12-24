@@ -11,6 +11,24 @@
 - `openspotter analyze --format text`: a plain report (main fix, cue, each rep, reps not judged
   pointing to the protocol), from templates, no model. `--out` still writes the JSON. Default
   stays `json`.
+- Bench press, filmed diagonally from the feet end (`--lift bench --view diagonal`): reps are
+  counted and timed (descent, ascent, slowdown, pause on the chest). Two faults: `short_range`
+  (bar travel under 75% of the set's median, so a set of only short reps is not flagged) and
+  `hips_off_bench` (hips rise more than 0.25 torso lengths toward the shoulders, so a moving
+  camera does not lift them). Lengths are in torso lengths. The pause on the chest is kept out
+  of the descent and the ascent. `range_pct` is `null` when no rep of the set can be judged.
+  Reps are not judged when the wrist (the bar) is poorly seen, or when the view is narrower than
+  the diagonal (`view.min_width_ratio`, optional in `rules/*.yaml`; 0.35 for the bench, so a side
+  view gets `wrong_view`). The keyframes and the overlay skip the frames the analysis dropped,
+  and the slowdown is measured against the fastest rep that can be judged. Not
+  measured from this view: elbow flare, bent wrists, an uneven bar, scapular retraction;
+  horizontal bar movement is not a fault.
+  Frames with a skeleton mirrored head to feet, or with the hips away from the bench (someone
+  else tracked, the camera moving), are dropped and lower that rep's confidence. Rules in
+  `rules/bench.yaml` (draft).
+  Filming protocol in `protocol/bench-diagonal.md` (nobody else in frame). The skill takes
+  bench videos, and the openGym exporter notes them on the bench press entry (`0025`, or its
+  pause, wide and close-grip variants; incline and decline are left out).
 
 ## 0.1.1 - 2026-12-23
 

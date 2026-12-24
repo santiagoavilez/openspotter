@@ -8,9 +8,9 @@ from typing import Any, Literal, NamedTuple
 import numpy as np
 
 from openspotter.metrics import view_width_ratio
-from openspotter.models import DeadliftRep, FeedbackItem, GateFlag, SquatRep, VideoInfo
-from openspotter.pose.base import PoseSequence, Side
-from openspotter.reps import choose_side, joint_track, thigh_length, visibility_track
+from openspotter.models import BenchRep, DeadliftRep, FeedbackItem, GateFlag, SquatRep, VideoInfo
+from openspotter.pose.base import CORE_JOINTS, PoseSequence, Side
+from openspotter.reps import choose_side, joint_track, segment_length, visibility_track
 from openspotter.rules import BaseRules
 
 
@@ -24,13 +24,20 @@ class Tracks:
     joints: dict[str, np.ndarray]  # joint name -> (N, 2) pixels on `side`
     visibility: np.ndarray  # (N,) mean visibility of the joints the lift uses
     width_ratio: np.ndarray  # (N,) view_width_ratio per frame
-    thigh: float
+    scale: float  # the lift's length unit in pixels: the thigh, or the torso for the bench
 
 
-def prepare(seq: PoseSequence, joints: list[str]) -> Tracks:
+def prepare(
+    seq: PoseSequence,
+    joints: list[str],
+    scale: tuple[str, str] = ("hip", "knee"),
+    side_joints: list[str] = CORE_JOINTS,
+) -> Tracks:
+    """`scale`: the two joints whose distance is the length unit. `side_joints`: the joints
+    whose visibility picks the side."""
     if not any(seq.frames):
         raise NoPersonDetectedError("no person detected in the video")
-    side = choose_side(seq)
+    side = choose_side(seq, side_joints)
     tracks = {j: joint_track(seq, j, side) for j in joints}
     width_ratio = view_width_ratio(
         l_shoulder=joint_track(seq, "shoulder", "left"),
@@ -38,15 +45,17 @@ def prepare(seq: PoseSequence, joints: list[str]) -> Tracks:
         l_hip=joint_track(seq, "hip", "left"),
         r_hip=joint_track(seq, "hip", "right"),
     )
-    thigh = thigh_length(tracks["hip"], tracks["knee"])
-    if not thigh > 0:  # every metric is in thigh lengths
-        raise NoPersonDetectedError("no usable person: the hip and knee landmarks collapsed")
+    length = segment_length(tracks[scale[0]], tracks[scale[1]])
+    if not length > 0:  # every metric is in this unit
+        raise NoPersonDetectedError(
+            f"no usable person: the {scale[0]} and {scale[1]} landmarks collapsed"
+        )
     return Tracks(
         side=side,
         joints=tracks,
         visibility=visibility_track(seq, joints, side),
         width_ratio=width_ratio,
-        thigh=thigh,
+        scale=length,
     )
 
 
@@ -71,8 +80,10 @@ def gate_flags(
     flags: list[GateFlag] = []
     if confidence < rules.confidence.min or not all(map(math.isfinite, (ratio, *measures))):
         flags.append("low_confidence")  # landmarks too unreliable to judge this rep
-    if ratio > rules.view.max_width_ratio:
-        flags.append("wrong_view")  # not a side view: 2D angles and depth are distorted
+    if not rules.view.min_width_ratio <= ratio <= rules.view.max_width_ratio and math.isfinite(
+        ratio
+    ):
+        flags.append("wrong_view")  # not the protocol view: 2D angles and depth are distorted
     return flags
 
 
@@ -88,12 +99,12 @@ class Measure(NamedTuple):
     flag: str
     field: str
     limit: float
-    unit: Literal["deg", "thigh"]
+    unit: Literal["deg", "thigh", "torso", "pct"]
     higher_is_worse: bool
 
 
 def feedback(
-    reps: Sequence[SquatRep] | Sequence[DeadliftRep],
+    reps: Sequence[SquatRep] | Sequence[DeadliftRep] | Sequence[BenchRep],
     measures: list[Measure],
     cues: Mapping[Any, str],  # keyed by the lift's own fault names
 ) -> list[FeedbackItem]:

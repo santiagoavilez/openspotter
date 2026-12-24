@@ -9,7 +9,7 @@ from openspotter.models import SquatRep
 from openspotter.rules import default_rules_path, load_rules
 from openspotter.video import VideoError
 from tests.clips import blank_video
-from tests.synthetic import deadlift_sequence, sequence, squat_depths
+from tests.synthetic import bench_sequence, deadlift_sequence, sequence, squat_depths
 
 FPS = 30.0
 
@@ -51,6 +51,15 @@ def test_deadlift_keyframes_one_per_pull(tmp_path: Path):
     assert [p.name for p in paths] == ["rep_01.jpg", "rep_02.jpg"]
 
 
+def test_bench_keyframes_one_per_press(tmp_path: Path):
+    seq = bench_sequence(2)
+    result = analyze(seq, load_rules(default_rules_path("bench")))
+    video = blank_video(tmp_path / "bench.mp4", len(seq.frames))
+    paths = keyframes.write_keyframes(video, seq, result, tmp_path / "out")
+    assert [p.name for p in paths] == ["rep_01.jpg", "rep_02.jpg"]
+    assert all(p.stat().st_size > 0 for p in paths)
+
+
 def test_keyframe_is_the_measured_frame_at_high_frame_rate(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ):
@@ -71,7 +80,7 @@ def test_keyframe_is_the_measured_frame_at_high_frame_rate(
 
     t = prepare(seq, CORE_JOINTS)
     i = read[0]
-    margin = depth_margin(t.joints["hip"][i], t.joints["knee"][i], t.thigh)
+    margin = depth_margin(t.joints["hip"][i], t.joints["knee"][i], t.scale)
     rep = result.reps[0]
     assert isinstance(rep, SquatRep)
     assert round(margin, 3) == rep.depth_margin  # the frame the depth was measured on

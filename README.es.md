@@ -39,9 +39,10 @@ Después, en Claude Code, comparte un video: `/openspotter:check ruta/a/sentadil
 La primera ejecución instala las dependencias y descarga el modelo de pose, así que tarda unos
 minutos.
 
-Soportado: sentadilla trasera y peso muerto convencional, ambos filmados de costado. Filma
-siguiendo [protocol/squat-side.md](protocol/squat-side.md) o
-[protocol/deadlift-side.md](protocol/deadlift-side.md) (en inglés).
+Soportado: sentadilla trasera y peso muerto convencional, ambos filmados de costado, y press de
+banca plano, filmado en diagonal desde los pies. Filma siguiendo
+[protocol/squat-side.md](protocol/squat-side.md), [protocol/deadlift-side.md](protocol/deadlift-side.md)
+o [protocol/bench-diagonal.md](protocol/bench-diagonal.md) (en inglés).
 
 ### Solución de problemas
 
@@ -98,6 +99,7 @@ También puedes usar la CLI sola, desde un clon:
 uv run openspotter analyze squat.mp4 --lift squat --view side --keyframes ./tmp
 uv run openspotter analyze deadlift.mp4 --lift deadlift --view side --overlay ./tmp/overlay.mp4
 uv run openspotter analyze deadlift.mp4 --lift deadlift --view side --format text --out result.json
+uv run openspotter analyze bench.mp4 --lift bench --view diagonal --keyframes ./tmp
 uv run openspotter schema   # imprime el JSON Schema del resultado
 ```
 
@@ -106,9 +108,9 @@ indicación y después cada repetición. Sale de plantillas, sin ningún modelo 
 ahora el reporte está en inglés. `--out ARCHIVO` siempre escribe el JSON, así que una sola corrida
 da las dos cosas.
 
-`--keyframes DIR` escribe un JPG anotado por repetición (fondo de la sentadilla, despegue del peso
-muerto). `--overlay ARCHIVO.mp4` escribe el video completo con el esqueleto, el recorrido seguido
-(la cadera en la sentadilla, la barra en el peso muerto, dibujado solo durante una repetición y
+`--keyframes DIR` escribe un JPG anotado por repetición (fondo de la sentadilla y del press de
+banca, despegue del peso muerto). `--overlay ARCHIVO.mp4` escribe el video completo con el esqueleto, el recorrido seguido
+(la cadera en la sentadilla, la barra en el peso muerto y el press de banca, dibujado solo durante una repetición y
 reiniciado en cada una) y la repetición en curso. Sirve para revisar la detección a ojo. Es un MP4
 con la resolución original, así que un clip en 4K da un archivo grande.
 
@@ -160,6 +162,35 @@ arriba cuando empieza la bajada, y cuánto salta cambia según el procesador.
 Los dos límites son borradores en `rules/deadlift.yaml`. `hips_rise_first` solo mira el tirón: si
 la cadera sube durante la preparación, antes del despegue, no se marca.
 
+### Press de banca
+
+Se filma en diagonal desde los pies (de costado, los discos tapan el brazo abajo). La muñeca vuelve
+a reemplazar a la barra, medida desde la cadera en **largos de torso** (hombro-cadera), lo que
+compensa una cámara que se mueve. La posición de reposo es la barra arriba con los brazos
+extendidos; una repetición cuenta cuando la barra recorre al menos 0.35 largos de torso. Sacar y
+dejar la barra en el rack no se cuenta. A veces MediaPipe invierte el esqueleto de la cabeza a los
+pies o salta a quien asiste o a alguien en el fondo: se descartan los cuadros en que el torso
+apunta al revés o la cadera salta más de 0.75 largos de torso, y las repeticiones con muchos de
+esos cuadros reciben `low_confidence`. Como la muñeca es la barra, una repetición también recibe
+`low_confidence` cuando la muñeca sola se ve mal. Los keyframes y el overlay tampoco dibujan los
+cuadros descartados, y `ascent_slowdown_pct` se mide contra la repetición más rápida que se puede
+evaluar.
+
+| Métrica | Significado |
+|---|---|
+| `range_pct` | recorrido de la barra como porcentaje de la mediana de la serie (`short_range` por debajo de 75%); `null` cuando ninguna repetición de la serie se puede evaluar |
+| `hip_rise` | cuánto sube la cadera hacia la altura de los hombros durante la repetición, en largos de torso (`hips_off_bench` por encima de 0.25) |
+| `bottom_pause_s` | tiempo sin interrupción con la barra en el pecho (a menos de 0.05 largos de torso del fondo); se mide, no es una falla |
+| `descent_s`, `ascent_s`, `ascent_slowdown_pct` | tempo y un indicador aproximado de fatiga; la pausa no entra ni en la bajada ni en la subida |
+
+`range_pct` compara cada repetición con el resto de la serie, porque el ángulo de la cámara cambia
+cuánto recorrido muestra la imagen: si todas las repeticiones son cortas, no se marca ninguna. La
+cadera que sube también alarga el recorrido medido, así que una repetición con las dos fallas
+puede mostrar solo `hips_off_bench`. El movimiento horizontal de la barra no es una falla. No se
+miden la apertura de los codos, la posición de las muñecas, la barra despareja ni la posición de
+las escápulas. Los dos límites son borradores en `rules/bench.yaml`, y todavía ningún clip grabado
+tiene alguna de las dos fallas.
+
 ### Versión de MediaPipe
 
 `mediapipe==1.5.0`, la versión más nueva cuando se escribió esto. Funciona con la Tasks API
@@ -188,11 +219,15 @@ puntos detectados, así que Claude ve esos cuadros como cualquier imagen que com
 - **No hay centímetros ni m/s.** Sin una escala real, todo es relativo al largo del muslo.
 - **En el peso muerto, la barra es la muñeca.** El desplazamiento y los tiempos de la barra son
   aproximados.
-- **Por ahora, solo sentadilla y peso muerto filmados de costado.** Una vista de atrás o en
-  diagonal distorsiona los números, así que esas repeticiones reciben la marca `wrong_view` y no se
+- **Por ahora, sentadilla y peso muerto de costado y press de banca en diagonal.** Otra vista
+  distorsiona los números, así que esas repeticiones reciben la marca `wrong_view` y no se
   evalúan. Se detecta por cuánto se separan los hombros y las caderas izquierdos y derechos en
   relación con el torso (`view_width_ratio`): de costado se superponen. El límite de 0.3 es un
-  borrador: una vista trasera a 3/4 midió 0.41 y una vista de espaldas 0.55.
+  borrador: una vista trasera a 3/4 midió 0.41 y una vista de espaldas 0.55. El límite del press
+  de banca acepta de 0.35 a 0.8: las repeticiones en diagonal midieron entre 0.40 y 0.63 y las de
+  costado entre 0.18 y 0.31.
+- **Una persona en cuadro.** openspotter sigue a una persona; si hay alguien asistiendo o en el
+  fondo puede seguir a la equivocada, sobre todo en el press de banca.
 - **Umbrales en borrador.** Los `rules/*.yaml` todavía no fueron revisados por coaches
   ([CONTRIBUTING.md](CONTRIBUTING.md)).
 
@@ -207,8 +242,8 @@ Si algo te duele, consulta a un profesional.
   `--overlay`), ~~el GIF de demo~~ (hecho). Detección del disco para tener escala real (45 cm),
   centímetros, recorrido de la barra y m/s.
 - **M2:** ~~peso muerto de costado (ángulo de la espalda en el despegue, desplazamiento de la
-  barra, cadera que sube antes que la barra)~~ (hecho) y press de banca. Sentadilla de frente
-  (rodillas hacia adentro, desplazamiento de la cadera).
+  barra, cadera que sube antes que la barra)~~ (hecho) y ~~press de banca en diagonal~~ (hecho).
+  Sentadilla de frente (rodillas hacia adentro, desplazamiento de la cadera).
 - **M3, evaluaciones con coaches:** acuerdo entre coaches, precisión y recall por falla, y una
   comparación con Claude Code solo, sin el plugin. Los números van en este README.
 - **M4:** exportador opcional a openGym (`exporters/opengym.py`, con un token de Workouts). El

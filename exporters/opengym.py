@@ -26,8 +26,13 @@ from typing import Any
 from urllib.parse import urlsplit
 
 # openGym catalogue ids (catalogue/exercises/*.json) for the lifts the rules analyse:
-# barbell full squat (and its rack and "barbell squat" entries), barbell deadlift (and its views).
-EXERCISES = {"squat": ("0043", "0878", "3593"), "deadlift": ("0032", "0966", "0967")}
+# barbell full squat (and its rack and "barbell squat" entries), barbell deadlift (and its views),
+# barbell bench press (and its pause, wide and close-grip entries; no incline or decline).
+EXERCISES = {
+    "squat": ("0043", "0878", "3593"),
+    "deadlift": ("0032", "0966", "0967"),
+    "bench": ("0025", "5013", "0122", "0030"),
+}
 DEFAULT_URL = "http://localhost:8080"
 
 Send = Callable[[str, str, str, Any], tuple[int, Any]]

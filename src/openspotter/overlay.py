@@ -6,25 +6,25 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from openspotter.keyframes import DEADLIFT_CHAIN, SQUAT_CHAIN
-from openspotter.models import DeadliftResult, SquatResult
+from openspotter.keyframes import BENCH_CHAIN, DEADLIFT_CHAIN, SQUAT_CHAIN
+from openspotter.models import BenchResult, Result, SquatResult
 from openspotter.pose.base import PoseSequence, joint_index
 from openspotter.video import VideoError, iter_bgr_frames
 
 TRAIL_S = 2.0  # how much of the tracked path stays on screen
 
 
-def rep_at(result: SquatResult | DeadliftResult, t: float) -> int | None:
+def rep_at(result: Result, t: float) -> int | None:
     """Number of the rep in progress at time `t`, or None between reps."""
     return next((r.n for r in result.reps if r.start_s <= t <= r.end_s), None)
 
 
-def write_overlay(
-    video_path: Path, seq: PoseSequence, result: SquatResult | DeadliftResult, out_path: Path
-) -> Path:
-    """Squat: the hip path. Deadlift: the bar path (the wrist). Writes an MP4 (mp4v)."""
+def write_overlay(video_path: Path, seq: PoseSequence, result: Result, out_path: Path) -> Path:
+    """Squat: the hip path. Deadlift and bench: the bar path (the wrist). Writes an MP4 (mp4v)."""
     chain, tracked = (
-        (SQUAT_CHAIN, "hip") if isinstance(result, SquatResult) else (DEADLIFT_CHAIN, "wrist")
+        (SQUAT_CHAIN, "hip")
+        if isinstance(result, SquatResult)
+        else (BENCH_CHAIN if isinstance(result, BenchResult) else DEADLIFT_CHAIN, "wrist")
     )
     side = result.side_used
     trail: deque[tuple[int, int]] = deque(maxlen=max(2, round(TRAIL_S * seq.fps)))

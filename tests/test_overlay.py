@@ -8,7 +8,7 @@ from openspotter.models import SquatResult
 from openspotter.overlay import rep_at, write_overlay
 from openspotter.rules import default_rules_path, load_rules
 from tests.clips import blank_video
-from tests.synthetic import deadlift_sequence, sequence, squat_depths
+from tests.synthetic import bench_sequence, deadlift_sequence, sequence, squat_depths
 
 FPS = 30.0
 
@@ -65,6 +65,14 @@ def test_deadlift_overlay_is_written(tmp_path: Path):
     result = analyze(seq, load_rules(default_rules_path("deadlift")))
     video = blank_video(tmp_path / "in.mp4", len(seq.frames))
     out = write_overlay(video, seq, result, tmp_path / "dl.mp4")
+    assert cv2.VideoCapture(str(out)).get(cv2.CAP_PROP_FRAME_COUNT) == len(seq.frames)
+
+
+def test_bench_overlay_is_written(tmp_path: Path):
+    seq = bench_sequence(1)
+    result = analyze(seq, load_rules(default_rules_path("bench")))
+    video = blank_video(tmp_path / "in.mp4", len(seq.frames))
+    out = write_overlay(video, seq, result, tmp_path / "bench.mp4")
     assert cv2.VideoCapture(str(out)).get(cv2.CAP_PROP_FRAME_COUNT) == len(seq.frames)
 
 

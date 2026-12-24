@@ -13,6 +13,8 @@ SquatFault = Literal["shallow_depth", "torso_lean"]
 DeadliftFault = Literal["hips_rise_first", "bar_drift"]
 SquatFlag = Literal[GateFlag, SquatFault]
 DeadliftFlag = Literal[GateFlag, DeadliftFault]
+BenchFault = Literal["short_range", "hips_off_bench"]
+BenchFlag = Literal[GateFlag, BenchFault]
 
 EARLY_PULL = 0.3  # "early" in the deadlift = until the bar has covered this fraction of its rise
 
@@ -80,11 +82,16 @@ class SquatSummary(_Model):
 
 
 class FeedbackItem(_Model):
-    flag: SquatFault | DeadliftFault
+    flag: SquatFault | DeadliftFault | BenchFault
     reps: list[int] = Field(description="Reps with this flag.")
     worst: float = Field(description="The worst value among those reps, in the rep's own units.")
     limit: float = Field(description="The rules threshold the value crossed.")
-    unit: Literal["deg", "thigh"] = Field(description="Degrees, or thigh lengths (ADR 0005).")
+    unit: Literal["deg", "thigh", "torso", "pct"] = Field(
+        description=(
+            "Degrees, thigh lengths (ADR 0005), torso lengths (bench) or percent of the set's "
+            "median bar travel (bench short_range)."
+        )
+    )
     cue: str | None = Field(description="One cue from the rules file; null when it has none.")
 
 
@@ -170,5 +177,56 @@ class DeadliftResult(_ResultBase):
     )
 
 
-AnalysisResult = Annotated[SquatResult | DeadliftResult, Field(discriminator="lift")]
-RESULT_ADAPTER: TypeAdapter[SquatResult | DeadliftResult] = TypeAdapter(AnalysisResult)
+class BenchRep(_Model):
+    n: int = Field(ge=1)
+    start_s: float = Field(description="Last frame at lockout before the bar comes down.")
+    bottom_s: float = Field(description="Lowest bar position; the wrist approximates the bar.")
+    end_s: float = Field(description="Back at lockout.")
+    descent_s: float = Field(description="Lockout to the start of the pause on the chest.")
+    ascent_s: float = Field(description="End of the pause on the chest to lockout.")
+    ascent_slowdown_pct: float = Field(
+        description="How much slower this ascent is than the fastest ascent of the set."
+    )
+    bottom_pause_s: float = Field(
+        description="Time the bar stays near its lowest point without a break (the pause)."
+    )
+    range_pct: float | None = Field(
+        description=(
+            "Bar travel as a percent of the set's median travel (reps that can be judged). "
+            "Relative, because the camera angle changes the travel seen in the image. "
+            "Null when no rep of the set can be judged, so there is no median."
+        )
+    )
+    hip_rise: float = Field(
+        description=(
+            "How far the hips rose toward the shoulders' height during the rep, in torso "
+            "lengths (shoulder to hip)."
+        )
+    )
+    confidence: float = Field(ge=0, le=1)
+    view_width_ratio: float | None = Field(description="See SquatRep.view_width_ratio.")
+    flags: list[BenchFlag]
+    # Exact bottom frame (bottom_s is rounded). Not part of the JSON.
+    _frame: int | None = PrivateAttr(default=None)
+
+
+class BenchSummary(_Model):
+    reps: int
+    low_confidence: int
+    wrong_view: int
+
+
+class BenchResult(_ResultBase):
+    lift: Literal["bench"]
+    view: Literal["diagonal"]
+    side_used: Side
+    video: VideoInfo
+    rules: RulesInfo
+    reps: list[BenchRep]
+    summary: BenchSummary
+    feedback: list[FeedbackItem] = Field(default=[], description="See SquatResult.feedback.")
+
+
+Result = SquatResult | DeadliftResult | BenchResult
+AnalysisResult = Annotated[Result, Field(discriminator="lift")]
+RESULT_ADAPTER: TypeAdapter[Result] = TypeAdapter(AnalysisResult)

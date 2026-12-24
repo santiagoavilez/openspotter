@@ -4,20 +4,30 @@ from pathlib import Path
 
 import cv2
 
-from openspotter.models import DeadliftRep, DeadliftResult, SquatRep, SquatResult
+from openspotter.models import BenchRep, DeadliftRep, Result, SquatRep
 from openspotter.pose.base import CORE_JOINTS, PoseSequence, joint_index
 from openspotter.video import VideoError, read_bgr_frame
 
 SQUAT_CHAIN = CORE_JOINTS
 DEADLIFT_CHAIN = ["wrist", "elbow", "shoulder", "hip", "knee", "ankle"]
+BENCH_CHAIN = ["wrist", "elbow", "shoulder", "hip"]
 
 
 def _deg(value: float | None) -> str:
     return "n/a" if value is None else f"{value:.0f} deg"
 
 
-def _spec(rep: SquatRep | DeadliftRep) -> tuple[float, list[str], list[str]]:
+def _spec(rep: SquatRep | DeadliftRep | BenchRep) -> tuple[float, list[str], list[str]]:
     """(time to capture, joints to draw, text lines) for one rep."""
+    if isinstance(rep, BenchRep):
+        return (
+            rep.bottom_s,
+            BENCH_CHAIN,
+            [
+                f"rep {rep.n} bottom  confidence {rep.confidence:.2f}",
+                f"down {rep.descent_s:.1f} s  up {rep.ascent_s:.1f} s",
+            ],
+        )
     if isinstance(rep, SquatRep):
         return (
             rep.bottom_s,
@@ -41,9 +51,9 @@ def _spec(rep: SquatRep | DeadliftRep) -> tuple[float, list[str], list[str]]:
 
 
 def write_keyframes(
-    video_path: Path, seq: PoseSequence, result: SquatResult | DeadliftResult, out_dir: Path
+    video_path: Path, seq: PoseSequence, result: Result, out_dir: Path
 ) -> list[Path]:
-    """Squat: the bottom of each rep. Deadlift: the liftoff."""
+    """Squat and bench: the bottom of each rep. Deadlift: the liftoff."""
     out_dir.mkdir(parents=True, exist_ok=True)
     try:
         return [_write_one(video_path, seq, result, rep, out_dir) for rep in result.reps]
@@ -54,8 +64,8 @@ def write_keyframes(
 def _write_one(
     video_path: Path,
     seq: PoseSequence,
-    result: SquatResult | DeadliftResult,
-    rep: SquatRep | DeadliftRep,
+    result: Result,
+    rep: SquatRep | DeadliftRep | BenchRep,
     out_dir: Path,
 ) -> Path:
     t, chain, lines = _spec(rep)

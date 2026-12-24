@@ -1,5 +1,209 @@
 {
   "$defs": {
+    "BenchRep": {
+      "additionalProperties": false,
+      "properties": {
+        "n": {
+          "minimum": 1,
+          "title": "N",
+          "type": "integer"
+        },
+        "start_s": {
+          "description": "Last frame at lockout before the bar comes down.",
+          "title": "Start S",
+          "type": "number"
+        },
+        "bottom_s": {
+          "description": "Lowest bar position; the wrist approximates the bar.",
+          "title": "Bottom S",
+          "type": "number"
+        },
+        "end_s": {
+          "description": "Back at lockout.",
+          "title": "End S",
+          "type": "number"
+        },
+        "descent_s": {
+          "description": "Lockout to the start of the pause on the chest.",
+          "title": "Descent S",
+          "type": "number"
+        },
+        "ascent_s": {
+          "description": "End of the pause on the chest to lockout.",
+          "title": "Ascent S",
+          "type": "number"
+        },
+        "ascent_slowdown_pct": {
+          "description": "How much slower this ascent is than the fastest ascent of the set.",
+          "title": "Ascent Slowdown Pct",
+          "type": "number"
+        },
+        "bottom_pause_s": {
+          "description": "Time the bar stays near its lowest point without a break (the pause).",
+          "title": "Bottom Pause S",
+          "type": "number"
+        },
+        "range_pct": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Bar travel as a percent of the set's median travel (reps that can be judged). Relative, because the camera angle changes the travel seen in the image. Null when no rep of the set can be judged, so there is no median.",
+          "title": "Range Pct"
+        },
+        "hip_rise": {
+          "description": "How far the hips rose toward the shoulders' height during the rep, in torso lengths (shoulder to hip).",
+          "title": "Hip Rise",
+          "type": "number"
+        },
+        "confidence": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Confidence",
+          "type": "number"
+        },
+        "view_width_ratio": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "See SquatRep.view_width_ratio.",
+          "title": "View Width Ratio"
+        },
+        "flags": {
+          "items": {
+            "enum": [
+              "low_confidence",
+              "wrong_view",
+              "short_range",
+              "hips_off_bench"
+            ],
+            "type": "string"
+          },
+          "title": "Flags",
+          "type": "array"
+        }
+      },
+      "required": [
+        "n",
+        "start_s",
+        "bottom_s",
+        "end_s",
+        "descent_s",
+        "ascent_s",
+        "ascent_slowdown_pct",
+        "bottom_pause_s",
+        "range_pct",
+        "hip_rise",
+        "confidence",
+        "view_width_ratio",
+        "flags"
+      ],
+      "title": "BenchRep",
+      "type": "object"
+    },
+    "BenchResult": {
+      "additionalProperties": false,
+      "properties": {
+        "schema": {
+          "const": "openspotter.result.v1",
+          "default": "openspotter.result.v1",
+          "title": "Schema",
+          "type": "string"
+        },
+        "tool_version": {
+          "title": "Tool Version",
+          "type": "string"
+        },
+        "lift": {
+          "const": "bench",
+          "title": "Lift",
+          "type": "string"
+        },
+        "view": {
+          "const": "diagonal",
+          "title": "View",
+          "type": "string"
+        },
+        "side_used": {
+          "enum": [
+            "left",
+            "right"
+          ],
+          "title": "Side Used",
+          "type": "string"
+        },
+        "video": {
+          "$ref": "#/$defs/VideoInfo"
+        },
+        "rules": {
+          "$ref": "#/$defs/RulesInfo"
+        },
+        "reps": {
+          "items": {
+            "$ref": "#/$defs/BenchRep"
+          },
+          "title": "Reps",
+          "type": "array"
+        },
+        "summary": {
+          "$ref": "#/$defs/BenchSummary"
+        },
+        "feedback": {
+          "default": [],
+          "description": "See SquatResult.feedback.",
+          "items": {
+            "$ref": "#/$defs/FeedbackItem"
+          },
+          "title": "Feedback",
+          "type": "array"
+        }
+      },
+      "required": [
+        "tool_version",
+        "lift",
+        "view",
+        "side_used",
+        "video",
+        "rules",
+        "reps",
+        "summary"
+      ],
+      "title": "BenchResult",
+      "type": "object"
+    },
+    "BenchSummary": {
+      "additionalProperties": false,
+      "properties": {
+        "reps": {
+          "title": "Reps",
+          "type": "integer"
+        },
+        "low_confidence": {
+          "title": "Low Confidence",
+          "type": "integer"
+        },
+        "wrong_view": {
+          "title": "Wrong View",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "reps",
+        "low_confidence",
+        "wrong_view"
+      ],
+      "title": "BenchSummary",
+      "type": "object"
+    },
     "DeadliftRep": {
       "additionalProperties": false,
       "properties": {
@@ -213,6 +417,13 @@
                 "bar_drift"
               ],
               "type": "string"
+            },
+            {
+              "enum": [
+                "short_range",
+                "hips_off_bench"
+              ],
+              "type": "string"
             }
           ],
           "title": "Flag"
@@ -236,10 +447,12 @@
           "type": "number"
         },
         "unit": {
-          "description": "Degrees, or thigh lengths (ADR 0005).",
+          "description": "Degrees, thigh lengths (ADR 0005), torso lengths (bench) or percent of the set's median bar travel (bench short_range).",
           "enum": [
             "deg",
-            "thigh"
+            "thigh",
+            "torso",
+            "pct"
           ],
           "title": "Unit",
           "type": "string"
@@ -535,6 +748,7 @@
   },
   "discriminator": {
     "mapping": {
+      "bench": "#/$defs/BenchResult",
       "deadlift": "#/$defs/DeadliftResult",
       "squat": "#/$defs/SquatResult"
     },
@@ -546,6 +760,9 @@
     },
     {
       "$ref": "#/$defs/DeadliftResult"
+    },
+    {
+      "$ref": "#/$defs/BenchResult"
     }
   ]
 }

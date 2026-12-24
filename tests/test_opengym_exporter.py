@@ -87,6 +87,14 @@ def test_deadlift_goes_to_its_own_entry():
     assert entry["note"] == "openspotter 0.1.0: 3 reps, 1 not judged (low confidence)"
 
 
+def test_bench_goes_to_the_bench_press_entry():
+    server = FakeServer()
+    opengym.export(result("bench", 8), "http://localhost", "t", send=server)
+    entry = server.sent_workouts()[1]["entries"][0]
+    assert entry["id"] == "0025"
+    assert entry["note"] == "openspotter 0.1.0: 8 reps, 1 not judged (low confidence)"
+
+
 def test_date_picks_an_older_session():
     server = FakeServer()
     workout, _ = opengym.export(result(), "http://localhost", "t", date="2026-12-20", send=server)
@@ -122,7 +130,7 @@ def test_no_matching_session_writes_nothing():
     [
         (result(reps=0), "no reps"),
         ({**result(), "schema": "other"}, "not an openspotter result"),
-        ({**result(), "lift": "bench"}, "bench"),
+        ({**result(), "lift": "row"}, "row"),
     ],
 )
 def test_refuses_before_touching_the_profile(res, message):

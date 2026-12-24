@@ -6,7 +6,7 @@ from typing import Annotated, Literal
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter
 
-from openspotter.models import DeadliftFault, SquatFault
+from openspotter.models import BenchFault, DeadliftFault, SquatFault
 
 # shortcut: resolves the repo checkout (src layout, editable install); move rules into the
 # package as data files before publishing to PyPI (roadmap M5).
@@ -26,6 +26,8 @@ DEFAULT_MAX_WIDTH_RATIO = 0.3
 
 class ViewRules(_Model):
     max_width_ratio: float = Field(gt=0)
+    # A lift filmed at an angle also rejects views narrower than this, such as a side view.
+    min_width_ratio: float = Field(default=0.0, ge=0)
 
 
 class BaseRules(_Model):
@@ -71,11 +73,27 @@ class DeadliftRules(BaseRules):
     cues: dict[DeadliftFault, str] = {}  # see SquatRules.cues
 
 
-Rules = Annotated[SquatRules | DeadliftRules, Field(discriminator="lift")]
-_ADAPTER: TypeAdapter[SquatRules | DeadliftRules] = TypeAdapter(Rules)
+class RangeRules(_Model):
+    min_pct: float = Field(gt=0, lt=100)
 
 
-def load_rules(path: Path) -> SquatRules | DeadliftRules:
+class BenchHipsRules(_Model):
+    max_rise: float = Field(gt=0)
+
+
+class BenchRules(BaseRules):
+    lift: Literal["bench"]
+    range: RangeRules
+    hips: BenchHipsRules
+    cues: dict[BenchFault, str] = {}  # see SquatRules.cues
+
+
+AnyRules = SquatRules | DeadliftRules | BenchRules
+Rules = Annotated[AnyRules, Field(discriminator="lift")]
+_ADAPTER: TypeAdapter[AnyRules] = TypeAdapter(Rules)
+
+
+def load_rules(path: Path) -> AnyRules:
     """Raises OSError, UnicodeError, yaml.YAMLError or pydantic.ValidationError."""
     with path.open(encoding="utf-8") as f:
         return _ADAPTER.validate_python(yaml.safe_load(f))

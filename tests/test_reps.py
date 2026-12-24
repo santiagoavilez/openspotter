@@ -1,5 +1,6 @@
 import numpy as np
 
+from openspotter.pose.base import joint_index
 from openspotter.reps import (
     DetectionConfig,
     choose_side,
@@ -36,6 +37,14 @@ def test_partial_rep_at_video_start_is_ignored():
 
 def test_side_with_better_visibility_is_chosen():
     assert choose_side(sequence(squat_depths(1))) == "right"
+
+
+def test_side_is_chosen_by_the_given_joints():
+    seq = sequence(squat_depths(1))  # legs and torso seen on the right; arms equally hidden
+    for f in seq.frames:
+        assert f is not None
+        f.visibility[joint_index("wrist", "left")] = 0.9
+    assert choose_side(seq, ["wrist"]) == "left"
 
 
 def test_missing_frames_are_interpolated():
