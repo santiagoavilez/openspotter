@@ -26,20 +26,6 @@ def joint_index(joint: str, side: Side) -> int:
     return left if side == "left" else right
 
 
-def most_lying(poses: list["FramePose"]) -> "FramePose":
-    """The pose whose torso (shoulder midpoint to hip midpoint) is closest to horizontal.
-
-    On a bench the lifter lies down while a spotter or someone passing by stands."""
-
-    def tilt(p: FramePose) -> float:
-        shoulder = (p.xy[JOINTS["shoulder"][0]] + p.xy[JOINTS["shoulder"][1]]) / 2
-        hip = (p.xy[JOINTS["hip"][0]] + p.xy[JOINTS["hip"][1]]) / 2
-        dx, dy = np.abs(hip - shoulder)
-        return float(np.arctan2(dy, dx))  # 0 = horizontal
-
-    return min(poses, key=tilt)
-
-
 class PoseModelUnavailableError(Exception):
     """The pose model could not be downloaded or verified."""
 
