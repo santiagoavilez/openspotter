@@ -7,7 +7,7 @@ from openspotter.pose.base import PoseSequence
 from openspotter.reps import DetectionConfig
 from openspotter.rules import AnyRules, BenchRules, SquatRules
 
-__all__ = ["NoPersonDetectedError", "analyze"]
+__all__ = ["NoPersonDetectedError", "analyze", "measured_poses"]
 
 
 def analyze(seq: PoseSequence, rules: AnyRules, cfg: DetectionConfig | None = None) -> Result:
@@ -17,3 +17,9 @@ def analyze(seq: PoseSequence, rules: AnyRules, cfg: DetectionConfig | None = No
     if isinstance(rules, SquatRules):
         return squat.analyze(seq, rules, cfg or DetectionConfig())
     return deadlift.analyze(seq, rules, cfg or DetectionConfig())
+
+
+def measured_poses(seq: PoseSequence, rules: AnyRules) -> PoseSequence:
+    """The poses the analysis measured, for drawing: the bench drops the frames that are not the
+    lifter on the bench, so the keyframes and the overlay do not draw them either."""
+    return bench.steady_lifter(seq) if isinstance(rules, BenchRules) else seq

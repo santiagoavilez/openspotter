@@ -88,9 +88,6 @@ def analyze(seq: PoseSequence, rules: BenchRules, cfg: DetectionConfig) -> Bench
     excursion = excursion_signal(bar, t.scale, fps, cfg)
     windows = detect_reps(excursion, fps, cfg)
     pauses = [_pause(excursion, w) for w in windows]
-    fastest_ascent = min(
-        ((w.end - last) / fps for w, (_, last) in zip(windows, pauses, strict=True)), default=1.0
-    )
     # Hip height against the shoulders, which stay on the bench: a moving camera moves both.
     hip_y = t.joints["hip"][:, 1] - t.joints["shoulder"][:, 1]
     hip_y = moving_average(hip_y / t.scale, round(cfg.smooth_s * fps))
@@ -105,6 +102,11 @@ def analyze(seq: PoseSequence, rules: BenchRules, cfg: DetectionConfig) -> Bench
     # depth needs a view where the chest is measurable (the camera angle changes the travel).
     judged = [float(excursion[w.peak]) for w, g in zip(windows, gates, strict=True) if not g]
     median_travel = float(np.median(judged)) if judged else 0.0
+    # Against reps that can be judged: a rep seen flipped or through someone else can look fast.
+    # With none, against every rep, so the tempo is still reported.
+    ascents = [(w.end - last) / fps for w, (_, last) in zip(windows, pauses, strict=True)]
+    judged_ascents = [a for a, g in zip(ascents, gates, strict=True) if not g]
+    fastest_ascent = min(judged_ascents or ascents, default=1.0)
 
     reps: list[BenchRep] = []
     rows = zip(windows, pauses, quality, gates, strict=True)

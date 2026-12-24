@@ -168,7 +168,9 @@ counts once the bar travels at least 0.35 torso lengths. The unrack and the rera
 counted. MediaPipe sometimes flips the skeleton head to feet or jumps to a spotter or someone in
 the background: frames where the torso points the other way, or the hips jump more than 0.75
 torso lengths, are dropped, and reps with many of them get `low_confidence`. Because the wrist
-is the bar, a rep also gets `low_confidence` when the wrist alone is poorly seen.
+is the bar, a rep also gets `low_confidence` when the wrist alone is poorly seen. The keyframes
+and the overlay skip the dropped frames too, and `ascent_slowdown_pct` is measured against the
+fastest rep that can be judged.
 
 | Metric | Meaning |
 |---|---|

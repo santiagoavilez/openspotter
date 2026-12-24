@@ -171,16 +171,21 @@ def bench_sequence(
     pan_torso: float = 2.0,
     far_side: float = 0.5,
     wrist_visibility: float = 0.95,
+    rep_s: list[float] | None = None,
 ) -> PoseSequence:
     """`unrack`: start and end with the bar on the hooks. `flip`: (start, end) seconds with a
     flipped skeleton. `pan_at`: the camera pans down and back for 1 s from this second,
     `pan_torso` torso lengths (negative: up). `far_side`, `wrist_visibility`: as in `bench_frame`.
     `stranger`: (start, end) seconds where someone standing beside the bench is tracked.
     Per rep: `depth` scales the bar travel, `hip_rise` lifts the hips at the bottom (torso
-    lengths). `pause_s`: every rep holds the bar on the chest this long."""
-    curve = (1 - np.cos(np.linspace(0, 2 * np.pi, int(2 * fps)))) / 2
-    half = len(curve) // 2
-    rep = list(curve[:half]) + [1.0] * int(pause_s * fps) + list(curve[half:])
+    lengths), `rep_s` its duration (default 2 s). `pause_s`: every rep holds the bar on the
+    chest this long."""
+
+    def press(seconds: float) -> list[float]:
+        curve = (1 - np.cos(np.linspace(0, 2 * np.pi, int(seconds * fps)))) / 2
+        half = len(curve) // 2
+        return list(curve[:half]) + [1.0] * int(pause_s * fps) + list(curve[half:])
+
     move = list(np.linspace(1, 0, int(fps)))
     rest = [0.0] * int(fps)
     racks = [1.0] * int(fps) + move if unrack else []
@@ -188,6 +193,7 @@ def bench_sequence(
     rack = racks + [0.0] * len(rest)
     hips = [0.0] * len(progress)
     for n in range(reps):
+        rep = press(rep_s[n] if rep_s else 2.0)
         progress += [p * (depth[n] if depth else 1.0) for p in rep] + rest
         hips += [p * (hip_rise[n] if hip_rise else 0.0) for p in rep] + rest
         rack += [0.0] * (len(rep) + len(rest))

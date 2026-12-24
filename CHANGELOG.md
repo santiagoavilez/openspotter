@@ -19,7 +19,8 @@
   of the descent and the ascent. `range_pct` is `null` when no rep of the set can be judged.
   Reps are not judged when the wrist (the bar) is poorly seen, or when the view is narrower than
   the diagonal (`view.min_width_ratio`, optional in `rules/*.yaml`; 0.35 for the bench, so a side
-  view gets `wrong_view`). Not
+  view gets `wrong_view`). The keyframes and the overlay skip the frames the analysis dropped,
+  and the slowdown is measured against the fastest rep that can be judged. Not
   measured from this view: elbow flare, bent wrists, an uneven bar, scapular retraction;
   horizontal bar movement is not a fault.
   Frames with a skeleton mirrored head to feet, or with the hips away from the bench (someone

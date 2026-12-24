@@ -9,7 +9,7 @@ import typer
 import yaml
 from pydantic import ValidationError
 
-from openspotter.analysis import NoPersonDetectedError
+from openspotter.analysis import NoPersonDetectedError, measured_poses
 from openspotter.analysis import analyze as analyze_poses
 from openspotter.models import RESULT_ADAPTER
 from openspotter.pose.base import PoseModelUnavailableError, PoseSequence
@@ -107,18 +107,19 @@ def analyze(
             out.write_text(payload + "\n", encoding="utf-8")
         except OSError as e:
             raise fail(f"cannot write {out}: {e}", EXIT_INVALID_INPUT) from e
+    drawn = measured_poses(seq, rule_set)
     if keyframes is not None:
         from openspotter import keyframes as keyframes_module
 
         try:
-            keyframes_module.write_keyframes(video, seq, result, keyframes)
+            keyframes_module.write_keyframes(video, drawn, result, keyframes)
         except (VideoError, OSError) as e:
             raise fail(f"cannot write keyframes: {e}", EXIT_INVALID_INPUT) from e
     if overlay is not None:
         from openspotter import overlay as overlay_module
 
         try:
-            overlay_module.write_overlay(video, seq, result, overlay)
+            overlay_module.write_overlay(video, drawn, result, overlay)
         except (VideoError, OSError) as e:
             raise fail(str(e), EXIT_INVALID_INPUT) from e
 

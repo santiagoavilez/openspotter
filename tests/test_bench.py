@@ -120,6 +120,13 @@ def test_a_pause_on_the_chest_is_measured_not_flagged():
     assert paused.ascent_slowdown_pct == touch_and_go.ascent_slowdown_pct == 0.0
 
 
+def test_slowdown_is_against_the_fastest_rep_that_can_be_judged():
+    # Rep 1 is fast but seen flipped most of the time, so it is not judged.
+    result = run(bench_sequence(3, rep_s=[1.0, 2.0, 2.0], flip=(1.3, 1.7)))
+    assert [r.flags for r in result.reps] == [["low_confidence"], [], []]
+    assert [r.ascent_slowdown_pct for r in result.reps[1:]] == [0.0, 0.0]
+
+
 def test_rules_without_cues_still_load(tmp_path):
     text = default_rules_path("bench").read_text(encoding="utf-8").split("cues:")[0]
     (tmp_path / "bench.yaml").write_text(text, encoding="utf-8")
