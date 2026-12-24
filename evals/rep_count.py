@@ -29,13 +29,16 @@ def find_clip(video_dir: Path, clip: str) -> Path:
     return found[0] if found else direct  # a missing clip fails in the CLI with its own error
 
 
+VIEWS = {"bench": "diagonal"}  # every other lift is filmed from the side
+
+
 def run_openspotter(video: Path, lift: str) -> dict | str:
     """The result JSON, or the CLI's error line when the analysis failed."""
     exe = shutil.which("openspotter")
     if exe is None:
         raise SystemExit("openspotter not found: run this with `uv run`")
     proc = subprocess.run(
-        [exe, "analyze", str(video), "--lift", lift, "--view", "side"],
+        [exe, "analyze", str(video), "--lift", lift, "--view", VIEWS.get(lift, "side")],
         capture_output=True,
         text=True,
         encoding="utf-8",

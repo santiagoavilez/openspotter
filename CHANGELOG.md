@@ -20,6 +20,9 @@
   Frames with a skeleton mirrored head to feet, or with the hips away from the bench (someone
   else tracked, the camera moving), are dropped and lower that rep's confidence. Rules in
   `rules/bench.yaml` (draft).
+  Filming protocol in `protocol/bench-diagonal.md` (nobody else in frame). The skill takes
+  bench videos, and the openGym exporter notes them on the bench press entry (`0025`, or its
+  pause, wide and close-grip variants; incline and decline are left out).
 
 ## 0.1.1 - 2026-12-23
 

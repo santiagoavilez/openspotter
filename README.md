@@ -34,9 +34,10 @@ claude --plugin-dir .
 Then, in Claude Code, share a video: `/openspotter:check path/to/squat.mp4`.
 The first run installs dependencies and downloads the pose model, so it takes a few minutes.
 
-Supported: back squat and conventional deadlift, both from the side. Film it following
-[protocol/squat-side.md](protocol/squat-side.md) or
-[protocol/deadlift-side.md](protocol/deadlift-side.md).
+Supported: back squat and conventional deadlift, both from the side, and the flat bench press,
+diagonally from the feet end. Film it following [protocol/squat-side.md](protocol/squat-side.md),
+[protocol/deadlift-side.md](protocol/deadlift-side.md) or
+[protocol/bench-diagonal.md](protocol/bench-diagonal.md).
 
 ### Troubleshooting
 
@@ -91,6 +92,7 @@ on its own, from a clone:
 uv run openspotter analyze squat.mp4 --lift squat --view side --keyframes ./tmp
 uv run openspotter analyze deadlift.mp4 --lift deadlift --view side --overlay ./tmp/overlay.mp4
 uv run openspotter analyze deadlift.mp4 --lift deadlift --view side --format text --out result.json
+uv run openspotter analyze bench.mp4 --lift bench --view diagonal --keyframes ./tmp
 uv run openspotter schema   # prints the result JSON Schema
 ```
 
@@ -107,11 +109,10 @@ Rep 2  hips_rise_first (14 deg)
 Rep 3  hips_rise_first (12 deg)
 ```
 
-`--keyframes DIR` writes one annotated JPG per rep (squat bottom, deadlift liftoff).
+`--keyframes DIR` writes one annotated JPG per rep (squat and bench bottom, deadlift liftoff).
 `--overlay FILE.mp4` writes the whole video with the skeleton, the tracked path (hip for the
-squat, bar for the deadlift, drawn only during a rep and restarted at each one) and the rep in
-progress. Use it to check the detection by eye. It is
-an MP4 at the source resolution, so a 4K clip gives a large file.
+squat, bar for the deadlift and the bench, drawn only during a rep and restarted at each one)
+and the rep in progress. Use it to check the detection by eye. It is an MP4 at the source resolution, so a 4K clip gives a large file.
 
 Exit codes: `0` success, `2` invalid input, `3` nobody detected, `4` the pose model could not be
 downloaded or verified (first run without network). The JSON is written before the
@@ -158,6 +159,29 @@ landmark jumps up when the lowering starts, by an amount that changes with the C
 Both limits are drafts in `rules/deadlift.yaml`. Note that `hips_rise_first` only looks at the
 pull itself: hips that rise during the setup, before liftoff, are not flagged.
 
+### Bench press
+
+Filmed diagonally from the feet end (a side view hides the arm behind the plates at the bottom).
+The wrist stands in for the bar again, measured from the hip in **torso lengths** (shoulder-hip),
+which cancels a camera that pans. The rest position is the bar locked out over the chest; a rep
+counts once the bar travels at least 0.35 torso lengths. The unrack and the rerack are not
+counted. MediaPipe sometimes flips the skeleton head to feet or jumps to a spotter or someone in
+the background: frames where the torso points the other way, or the hips jump more than 0.75
+torso lengths, are dropped, and reps with many of them get `low_confidence`.
+
+| Metric | Meaning |
+|---|---|
+| `range_pct` | bar travel as a percentage of the set's median travel (`short_range` below 75%) |
+| `hip_rise` | how far the hips rise during the rep, in torso lengths (`hips_off_bench` above 0.25) |
+| `bottom_pause_s` | time with the bar on the chest (within 0.05 torso lengths of the bottom); measured, not a fault |
+| `descent_s`, `ascent_s`, `ascent_slowdown_pct` | tempo and a fatigue proxy |
+
+`range_pct` compares each rep with the rest of the set, because the camera angle changes how much
+travel the image shows: if every rep is short, none is flagged. Hips rising also lengthen the
+measured travel, so a rep with both faults may show only `hips_off_bench`. Horizontal bar movement
+is not a fault. Elbow flare, wrist position, an uneven bar and shoulder blade position are not
+measured. Both limits are drafts in `rules/bench.yaml`, and no recorded clip has either fault yet.
+
 ### MediaPipe version
 
 `mediapipe==1.5.0`, the newest release when this was written. It works with the Tasks API
@@ -185,10 +209,13 @@ the landmarks, so those frames are seen by Claude like any image you share in a 
 - **No spinal flexion detection.** The torso is a single shoulder-hip line.
 - **No centimeters or m/s.** Without a real-world scale, everything is relative to the thigh length.
 - **The deadlift bar is the wrist.** Bar drift and timing are approximate.
-- **Squat and deadlift, side view only** for now. A view from behind or at an angle distorts the numbers, so
-  those reps get the `wrong_view` flag and no verdict. It is detected from how far apart the left
+- **Squat and deadlift from the side, bench diagonally** for now. Another view distorts the
+  numbers, so those reps get the `wrong_view` flag and no verdict. It is detected from how far apart the left
   and right shoulders and hips are, relative to the torso (`view_width_ratio`): they overlap from
-  the side. The 0.3 limit is a draft: a rear 3/4 view measured 0.41 and a back view 0.55.
+  the side. The 0.3 limit is a draft: a rear 3/4 view measured 0.41 and a back view 0.55. The
+  bench limit is 0.8 (diagonal views measured 0.41 to 0.57).
+- **One person in frame.** openspotter tracks one person; with a spotter or someone in the
+  background it can follow the wrong one, mostly on the bench.
 - **Draft thresholds.** `rules/*.yaml` have not been reviewed by coaches yet
   ([CONTRIBUTING.md](CONTRIBUTING.md)).
 
@@ -202,7 +229,8 @@ injuries. If something hurts, see a qualified professional.
 - **M1:** ~~overlay video (skeleton, hip path and rep number)~~ (done: `--overlay`), ~~the demo GIF~~ (done).
   Plate detection for real scale (45 cm), centimeters, bar path and m/s.
 - **M2:** ~~side-view deadlift (back angle at liftoff, bar drift, hips rising before the bar)~~
-  (done) and bench press. Front-view squat (knees caving in, hip shift).
+  (done) and ~~bench press from a diagonal view~~ (done). Front-view squat (knees caving in, hip
+  shift).
 - **M3, evals with coaches:** inter-coach agreement, precision and recall per fault, and a baseline
   against Claude Code alone, without the plugin. The numbers go in this README.
 - **M4:** optional openGym exporter (`exporters/opengym.py`, with a Workouts token). The core

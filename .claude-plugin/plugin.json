@@ -7,5 +7,5 @@
   "homepage": "https://github.com/santiagoavilez/openspotter",
   "repository": "https://github.com/santiagoavilez/openspotter",
   "license": "MIT",
-  "keywords": ["fitness", "squat", "pose-estimation", "form-check", "mediapipe"]
+  "keywords": ["fitness", "squat", "deadlift", "bench-press", "pose-estimation", "form-check", "mediapipe"]
 }

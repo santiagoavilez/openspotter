@@ -48,7 +48,7 @@ It prints, per flag, hits, false positives, missed faults and reps not judged (`
 or `wrong_view`: neither a hit nor an error), then one line per disagreement. A clip whose
 detected reps do not match the labelled reps is skipped with a warning: its reps are not paired.
 Only the flags each lift measures are scored (squat: `shallow_depth`, `torso_lean`; deadlift:
-`hips_rise_first`, `bar_drift`); label a shallow squat in `faults`, not only in `depth_ok`. Any
+`hips_rise_first`, `bar_drift`; bench: `short_range`, `hips_off_bench`); label a shallow squat in `faults`, not only in `depth_ok`. Any
 other fault (a rounded back, for example) goes in `notes`: openspotter does not measure it.
 
 The current labels are by the author, who is also the lifter and made the faults on purpose.
