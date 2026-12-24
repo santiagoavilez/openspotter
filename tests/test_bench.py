@@ -53,6 +53,33 @@ def test_a_camera_pan_is_not_a_rep():
     assert run(bench_sequence(3, pan_at=seq.duration_s - 2.0)).summary.reps == 3
 
 
+def test_a_hidden_wrist_is_not_judged():
+    # The wrist is the bar: the other joints being visible does not make its position reliable.
+    result = run(bench_sequence(3, depth=[1.0, 0.5, 1.0], wrist_visibility=0.05))
+    assert all(r.flags == ["low_confidence"] for r in result.reps)
+    assert all(r.confidence < RULES.confidence.min for r in result.reps)
+    assert result.feedback == []
+
+
+def test_range_is_null_when_no_rep_sets_the_reference():
+    result = run(bench_sequence(3, wrist_visibility=0.05))
+    assert [r.range_pct for r in result.reps] == [None, None, None]
+
+
+def test_a_side_view_is_not_judged():
+    result = run(bench_sequence(3, depth=[1.0, 0.5, 1.0], far_side=0.05))
+    assert result.summary.wrong_view == 3
+    assert all(r.flags == ["wrong_view"] for r in result.reps)
+
+
+def test_a_camera_tilt_during_a_rep_does_not_lift_the_hips():
+    # The camera moves the scene up half a torso length during the second rep (4 to 6 s).
+    result = run(bench_sequence(3, pan_at=4.5, pan_torso=-0.5))
+    assert result.summary.reps == 3
+    assert result.reps[1].flags == []
+    assert result.reps[1].hip_rise < 0.05
+
+
 def test_someone_else_tracked_for_a_moment_does_not_make_a_rep():
     assert run(bench_sequence(3, stranger=(3.1, 3.9))).summary.reps == 3
 
@@ -60,7 +87,9 @@ def test_someone_else_tracked_for_a_moment_does_not_make_a_rep():
 def test_a_short_rep_is_flagged_against_the_rest_of_the_set():
     result = run(bench_sequence(4, depth=[1.0, 0.5, 1.0, 1.0]))
     assert [r.flags for r in result.reps] == [[], ["short_range"], [], []]
-    assert result.reps[1].range_pct < RULES.range.min_pct < result.reps[0].range_pct
+    short, full = result.reps[1].range_pct, result.reps[0].range_pct
+    assert short is not None and full is not None
+    assert short < RULES.range.min_pct < full
     assert result.feedback[0].flag == "short_range"
     assert result.feedback[0].reps == [2]
     assert result.feedback[0].unit == "pct"
@@ -85,6 +114,10 @@ def test_a_pause_on_the_chest_is_measured_not_flagged():
     touch_and_go = run(bench_sequence(2)).reps[0]
     assert paused.bottom_pause_s - touch_and_go.bottom_pause_s == pytest.approx(1.0, abs=0.1)
     assert paused.flags == []
+    # The pause is reported apart: it is not in the descent, the ascent or the slowdown.
+    assert paused.descent_s == pytest.approx(touch_and_go.descent_s, abs=0.05)
+    assert paused.ascent_s == pytest.approx(touch_and_go.ascent_s, abs=0.05)
+    assert paused.ascent_slowdown_pct == touch_and_go.ascent_slowdown_pct == 0.0
 
 
 def test_rules_without_cues_still_load(tmp_path):

@@ -182,20 +182,26 @@ class BenchRep(_Model):
     start_s: float = Field(description="Last frame at lockout before the bar comes down.")
     bottom_s: float = Field(description="Lowest bar position; the wrist approximates the bar.")
     end_s: float = Field(description="Back at lockout.")
-    descent_s: float
-    ascent_s: float
+    descent_s: float = Field(description="Lockout to the start of the pause on the chest.")
+    ascent_s: float = Field(description="End of the pause on the chest to lockout.")
     ascent_slowdown_pct: float = Field(
         description="How much slower this ascent is than the fastest ascent of the set."
     )
-    bottom_pause_s: float = Field(description="Time the bar stays within 0.05 torso of its lowest.")
-    range_pct: float = Field(
+    bottom_pause_s: float = Field(
+        description="Time the bar stays near its lowest point without a break (the pause)."
+    )
+    range_pct: float | None = Field(
         description=(
             "Bar travel as a percent of the set's median travel (reps that can be judged). "
-            "Relative, because the camera angle changes the travel seen in the image."
+            "Relative, because the camera angle changes the travel seen in the image. "
+            "Null when no rep of the set can be judged, so there is no median."
         )
     )
     hip_rise: float = Field(
-        description="How far the hips rose during the rep, in torso lengths (shoulder to hip)."
+        description=(
+            "How far the hips rose toward the shoulders' height during the rep, in torso "
+            "lengths (shoulder to hip)."
+        )
     )
     confidence: float = Field(ge=0, le=1)
     view_width_ratio: float | None = Field(description="See SquatRep.view_width_ratio.")

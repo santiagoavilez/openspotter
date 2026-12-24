@@ -124,12 +124,18 @@ RACK = np.array([-60.0, 0.25 * TORSO])  # lockout -> wrist on the hooks: lower a
 
 
 def bench_frame(
-    p: float, rack: float = 0.0, flipped: bool = False, hip_up: float = 0.0
+    p: float,
+    rack: float = 0.0,
+    flipped: bool = False,
+    hip_up: float = 0.0,
+    far_side: float = 0.5,
+    wrist_visibility: float = 0.95,
 ) -> FramePose:
     """Bar at progress `p` (0 lockout, 1 chest), `rack` of the way from lockout to the hooks.
 
     `flipped` mirrors the skeleton head to feet, as MediaPipe sometimes does on a bench.
-    `hip_up`: the hips lifted off the bench this many torso lengths (up in the image)."""
+    `hip_up`: the hips lifted off the bench this many torso lengths (up in the image).
+    `far_side`: how far (torso lengths) the far side shows; near 0 is a side view."""
     xy = np.zeros((NUM_LANDMARKS, 2))
     shoulder = BENCH_HIP + BENCH_TORSO
     wrist = shoulder + BENCH_LOCKOUT + rack * RACK + np.array([0.0, p * BENCH_TRAVEL * TORSO])
@@ -144,10 +150,11 @@ def bench_frame(
         for j, pt in points.items():
             xy[joint_index(j, s)] = pt
     for j in points:  # a diagonal view: the far side shows half a torso length away
-        xy[joint_index(j, "left")] += np.array([0.5 * TORSO, 0.0])
+        xy[joint_index(j, "left")] += np.array([far_side * TORSO, 0.0])
     vis = np.full(NUM_LANDMARKS, 0.3)
     for j in points:
         vis[joint_index(j, "right")] = 0.95
+    vis[joint_index("wrist", "right")] = wrist_visibility
     return FramePose(xy=xy, visibility=vis)
 
 
@@ -161,9 +168,13 @@ def bench_sequence(
     depth: list[float] | None = None,
     hip_rise: list[float] | None = None,
     pause_s: float = 0.0,
+    pan_torso: float = 2.0,
+    far_side: float = 0.5,
+    wrist_visibility: float = 0.95,
 ) -> PoseSequence:
     """`unrack`: start and end with the bar on the hooks. `flip`: (start, end) seconds with a
-    flipped skeleton. `pan_at`: the camera pans down and back for 1 s from this second.
+    flipped skeleton. `pan_at`: the camera pans down and back for 1 s from this second,
+    `pan_torso` torso lengths (negative: up). `far_side`, `wrist_visibility`: as in `bench_frame`.
     `stranger`: (start, end) seconds where someone standing beside the bench is tracked.
     Per rep: `depth` scales the bar travel, `hip_rise` lifts the hips at the bottom (torso
     lengths). `pause_s`: every rep holds the bar on the chest this long."""
@@ -189,9 +200,10 @@ def bench_sequence(
     frames: list[FramePose | None] = []
     for i, (p, r, h) in enumerate(zip(progress, rack, hips, strict=True)):
         t = i / fps
-        f = bench_frame(p, r, flip is not None and flip[0] <= t < flip[1], h)
+        flipped = flip is not None and flip[0] <= t < flip[1]
+        f = bench_frame(p, r, flipped, h, far_side, wrist_visibility)
         if pan_at is not None and pan_at <= t <= pan_at + 1:
-            slide = 2 * TORSO * np.sin(np.pi * (t - pan_at))
+            slide = pan_torso * TORSO * np.sin(np.pi * (t - pan_at))
             f = FramePose(xy=f.xy + np.array([0.0, slide]), visibility=f.visibility)
         if stranger is not None and stranger[0] <= t < stranger[1]:
             f = standing_frame()

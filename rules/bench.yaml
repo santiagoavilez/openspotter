@@ -5,8 +5,9 @@ school: general
 reviewed_by: []          # coaches who validated these thresholds (see CONTRIBUTING.md)
 confidence:
   min: 0.6
-view:
-  max_width_ratio: 0.8   # diagonal from the feet end measured 0.41-0.57; straight ahead not measured yet
+view:                    # per rep: diagonal from the feet end measured 0.40-0.63, side 0.18-0.31
+  min_width_ratio: 0.35  # narrower is a side view, where the plates hide the arm at the bottom
+  max_width_ratio: 0.8   # straight ahead not measured yet
 range:
   min_pct: 75            # bar travel vs the set's median; good diagonal reps measured 82-100
 hips:

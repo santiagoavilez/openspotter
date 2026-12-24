@@ -14,7 +14,12 @@
 - Bench press, filmed diagonally from the feet end (`--lift bench --view diagonal`): reps are
   counted and timed (descent, ascent, slowdown, pause on the chest). Two faults: `short_range`
   (bar travel under 75% of the set's median, so a set of only short reps is not flagged) and
-  `hips_off_bench` (hips rise more than 0.25 torso lengths). Lengths are in torso lengths. Not
+  `hips_off_bench` (hips rise more than 0.25 torso lengths toward the shoulders, so a moving
+  camera does not lift them). Lengths are in torso lengths. The pause on the chest is kept out
+  of the descent and the ascent. `range_pct` is `null` when no rep of the set can be judged.
+  Reps are not judged when the wrist (the bar) is poorly seen, or when the view is narrower than
+  the diagonal (`view.min_width_ratio`, optional in `rules/*.yaml`; 0.35 for the bench, so a side
+  view gets `wrong_view`). Not
   measured from this view: elbow flare, bent wrists, an uneven bar, scapular retraction;
   horizontal bar movement is not a fault.
   Frames with a skeleton mirrored head to feet, or with the hips away from the bench (someone

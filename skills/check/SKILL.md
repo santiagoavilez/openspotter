@@ -48,8 +48,9 @@ The video never leaves the user's machine. Never upload it, never send it to any
      before the bar), `bar_drift`, `pull_s`, `lower_s`, `pull_slowdown_pct`. The bar is tracked
      through the wrist, so bar numbers are approximate.
    - bench: `range_pct` (bar travel against the set's usual travel, 100 = a typical rep),
-     `hip_rise` (in torso lengths), `bottom_pause_s` (time held on the chest), `descent_s`,
-     `ascent_s`, `ascent_slowdown_pct`. The bar is the wrist. `range_pct` compares reps within
+     `hip_rise` (in torso lengths), `bottom_pause_s` (time held on the chest, kept out of
+     `descent_s` and `ascent_s`), `descent_s`, `ascent_s`, `ascent_slowdown_pct`. The bar is the
+     wrist. `range_pct` compares reps within
      the set: if every rep is short, none is flagged. Elbow flare, wrist position, an uneven bar
      and shoulder blade position are not measured: say so if the user asks.
 

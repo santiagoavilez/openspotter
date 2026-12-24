@@ -24,10 +24,12 @@
           "type": "number"
         },
         "descent_s": {
+          "description": "Lockout to the start of the pause on the chest.",
           "title": "Descent S",
           "type": "number"
         },
         "ascent_s": {
+          "description": "End of the pause on the chest to lockout.",
           "title": "Ascent S",
           "type": "number"
         },
@@ -37,17 +39,24 @@
           "type": "number"
         },
         "bottom_pause_s": {
-          "description": "Time the bar stays within 0.05 torso of its lowest.",
+          "description": "Time the bar stays near its lowest point without a break (the pause).",
           "title": "Bottom Pause S",
           "type": "number"
         },
         "range_pct": {
-          "description": "Bar travel as a percent of the set's median travel (reps that can be judged). Relative, because the camera angle changes the travel seen in the image.",
-          "title": "Range Pct",
-          "type": "number"
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Bar travel as a percent of the set's median travel (reps that can be judged). Relative, because the camera angle changes the travel seen in the image. Null when no rep of the set can be judged, so there is no median.",
+          "title": "Range Pct"
         },
         "hip_rise": {
-          "description": "How far the hips rose during the rep, in torso lengths (shoulder to hip).",
+          "description": "How far the hips rose toward the shoulders' height during the rep, in torso lengths (shoulder to hip).",
           "title": "Hip Rise",
           "type": "number"
         },

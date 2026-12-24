@@ -167,14 +167,15 @@ which cancels a camera that pans. The rest position is the bar locked out over t
 counts once the bar travels at least 0.35 torso lengths. The unrack and the rerack are not
 counted. MediaPipe sometimes flips the skeleton head to feet or jumps to a spotter or someone in
 the background: frames where the torso points the other way, or the hips jump more than 0.75
-torso lengths, are dropped, and reps with many of them get `low_confidence`.
+torso lengths, are dropped, and reps with many of them get `low_confidence`. Because the wrist
+is the bar, a rep also gets `low_confidence` when the wrist alone is poorly seen.
 
 | Metric | Meaning |
 |---|---|
-| `range_pct` | bar travel as a percentage of the set's median travel (`short_range` below 75%) |
-| `hip_rise` | how far the hips rise during the rep, in torso lengths (`hips_off_bench` above 0.25) |
-| `bottom_pause_s` | time with the bar on the chest (within 0.05 torso lengths of the bottom); measured, not a fault |
-| `descent_s`, `ascent_s`, `ascent_slowdown_pct` | tempo and a fatigue proxy |
+| `range_pct` | bar travel as a percentage of the set's median travel (`short_range` below 75%); `null` when no rep of the set can be judged |
+| `hip_rise` | how far the hips rise toward the shoulders during the rep, in torso lengths (`hips_off_bench` above 0.25) |
+| `bottom_pause_s` | unbroken time with the bar on the chest (within 0.05 torso lengths of the bottom); measured, not a fault |
+| `descent_s`, `ascent_s`, `ascent_slowdown_pct` | tempo and a fatigue proxy; the pause is in neither the descent nor the ascent |
 
 `range_pct` compares each rep with the rest of the set, because the camera angle changes how much
 travel the image shows: if every rep is short, none is flagged. Hips rising also lengthen the
@@ -213,7 +214,7 @@ the landmarks, so those frames are seen by Claude like any image you share in a 
   numbers, so those reps get the `wrong_view` flag and no verdict. It is detected from how far apart the left
   and right shoulders and hips are, relative to the torso (`view_width_ratio`): they overlap from
   the side. The 0.3 limit is a draft: a rear 3/4 view measured 0.41 and a back view 0.55. The
-  bench limit is 0.8 (diagonal views measured 0.41 to 0.57).
+  bench accepts 0.35 to 0.8: diagonal reps measured 0.40 to 0.63 and side-view reps 0.18 to 0.31.
 - **One person in frame.** openspotter tracks one person; with a spotter or someone in the
   background it can follow the wrong one, mostly on the bench.
 - **Draft thresholds.** `rules/*.yaml` have not been reviewed by coaches yet

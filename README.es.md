@@ -171,14 +171,15 @@ extendidos; una repetición cuenta cuando la barra recorre al menos 0.35 largos 
 dejar la barra en el rack no se cuenta. A veces MediaPipe invierte el esqueleto de la cabeza a los
 pies o salta a quien asiste o a alguien en el fondo: se descartan los cuadros en que el torso
 apunta al revés o la cadera salta más de 0.75 largos de torso, y las repeticiones con muchos de
-esos cuadros reciben `low_confidence`.
+esos cuadros reciben `low_confidence`. Como la muñeca es la barra, una repetición también recibe
+`low_confidence` cuando la muñeca sola se ve mal.
 
 | Métrica | Significado |
 |---|---|
-| `range_pct` | recorrido de la barra como porcentaje de la mediana de la serie (`short_range` por debajo de 75%) |
-| `hip_rise` | cuánto sube la cadera durante la repetición, en largos de torso (`hips_off_bench` por encima de 0.25) |
-| `bottom_pause_s` | tiempo con la barra en el pecho (a menos de 0.05 largos de torso del fondo); se mide, no es una falla |
-| `descent_s`, `ascent_s`, `ascent_slowdown_pct` | tempo y un indicador aproximado de fatiga |
+| `range_pct` | recorrido de la barra como porcentaje de la mediana de la serie (`short_range` por debajo de 75%); `null` cuando ninguna repetición de la serie se puede evaluar |
+| `hip_rise` | cuánto sube la cadera hacia la altura de los hombros durante la repetición, en largos de torso (`hips_off_bench` por encima de 0.25) |
+| `bottom_pause_s` | tiempo sin interrupción con la barra en el pecho (a menos de 0.05 largos de torso del fondo); se mide, no es una falla |
+| `descent_s`, `ascent_s`, `ascent_slowdown_pct` | tempo y un indicador aproximado de fatiga; la pausa no entra ni en la bajada ni en la subida |
 
 `range_pct` compara cada repetición con el resto de la serie, porque el ángulo de la cámara cambia
 cuánto recorrido muestra la imagen: si todas las repeticiones son cortas, no se marca ninguna. La
@@ -221,7 +222,8 @@ puntos detectados, así que Claude ve esos cuadros como cualquier imagen que com
   evalúan. Se detecta por cuánto se separan los hombros y las caderas izquierdos y derechos en
   relación con el torso (`view_width_ratio`): de costado se superponen. El límite de 0.3 es un
   borrador: una vista trasera a 3/4 midió 0.41 y una vista de espaldas 0.55. El límite del press
-  de banca es 0.8 (las vistas en diagonal midieron entre 0.41 y 0.57).
+  de banca acepta de 0.35 a 0.8: las repeticiones en diagonal midieron entre 0.40 y 0.63 y las de
+  costado entre 0.18 y 0.31.
 - **Una persona en cuadro.** openspotter sigue a una persona; si hay alguien asistiendo o en el
   fondo puede seguir a la equivocada, sobre todo en el press de banca.
 - **Umbrales en borrador.** Los `rules/*.yaml` todavía no fueron revisados por coaches

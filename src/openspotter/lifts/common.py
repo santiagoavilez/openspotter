@@ -80,8 +80,10 @@ def gate_flags(
     flags: list[GateFlag] = []
     if confidence < rules.confidence.min or not all(map(math.isfinite, (ratio, *measures))):
         flags.append("low_confidence")  # landmarks too unreliable to judge this rep
-    if ratio > rules.view.max_width_ratio:
-        flags.append("wrong_view")  # not a side view: 2D angles and depth are distorted
+    if not rules.view.min_width_ratio <= ratio <= rules.view.max_width_ratio and math.isfinite(
+        ratio
+    ):
+        flags.append("wrong_view")  # not the protocol view: 2D angles and depth are distorted
     return flags
 
 

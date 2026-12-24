@@ -26,6 +26,8 @@ DEFAULT_MAX_WIDTH_RATIO = 0.3
 
 class ViewRules(_Model):
     max_width_ratio: float = Field(gt=0)
+    # A lift filmed at an angle also rejects views narrower than this, such as a side view.
+    min_width_ratio: float = Field(default=0.0, ge=0)
 
 
 class BaseRules(_Model):
