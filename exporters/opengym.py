@@ -1,12 +1,18 @@
-"""Optional exporter: add an analysed set's form summary to a session logged in openGym.
+"""Optional exporter: put an analysed set's main form fix on that set in openGym.
 
 The person logs the session in openGym as usual, films a set, and later runs openspotter on the
-video. This adds one note line to that exercise in that session; weights and sets stay as logged.
+video. This writes one short note on that set (what was flagged, on how many reps, the cue);
+weights, reps and every other field stay as logged.
 Outside the core on purpose: it reads the result JSON and never imports openspotter. The video
 never leaves the machine: the exporter reads the part of the profile the token may see from the
 openGym server you name and writes it back to that same server with the note added.
 
-    uv run --env-file .env python -m exporters.opengym result.json [--date YYYY-MM-DD]
+    uv run --env-file .env python -m exporters.opengym result.json [--date YYYY-MM-DD] [--set N]
+
+The set is --set N (counting working sets from 1, warm-ups skipped), else the only working set
+with a filmed video, else the only done working set whose reps match the detected ones; when it is
+still ambiguous it stops and lists the sets. A note of the person's own is never overwritten: the
+line is added after it only if both fit in openGym's 140 characters.
 
 OPENGYM_TOKEN (in .env, see .env.example) needs Workouts at "Change directly"
 (openGym: Settings -> Integrations -> API tokens).
@@ -17,6 +23,7 @@ import http.client
 import ipaddress
 import json
 import os
+import re
 import sys
 import urllib.error
 import urllib.request
@@ -34,6 +41,19 @@ EXERCISES = {
     "bench": ("0025", "5013", "0122", "0030"),
 }
 DEFAULT_URL = "http://localhost:8080"
+SET_NOTE_MAX = 140  # openGym frontend/src/lib/set-notes.js
+GATES = ("low_confidence", "wrong_view")
+# What each fault means in words: the wording of openspotter's report.py FAULTS (not imported).
+FAULTS = {
+    "shallow_depth": "hips stayed above the knee",
+    "torso_lean": "the torso leaned forward at the bottom",
+    "hips_rise_first": "hips rose first",
+    "bar_drift": "the bar drifted away from the legs",
+    "short_range": "the bar stopped short of the set's usual depth",
+    "hips_off_bench": "the hips came off the bench",
+}
+UNITS = {"deg": "°", "thigh": " thigh", "torso": " torso", "pct": "%"}
+CONTROL = re.compile(r"[\x00-\x1f\x7f]")
 
 Send = Callable[[str, str, str, Any], tuple[int, Any]]
 
@@ -79,22 +99,103 @@ def _loopback(host: str) -> bool:
         return False
 
 
+def _clean(text: Any) -> str:
+    """One line, as openGym stores it: control characters become spaces."""
+    return " ".join(CONTROL.sub(" ", str(text)).split())
+
+
+def _shorten(text: str, room: int) -> str:
+    """`text` cut at a word boundary to fit `room` characters, or '' when no word fits."""
+    if len(text) <= room:
+        return text
+    words = text.split()
+    while words and len(" ".join(words)) + 1 > room:
+        words.pop()
+    return " ".join(words) + "…" if words else ""
+
+
 def note_line(result: dict[str, Any]) -> str:
+    """The set note: the main fix from `feedback`, at most SET_NOTE_MAX characters."""
     if not isinstance(result, dict) or result.get("schema") != "openspotter.result.v1":
         raise ExportError("not an openspotter result (schema openspotter.result.v1)")
-    if result.get("lift") not in EXERCISES:
-        raise ExportError(f"openGym export does not support the lift {result.get('lift')!r}")
-    s = result["summary"]
-    if s["reps"] < 1:
+    lift = result.get("lift")
+    if lift not in EXERCISES:
+        raise ExportError(f"openGym export does not support the lift {lift!r}")
+    reps = result["reps"]
+    if not reps:
         raise ExportError("the result has no reps: nothing to export")
-    parts = [f"{s['reps']} reps"]
-    if "depth_ok" in s:
-        parts.append(f"{s['depth_ok']} at depth")
-    if s.get("low_confidence"):
-        parts.append(f"{s['low_confidence']} not judged (low confidence)")
-    if s.get("wrong_view"):
-        parts.append(f"{s['wrong_view']} not judged (wrong view)")
-    return f"openspotter {result.get('tool_version', '')}: " + ", ".join(parts)
+    judged = [r for r in reps if not set(r.get("flags") or []) & set(GATES)]
+    if not judged:
+        raise ExportError(
+            "no rep could be judged (low confidence or wrong view): nothing to export; "
+            f"record again following protocol/{lift}-{result.get('view')}.md"
+        )
+    draft = (result.get("rules") or {}).get("status") != "reviewed"
+    feedback = result.get("feedback") or []
+    if not feedback:
+        limits = "draft limits" if draft else "reviewed limits"
+        return f"openspotter: {len(judged)} of {len(reps)} reps judged, no flags ({limits})."
+    main = feedback[0]
+    flag = main["flag"]
+    unit = UNITS.get(main["unit"], f" {main['unit']}")
+    head = _clean(
+        f"openspotter: {FAULTS.get(flag, flag.replace('_', ' '))} on {len(main['reps'])} of "
+        f"{len(judged)} reps (worst {main['worst']:g}{unit}, "
+        f"{'draft ' if draft else ''}limit {main['limit']:g}{unit})."
+    )
+    if len(head) > SET_NOTE_MAX:  # never reached with the known flags; numbers are never cut
+        raise ExportError(f"the note would pass {SET_NOTE_MAX} characters: {head}")
+    cue = _shorten(_clean(main.get("cue") or ""), SET_NOTE_MAX - len(head) - len(" Cue: "))
+    return f"{head} Cue: {cue}" if cue else head
+
+
+def is_warmup(s: dict[str, Any]) -> bool:
+    """openGym's isWarmupSet (api/coach/core/payload.js): an explicit phase wins, else the flag."""
+    phase = s.get("phase")
+    if isinstance(phase, str) and phase.strip():
+        return phase.strip().lower() in ("warmup", "warm-up", "warm_up")
+    return s.get("warmup") is True
+
+
+def _describe(n: int, s: dict[str, Any]) -> str:
+    extra = [x for x, on in (("done", s.get("done")), ("video", s.get("media"))) if on]
+    return f"{n}: {s.get('w')} x {s.get('r')}" + "".join(f", {x}" for x in extra)
+
+
+def pick_set(sets: list[Any], set_n: int | None, reps: int) -> tuple[int, int]:
+    """(index in `sets`, working-set number) of the analysed set. Never guesses."""
+    working = [i for i, s in enumerate(sets) if isinstance(s, dict) and not is_warmup(s)]
+    if not working:
+        raise ExportError("this exercise has no working sets in the session")
+    if set_n is not None:
+        if not 1 <= set_n <= len(working):
+            raise ExportError(f"--set {set_n}: the exercise has {len(working)} working sets")
+        return working[set_n - 1], set_n
+    for match in (
+        [i for i in working if sets[i].get("media")],
+        [i for i in working if sets[i].get("done") and sets[i].get("r") == reps],
+    ):
+        if len(match) == 1:
+            return match[0], working.index(match[0]) + 1
+    listed = "; ".join(_describe(n, sets[i]) for n, i in enumerate(working, 1))
+    raise ExportError(f"cannot tell which set was filmed ({listed}): pass --set N")
+
+
+def merged_note(old: Any, line: str) -> str:
+    """The set's new note: ours replaces ours, and goes after the person's own only if it fits."""
+    old = _clean(old or "")
+    if not old or old.startswith("openspotter"):
+        return line
+    # shortcut: a person's note that itself holds " openspotter:" loses what follows it.
+    at = old.rfind(" openspotter:")
+    own = old[:at] if at >= 0 else old
+    note = f"{own} {line}"
+    if len(note) > SET_NOTE_MAX:
+        raise ExportError(
+            f"the set already has a note of yours ({own!r}) and both do not fit in "
+            f"{SET_NOTE_MAX} characters: nothing written"
+        )
+    return note
 
 
 def find_entry(
@@ -117,8 +218,9 @@ def export(
     date: str | None = None,
     exercise: str | None = None,
     send: Send | None = None,
-) -> tuple[dict[str, Any], bool]:
-    """Add the note to the matching session. Returns the session and whether the note is new.
+    set_n: int | None = None,
+) -> tuple[dict[str, Any], int, bool]:
+    """Note the analysed set. Returns the session, the working-set number and whether it changed.
 
     Raises ExportError on any refusal."""
     try:
@@ -146,11 +248,14 @@ def export(
         on = f" on {date}" if date else ""
         raise ExportError(f"no openGym session with {result['lift']}{on}: log the session first")
     workout, entry = found
-    lines = [x for x in str(entry.get("note") or "").split("\n") if x.strip()]
-    if line in lines:
-        return workout, False  # this summary is already noted
-    # Edits the entry in place: the server replaces `workouts` whole, so all of it goes back.
-    entry["note"] = "\n".join([*lines, line])
+    sets = entry.get("sets")
+    sets = sets if isinstance(sets, list) else []
+    index, n = pick_set(sets, set_n, len(result["reps"]))
+    note = merged_note(sets[index].get("note"), line)
+    if note == sets[index].get("note"):
+        return workout, n, False  # this note is already there
+    # Edits the set in place: the server replaces `workouts` whole, so all of it goes back.
+    sets[index]["note"] = note
     body: dict[str, Any] = {"state": state, "baseRev": doc.get("rev", 0)}
     if "wid" in doc:
         body["baseWid"] = doc["wid"]
@@ -161,7 +266,7 @@ def export(
     if status != 200:
         detail = reply.get("error", "no detail")
         raise ExportError(f"openGym refused the write ({status}): {detail}")
-    return workout, True
+    return workout, n, True
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -169,6 +274,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("result", type=Path, help="openspotter result JSON")
     parser.add_argument("--date", help="Session date, YYYY-MM-DD. Default: the latest session.")
     parser.add_argument("--exercise", help="openGym exercise id, for a custom exercise.")
+    parser.add_argument(
+        "--set", type=int, dest="set_n", help="Working set number, from 1 (warm-ups not counted)."
+    )
     parser.add_argument(
         "--url", default=os.environ.get("OPENGYM_URL", DEFAULT_URL), help="openGym address."
     )
@@ -187,15 +295,17 @@ def main(argv: list[str] | None = None) -> int:
         print(f"error: {args.result}: {e}", file=sys.stderr)
         return 2
     try:
-        workout, added = export(result, args.url, token, args.date, args.exercise)
+        workout, n, added = export(
+            result, args.url, token, args.date, args.exercise, set_n=args.set_n
+        )
     except ExportError as e:
         print(f"error: {e}", file=sys.stderr)
         return 1
-    where = f"the session of {workout.get('d')}"
+    where = f"{result['lift']} set {n} in the session of {workout.get('d')}"
     if added:
-        print(f"noted {result['lift']} in {where}")
+        print(f"noted {where}: {note_line(result)}")
     else:
-        print(f"already noted: {where} has this {result['lift']} summary, nothing changed")
+        print(f"already noted: {where} has this note, nothing changed")
     return 0
 
 

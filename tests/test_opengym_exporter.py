@@ -1,4 +1,4 @@
-"""The openGym exporter: an analysed set becomes a note on that exercise in a logged session."""
+"""The openGym exporter: an analysed set's main fix becomes the note of that set in openGym."""
 
 import json
 import threading
@@ -10,17 +10,39 @@ import pytest
 
 from exporters import opengym
 
+HIPS = {
+    "flag": "hips_rise_first",
+    "reps": [1, 3],
+    "worst": 14.2,
+    "limit": 10,
+    "unit": "deg",
+    "cue": "Chest and hips up together.",
+}
 
-def result(lift: str = "squat", reps: int = 5) -> dict[str, Any]:
-    summary: dict[str, Any] = {"reps": reps, "low_confidence": 1, "wrong_view": 0}
-    if lift == "squat":
-        summary["depth_ok"] = 3
+
+def result(
+    lift: str = "squat",
+    reps: int = 5,
+    gated: int = 1,
+    feedback: list[dict[str, Any]] | None = None,
+    status: str = "draft",
+) -> dict[str, Any]:
+    rep_list = [
+        {"n": n, "flags": ["low_confidence"] if n <= gated else []} for n in range(1, reps + 1)
+    ]
     return {
         "schema": "openspotter.result.v1",
         "tool_version": "0.1.0",
         "lift": lift,
-        "summary": summary,
+        "view": "side",
+        "rules": {"status": status},
+        "summary": {"reps": reps},
+        "reps": rep_list,
+        "feedback": feedback or [],
     }
+
+
+NOTE = "openspotter: 4 of 5 reps judged, no flags (draft limits)."
 
 
 def history() -> list[dict[str, Any]]:
@@ -37,7 +59,16 @@ def history() -> list[dict[str, Any]]:
             "end": 2,
             "entries": [
                 {"id": "0025", "sets": [{"w": 60, "r": 8, "done": True}]},
-                {"id": "0043", "note": "belt on", "sets": [{"w": 100, "r": 5, "done": True}]},
+                {
+                    "id": "0043",
+                    "note": "belt on",
+                    "sets": [
+                        {"w": 60, "r": 5, "done": True, "phase": "warmup"},
+                        {"w": 100, "r": 5, "done": True},
+                        {"w": 100, "r": 5, "done": True, "media": [{"id": "v1"}]},
+                        {"w": 100, "r": 4, "done": True},
+                    ],
+                },
                 {"id": "0032", "sets": [{"w": 140, "r": 3, "done": True}]},
             ],
         },
@@ -62,29 +93,147 @@ class FakeServer:
     def sent_workouts(self) -> list[dict[str, Any]]:
         return self.calls[1][3]["state"]["workouts"]
 
+    def squat_sets(self) -> list[dict[str, Any]]:
+        return self.sent_workouts()[1]["entries"][1]["sets"]
 
-def test_notes_the_exercise_in_the_latest_session_and_changes_nothing_else():
+
+def test_notes_the_filmed_set_and_changes_nothing_else():
     server = FakeServer()
-    workout, added = opengym.export(result(), "http://localhost:8080", "ogt_x", send=server)
+    workout, n, added = opengym.export(result(), "http://localhost:8080", "ogt_x", send=server)
 
     get, put = server.calls
     assert get[:3] == ("GET", "http://localhost:8080/api/token/data", "ogt_x")
     assert put[:3] == ("PUT", "http://localhost:8080/api/token/data", "ogt_x")
     assert put[3]["baseRev"] == 7 and put[3]["baseWid"] == "w1"
     assert put[3]["state"]["unit"] == "kg"
-    assert workout["id"] == "latest" and added
+    assert workout["id"] == "latest" and n == 2 and added
 
     expected = history()
-    squat = expected[1]["entries"][1]
-    squat["note"] = "belt on\nopenspotter 0.1.0: 5 reps, 3 at depth, 1 not judged (low confidence)"
+    expected[1]["entries"][1]["sets"][2]["note"] = NOTE
     assert server.sent_workouts() == expected
+
+
+def test_the_note_names_the_main_fix_with_its_numbers_and_cue():
+    line = opengym.note_line(result(feedback=[HIPS, {**HIPS, "flag": "bar_drift"}]))
+    assert line == (
+        "openspotter: hips rose first on 2 of 4 reps (worst 14.2°, draft limit 10°). "
+        "Cue: Chest and hips up together."
+    )
+    reviewed = opengym.note_line(result(feedback=[HIPS], status="reviewed"))
+    assert "(worst 14.2°, limit 10°)" in reviewed
+    assert opengym.note_line(result(status="reviewed")).endswith("no flags (reviewed limits).")
+
+
+def test_a_long_cue_is_shortened_first_and_numbers_stay_whole():
+    long_cue = {**HIPS, "flag": "short_range", "unit": "pct", "worst": 61.25, "limit": 80}
+    long_cue["cue"] = "Touch the chest " + "and keep going all the way down " * 5
+    line = opengym.note_line(result(lift="bench", reps=10, gated=0, feedback=[long_cue]))
+    assert len(line) <= opengym.SET_NOTE_MAX
+    assert "(worst 61.25%, draft limit 80%). Cue: Touch the chest" in line
+    assert line.endswith("…") and not line.endswith(" …")
+
+    no_room = {**long_cue, "cue": "x" * 200}
+    line = opengym.note_line(result(lift="bench", reps=10, gated=0, feedback=[no_room]))
+    assert line.endswith("draft limit 80%).")
+
+
+def test_control_characters_in_the_cue_become_spaces():
+    line = opengym.note_line(result(feedback=[{**HIPS, "cue": "Chest\nand\thips\x7f up."}]))
+    assert line.endswith("Cue: Chest and hips up.")
+
+
+def test_no_judged_rep_is_not_exported_and_says_why():
+    server = FakeServer()
+    with pytest.raises(opengym.ExportError, match="no rep could be judged.*protocol/squat-side"):
+        opengym.export(result(reps=3, gated=3), "http://localhost", "t", send=server)
+    assert server.calls == []
+
+
+@pytest.mark.parametrize(
+    ("set_n", "index"),
+    [(1, 1), (3, 3)],
+)
+def test_set_n_counts_working_sets_only(set_n, index):
+    server = FakeServer()
+    _, n, _ = opengym.export(result(), "http://localhost", "t", send=server, set_n=set_n)
+    assert n == set_n
+    assert [i for i, s in enumerate(server.squat_sets()) if "note" in s] == [index]
+
+
+def test_set_n_out_of_range_writes_nothing():
+    server = FakeServer()
+    with pytest.raises(opengym.ExportError, match="--set 4: .* 3 working sets"):
+        opengym.export(result(), "http://localhost", "t", send=server, set_n=4)
+    assert [c[0] for c in server.calls] == ["GET"]
+
+
+def test_without_a_video_the_only_set_with_the_detected_reps_wins():
+    server = FakeServer()
+    del server.state["workouts"][1]["entries"][1]["sets"][2]["media"]
+    _, n, _ = opengym.export(result(reps=4), "http://localhost", "t", send=server)
+    assert n == 3
+    assert server.squat_sets()[3]["note"].startswith("openspotter: 3 of 4")
+
+
+def test_an_ambiguous_set_lists_the_sets_and_asks_for_set():
+    server = FakeServer()
+    del server.state["workouts"][1]["entries"][1]["sets"][2]["media"]
+    with pytest.raises(opengym.ExportError) as e:
+        opengym.export(result(), "http://localhost", "t", send=server)
+    assert str(e.value) == (
+        "cannot tell which set was filmed (1: 100 x 5, done; 2: 100 x 5, done; "
+        "3: 100 x 4, done): pass --set N"
+    )
+    assert [c[0] for c in server.calls] == ["GET"]
+
+
+@pytest.mark.parametrize(
+    ("warmup", "counted"),
+    [
+        ({"phase": "Warm-up"}, False),
+        ({"phase": "warm_up"}, False),
+        ({"warmup": True}, False),
+        ({"phase": "work", "warmup": True}, True),
+        ({"warmup": "yes"}, True),
+    ],
+)
+def test_warmups_follow_openGym(warmup, counted):
+    assert opengym.is_warmup(warmup) is not counted
+
+
+def test_our_note_is_replaced_and_the_persons_note_is_kept():
+    server = FakeServer()
+    sets = server.state["workouts"][1]["entries"][1]["sets"]
+    sets[2]["note"] = "openspotter: old line"
+    sets[1]["note"] = "grip slipped"
+    opengym.export(result(), "http://localhost", "t", send=server)
+    assert server.squat_sets()[2]["note"] == NOTE
+
+    server = FakeServer()
+    server.state["workouts"][1]["entries"][1]["sets"][2]["note"] = "grip slipped"
+    opengym.export(result(), "http://localhost", "t", send=server)
+    assert server.squat_sets()[2]["note"] == f"grip slipped {NOTE}"
+
+    # A second run replaces our part and keeps theirs, instead of stacking lines.
+    server.state["workouts"] = server.sent_workouts()
+    server.calls.clear()
+    opengym.export(result(feedback=[HIPS]), "http://localhost", "t", send=server)
+    assert server.squat_sets()[2]["note"].startswith("grip slipped openspotter: hips rose first")
+    assert server.squat_sets()[2]["note"].count("openspotter") == 1
+
+
+def test_a_persons_note_that_leaves_no_room_is_never_overwritten():
+    server = FakeServer()
+    server.state["workouts"][1]["entries"][1]["sets"][2]["note"] = "felt heavy " * 9
+    with pytest.raises(opengym.ExportError, match="note of yours.*nothing written"):
+        opengym.export(result(), "http://localhost", "t", send=server)
+    assert [c[0] for c in server.calls] == ["GET"]
 
 
 def test_deadlift_goes_to_its_own_entry():
     server = FakeServer()
     opengym.export(result("deadlift", 3), "http://localhost", "t", send=server)
-    entry = server.sent_workouts()[1]["entries"][2]
-    assert entry["note"] == "openspotter 0.1.0: 3 reps, 1 not judged (low confidence)"
+    assert server.sent_workouts()[1]["entries"][2]["sets"][0]["note"].startswith("openspotter: 2")
 
 
 def test_bench_goes_to_the_bench_press_entry():
@@ -92,20 +241,23 @@ def test_bench_goes_to_the_bench_press_entry():
     opengym.export(result("bench", 8), "http://localhost", "t", send=server)
     entry = server.sent_workouts()[1]["entries"][0]
     assert entry["id"] == "0025"
-    assert entry["note"] == "openspotter 0.1.0: 8 reps, 1 not judged (low confidence)"
+    assert entry["sets"][0]["note"] == "openspotter: 7 of 8 reps judged, no flags (draft limits)."
+    assert "note" not in entry
 
 
 def test_date_picks_an_older_session():
     server = FakeServer()
-    workout, _ = opengym.export(result(), "http://localhost", "t", date="2026-12-20", send=server)
+    workout, _, _ = opengym.export(
+        result(), "http://localhost", "t", date="2026-12-20", send=server
+    )
     assert workout["id"] == "older"
-    assert "openspotter" in server.sent_workouts()[0]["entries"][0]["note"]
+    assert server.sent_workouts()[0]["entries"][0]["sets"][0]["note"] == NOTE
 
 
 def test_exercise_overrides_the_catalogue_match():
     server = FakeServer()
-    opengym.export(result(), "http://localhost", "t", exercise="0025", send=server)
-    assert "openspotter" in server.sent_workouts()[1]["entries"][0]["note"]
+    opengym.export(result(reps=8), "http://localhost", "t", exercise="0025", send=server)
+    assert "openspotter" in server.sent_workouts()[1]["entries"][0]["sets"][0]["note"]
 
 
 def test_running_twice_does_not_repeat_the_note():
@@ -113,7 +265,7 @@ def test_running_twice_does_not_repeat_the_note():
     opengym.export(result(), "http://localhost", "t", send=server)
     server.state["workouts"] = server.sent_workouts()
     server.calls.clear()
-    _, added = opengym.export(result(), "http://localhost", "t", send=server)
+    _, _, added = opengym.export(result(), "http://localhost", "t", send=server)
     assert not added
     assert [c[0] for c in server.calls] == ["GET"]
 
@@ -220,18 +372,18 @@ def test_cli_over_real_http(tmp_path: Path, monkeypatch, capsys):
     server, url = serve(Handler)
     try:
         assert run_cli(tmp_path, monkeypatch, url, "--date", "2026-12-20") == 0
-        assert run_cli(tmp_path, monkeypatch, url, "--exercise", "0025") == 0
+        assert run_cli(tmp_path, monkeypatch, url, "--exercise", "0025", "--set", "1") == 0
     finally:
         server.shutdown()
     out = capsys.readouterr().out
-    assert "noted squat in the session of 2026-12-20" in out
+    assert f"noted squat set 1 in the session of 2026-12-20: {NOTE}" in out
     assert [(m, auth) for m, auth, _ in seen] == [
         ("GET", "Bearer ogt_secret"),
         ("PUT", "Bearer ogt_secret"),
     ] * 2
     assert seen[1][2]["baseRev"] == 3
-    assert "openspotter" in seen[1][2]["state"]["workouts"][0]["entries"][0]["note"]
-    assert "openspotter" in seen[3][2]["state"]["workouts"][1]["entries"][0]["note"]
+    assert seen[1][2]["state"]["workouts"][0]["entries"][0]["sets"][0]["note"] == NOTE
+    assert seen[3][2]["state"]["workouts"][1]["entries"][0]["sets"][0]["note"] == NOTE
 
 
 def test_cli_says_when_nothing_was_added(tmp_path: Path, monkeypatch, capsys):
