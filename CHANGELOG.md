@@ -37,9 +37,10 @@
   limit, the cue), or "N of M reps judged, no flags" when nothing fired, in at most 140
   characters (the cue is shortened first, numbers are never cut). The set is `--set N` (working
   sets from 1, warm-ups skipped), else the only working set with a video, else the only done
-  working set with the detected reps; otherwise it stops and lists the sets. A note it wrote
-  before is replaced; a note of the person's own is kept, and the line goes after it only if both
-  fit, otherwise nothing is written. When no rep could be judged it exports nothing and says why.
+  working set with the detected reps (among the filmed ones when several are); otherwise it
+  stops and lists the sets. A note it wrote before is replaced; a note of the person's own is
+  kept and the line goes after it, with the cue shortened or dropped to fit, otherwise nothing is
+  written. Lengths are counted as openGym counts them (UTF-16). When no rep could be judged it exports nothing and says why.
 
 ## 0.1.1 - 2026-12-23
 

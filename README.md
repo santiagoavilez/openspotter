@@ -242,7 +242,8 @@ injuries. If something hurts, see a qualified professional.
   draft limit 10°). Cue: Chest and hips up together.`; weights and reps stay as logged. The set
   is `--set N` (working sets from 1, warm-ups skipped), else the only working set with a video,
   else the only done one with the detected reps; otherwise it lists the sets and asks. A note of
-  your own is never overwritten: the line goes after it only if both fit in 140 characters. The
+  your own is never overwritten: the line goes after it, with the cue shortened to fit in 140
+  characters, and nothing is written if even that does not fit. The
   video never leaves
   your machine: the exporter reads the part of your profile the token may see from the openGym
   server you name and writes it back there with the note added (`https://` unless the server is

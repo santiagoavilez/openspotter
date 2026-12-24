@@ -10,9 +10,10 @@ openGym server you name and writes it back to that same server with the note add
     uv run --env-file .env python -m exporters.opengym result.json [--date YYYY-MM-DD] [--set N]
 
 The set is --set N (counting working sets from 1, warm-ups skipped), else the only working set
-with a filmed video, else the only done working set whose reps match the detected ones; when it is
-still ambiguous it stops and lists the sets. A note of the person's own is never overwritten: the
-line is added after it only if both fit in openGym's 140 characters.
+with a filmed video, else the only done working set whose reps match the detected ones (among the
+filmed ones when several are); when it is still ambiguous it stops and lists the sets. A note of
+the person's own is never overwritten: the line goes after it, with the cue shortened or dropped
+to fit openGym's 140 characters, and nothing is written when even that does not fit.
 
 OPENGYM_TOKEN (in .env, see .env.example) needs Workouts at "Change directly"
 (openGym: Settings -> Integrations -> API tokens).
@@ -104,18 +105,23 @@ def _clean(text: Any) -> str:
     return " ".join(CONTROL.sub(" ", str(text)).split())
 
 
+def width(text: str) -> int:
+    """Length as openGym counts it: JavaScript string length, in UTF-16 code units."""
+    return len(text.encode("utf-16-le")) // 2
+
+
 def _shorten(text: str, room: int) -> str:
-    """`text` cut at a word boundary to fit `room` characters, or '' when no word fits."""
-    if len(text) <= room:
+    """`text` cut at a word boundary to fit `room`, or '' when no word fits."""
+    if width(text) <= room:
         return text
     words = text.split()
-    while words and len(" ".join(words)) + 1 > room:
+    while words and width(" ".join(words)) + 1 > room:
         words.pop()
     return " ".join(words) + "…" if words else ""
 
 
-def note_line(result: dict[str, Any]) -> str:
-    """The set note: the main fix from `feedback`, at most SET_NOTE_MAX characters."""
+def note_line(result: dict[str, Any], room: int = SET_NOTE_MAX) -> str:
+    """The set note: the main fix from `feedback`, at most `room` long (the cue shrinks first)."""
     if not isinstance(result, dict) or result.get("schema") != "openspotter.result.v1":
         raise ExportError("not an openspotter result (schema openspotter.result.v1)")
     lift = result.get("lift")
@@ -134,7 +140,10 @@ def note_line(result: dict[str, Any]) -> str:
     feedback = result.get("feedback") or []
     if not feedback:
         limits = "draft limits" if draft else "reviewed limits"
-        return f"openspotter: {len(judged)} of {len(reps)} reps judged, no flags ({limits})."
+        head = f"openspotter: {len(judged)} of {len(reps)} reps judged, no flags ({limits})."
+        if width(head) > room:
+            raise ExportError(f"the note would pass {room} characters: {head}")
+        return head
     main = feedback[0]
     flag = main["flag"]
     unit = UNITS.get(main["unit"], f" {main['unit']}")
@@ -143,9 +152,9 @@ def note_line(result: dict[str, Any]) -> str:
         f"{len(judged)} reps (worst {main['worst']:g}{unit}, "
         f"{'draft ' if draft else ''}limit {main['limit']:g}{unit})."
     )
-    if len(head) > SET_NOTE_MAX:  # never reached with the known flags; numbers are never cut
-        raise ExportError(f"the note would pass {SET_NOTE_MAX} characters: {head}")
-    cue = _shorten(_clean(main.get("cue") or ""), SET_NOTE_MAX - len(head) - len(" Cue: "))
+    if width(head) > room:  # numbers are never cut
+        raise ExportError(f"the note would pass {room} characters: {head}")
+    cue = _shorten(_clean(main.get("cue") or ""), room - width(head) - len(" Cue: "))
     return f"{head} Cue: {cue}" if cue else head
 
 
@@ -171,31 +180,32 @@ def pick_set(sets: list[Any], set_n: int | None, reps: int) -> tuple[int, int]:
         if not 1 <= set_n <= len(working):
             raise ExportError(f"--set {set_n}: the exercise has {len(working)} working sets")
         return working[set_n - 1], set_n
-    for match in (
-        [i for i in working if sets[i].get("media")],
-        [i for i in working if sets[i].get("done") and sets[i].get("r") == reps],
-    ):
+    filmed = [i for i in working if sets[i].get("media")]
+    # With several filmed sets, the reps decide among those only, never a set without a video.
+    pool = filmed if len(filmed) > 1 else working
+    for match in (filmed, [i for i in pool if sets[i].get("done") and sets[i].get("r") == reps]):
         if len(match) == 1:
             return match[0], working.index(match[0]) + 1
     listed = "; ".join(_describe(n, sets[i]) for n, i in enumerate(working, 1))
     raise ExportError(f"cannot tell which set was filmed ({listed}): pass --set N")
 
 
-def merged_note(old: Any, line: str) -> str:
-    """The set's new note: ours replaces ours, and goes after the person's own only if it fits."""
+def merged_note(old: Any, result: dict[str, Any]) -> str:
+    """The set's new note: ours replaces ours, and goes after the person's own when it fits,
+    with the cue shortened or dropped to make room; never the person's text cut."""
     old = _clean(old or "")
     if not old or old.startswith("openspotter"):
-        return line
+        return note_line(result)
     # shortcut: a person's note that itself holds " openspotter:" loses what follows it.
     at = old.rfind(" openspotter:")
     own = old[:at] if at >= 0 else old
-    note = f"{own} {line}"
-    if len(note) > SET_NOTE_MAX:
+    try:
+        return f"{own} {note_line(result, SET_NOTE_MAX - width(own) - 1)}"
+    except ExportError as e:  # note_line already passed its checks: only the room is short
         raise ExportError(
             f"the set already has a note of yours ({own!r}) and both do not fit in "
             f"{SET_NOTE_MAX} characters: nothing written"
-        )
-    return note
+        ) from e
 
 
 def find_entry(
@@ -219,8 +229,9 @@ def export(
     exercise: str | None = None,
     send: Send | None = None,
     set_n: int | None = None,
-) -> tuple[dict[str, Any], int, bool]:
-    """Note the analysed set. Returns the session, the working-set number and whether it changed.
+) -> tuple[dict[str, Any], int, str | None]:
+    """Note the analysed set. Returns the session, the working-set number and the note written
+    (None when the set already had it).
 
     Raises ExportError on any refusal."""
     try:
@@ -233,7 +244,7 @@ def export(
     if parts.scheme == "http" and not _loopback(host):
         raise ExportError("use https:// for an openGym server that is not on this machine")
     send = send or http_send
-    line = note_line(result)
+    note_line(result)  # refuse a bad result before touching the profile
     ids = (exercise,) if exercise else EXERCISES[result["lift"]]
     url = base_url.rstrip("/") + "/api/token/data"
     status, doc = send("GET", url, token, None)
@@ -251,9 +262,9 @@ def export(
     sets = entry.get("sets")
     sets = sets if isinstance(sets, list) else []
     index, n = pick_set(sets, set_n, len(result["reps"]))
-    note = merged_note(sets[index].get("note"), line)
+    note = merged_note(sets[index].get("note"), result)
     if note == sets[index].get("note"):
-        return workout, n, False  # this note is already there
+        return workout, n, None  # this note is already there
     # Edits the set in place: the server replaces `workouts` whole, so all of it goes back.
     sets[index]["note"] = note
     body: dict[str, Any] = {"state": state, "baseRev": doc.get("rev", 0)}
@@ -266,7 +277,7 @@ def export(
     if status != 200:
         detail = reply.get("error", "no detail")
         raise ExportError(f"openGym refused the write ({status}): {detail}")
-    return workout, n, True
+    return workout, n, note
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -303,7 +314,7 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     where = f"{result['lift']} set {n} in the session of {workout.get('d')}"
     if added:
-        print(f"noted {where}: {note_line(result)}")
+        print(f"noted {where}: {added}")
     else:
         print(f"already noted: {where} has this note, nothing changed")
     return 0

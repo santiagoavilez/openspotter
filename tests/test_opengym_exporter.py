@@ -222,6 +222,41 @@ def test_our_note_is_replaced_and_the_persons_note_is_kept():
     assert server.squat_sets()[2]["note"].count("openspotter") == 1
 
 
+def test_the_cue_shrinks_to_make_room_for_the_persons_note():
+    server = FakeServer()
+    server.state["workouts"][1]["entries"][1]["sets"][2]["note"] = "grip slipped"
+    opengym.export(result(feedback=[HIPS]), "http://localhost", "t", send=server)
+    note = server.squat_sets()[2]["note"]
+    assert note.startswith("grip slipped openspotter: hips rose first on 2 of 4 reps (worst 14.2°")
+    assert opengym.width(note) <= opengym.SET_NOTE_MAX
+    long_cue = {**HIPS, "cue": "Drive chest and hips up together, " * 4}
+    assert opengym.note_line(result(feedback=[long_cue])).count("Drive") > 1
+    head = opengym.note_line(result(feedback=[{**HIPS, "cue": None}]))
+    for own, ending in ((40, "Cue: Drive chest and…"), (138 - len(head), "draft limit 10°).")):
+        server.state["workouts"][1]["entries"][1]["sets"][2]["note"] = "x" * own
+        server.calls.clear()
+        opengym.export(result(feedback=[long_cue]), "http://localhost", "t", send=server)
+        note = server.squat_sets()[2]["note"]
+        assert note.endswith(ending) and opengym.width(note) <= opengym.SET_NOTE_MAX
+
+
+def test_lengths_count_like_openGym():
+    emoji = {**HIPS, "cue": "Chest up 💪 " * 20}
+    line = opengym.note_line(result(feedback=[emoji]))
+    assert opengym.width(line) <= opengym.SET_NOTE_MAX < len(line.encode("utf-16-le"))
+
+
+def test_with_two_filmed_sets_the_reps_decide_among_them_only():
+    server = FakeServer()
+    sets = server.state["workouts"][1]["entries"][1]["sets"]
+    sets[1]["media"] = [{"id": "v0"}]
+    with pytest.raises(opengym.ExportError, match="pass --set N"):
+        opengym.export(result(reps=4), "http://localhost", "t", send=server)
+    sets[1]["r"] = 4
+    _, n, _ = opengym.export(result(reps=4), "http://localhost", "t", send=server)
+    assert n == 1
+
+
 def test_a_persons_note_that_leaves_no_room_is_never_overwritten():
     server = FakeServer()
     server.state["workouts"][1]["entries"][1]["sets"][2]["note"] = "felt heavy " * 9

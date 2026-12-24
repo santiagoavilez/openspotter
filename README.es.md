@@ -253,7 +253,8 @@ Si algo te duele, consulta a un profesional.
   inglés por ahora); los pesos y las reps quedan como los registraste. La serie es `--set N`
   (series de trabajo desde 1, sin contar la entrada en calor), si no la única serie de trabajo con
   video, si no la única hecha con las reps detectadas; si no, lista las series y pregunta. Una
-  nota tuya nunca se pisa: la línea va después solo si entran las dos en 140 caracteres. El video
+  nota tuya nunca se pisa: la línea va después, con la indicación acortada para entrar en 140
+  caracteres, y no se escribe nada si ni así entra. El video
   nunca sale de tu máquina: el exportador lee la parte de tu perfil que
   el token puede ver desde el servidor de openGym que indiques y la vuelve a escribir ahí con la
   nota agregada (`https://` salvo que el servidor esté en esta máquina):
