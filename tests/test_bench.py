@@ -1,8 +1,9 @@
+import numpy as np
 import pytest
 
 from openspotter.analysis import analyze
 from openspotter.models import BenchResult
-from openspotter.pose.base import PoseSequence
+from openspotter.pose.base import FramePose, PoseSequence
 from openspotter.report import text_report
 from openspotter.rules import BenchRules, default_rules_path, load_rules
 from tests.synthetic import bench_sequence
@@ -78,6 +79,15 @@ def test_a_camera_tilt_during_a_rep_does_not_lift_the_hips():
     assert result.summary.reps == 3
     assert result.reps[1].flags == []
     assert result.reps[1].hip_rise < 0.05
+
+
+def test_a_frame_with_nan_landmarks_is_dropped_not_the_whole_set():
+    seq = bench_sequence(3)
+    frame = seq.frames[10]
+    assert frame is not None
+    broken = FramePose(xy=np.full_like(frame.xy, np.nan), visibility=frame.visibility)
+    frames = [broken if i == 10 else f for i, f in enumerate(seq.frames)]
+    assert run(PoseSequence(seq.fps, frames)).summary.reps == 3
 
 
 def test_someone_else_tracked_for_a_moment_does_not_make_a_rep():

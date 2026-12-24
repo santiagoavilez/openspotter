@@ -56,9 +56,10 @@ def steady_lifter(seq: PoseSequence) -> PoseSequence:
     if not found:
         return seq
     torso = np.array([_mid(f, "shoulder") - _mid(f, "hip") for f in found])
-    direction = np.median(torso, axis=0)
-    bench = np.median([_mid(f, "hip") for f in found], axis=0)
-    limit = MAX_HIP_SHIFT * float(np.median(np.linalg.norm(torso, axis=1)))
+    # nanmedian: one frame with NaN landmarks must not make every frame fail the check.
+    direction = np.nanmedian(torso, axis=0)
+    bench = np.nanmedian([_mid(f, "hip") for f in found], axis=0)
+    limit = MAX_HIP_SHIFT * float(np.nanmedian(np.linalg.norm(torso, axis=1)))
 
     def lifter(f: FramePose) -> bool:
         pointing = float(np.dot(_mid(f, "shoulder") - _mid(f, "hip"), direction)) > 0

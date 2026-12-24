@@ -57,10 +57,11 @@ The video never leaves the user's machine. Never upload it, never send it to any
    Never invent a number that is not in the JSON. There are no centimeters or m/s: the tool has no
    real-world scale.
 6. **Reps that are not judged.** If a rep has the `low_confidence` flag (landmarks unreliable)
-   or the `wrong_view` flag (not filmed from the protocol's angle: `view_width_ratio` above the
-   rules limit), do not judge its form: angles and depth are distorted. A `null` metric means
-   the landmarks collapsed and it could not be measured: say so, never estimate it. You can still report
-   the rep count and the tempo. Ask the user to re-record following
+   or the `wrong_view` flag (not filmed from the protocol's angle: `view_width_ratio` outside the
+   rules limits; for the bench, a side view is too narrow), do not judge its form: angles and
+   depth are distorted. A `null` metric means it could not be measured: the landmarks collapsed,
+   or for the bench's `range_pct`, no rep of the set could be judged, so there is no usual travel
+   to compare with. Say so, never estimate it. You can still report the rep count and the tempo. Ask the user to re-record following
    `${CLAUDE_PLUGIN_ROOT}/protocol/<lift>-<view>.md`. For the bench, a spotter or anyone else in
    frame can be tracked instead of the lifter: ask for a clip with nobody else in it.
 7. **Draft thresholds.** While `rules.status` is `draft`, say the thresholds have not been reviewed
