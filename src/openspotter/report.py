@@ -8,8 +8,10 @@ FAULTS = {
     "torso_lean": ("the torso leaned forward at the bottom", "torso_angle_bottom_deg"),
     "hips_rise_first": ("hips rose first", "torso_angle_change_early_deg"),
     "bar_drift": ("the bar drifted away from the legs", "bar_drift"),
+    "short_range": ("the bar stopped short of the set's usual depth", "range_pct"),
+    "hips_off_bench": ("the hips came off the bench", "hip_rise"),
 }
-UNITS = {"deg": "deg", "thigh": "thigh lengths"}
+UNITS = {"deg": "deg", "thigh": "thigh lengths", "torso": "torso lengths", "pct": "%"}
 GATES = ("low_confidence", "wrong_view")
 
 

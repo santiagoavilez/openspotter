@@ -12,7 +12,11 @@
   pointing to the protocol), from templates, no model. `--out` still writes the JSON. Default
   stays `json`.
 - Bench press, filmed diagonally from the feet end (`--lift bench --view diagonal`): reps are
-  counted and timed (descent, ascent, slowdown), no faults yet. Lengths are in torso lengths.
+  counted and timed (descent, ascent, slowdown, pause on the chest). Two faults: `short_range`
+  (bar travel under 75% of the set's median, so a set of only short reps is not flagged) and
+  `hips_off_bench` (hips rise more than 0.25 torso lengths). Lengths are in torso lengths. Not
+  measured from this view: elbow flare, bent wrists, an uneven bar, scapular retraction;
+  horizontal bar movement is not a fault.
   Frames with a skeleton mirrored head to feet, or with the hips away from the bench (someone
   else tracked, the camera moving), are dropped and lower that rep's confidence. Rules in
   `rules/bench.yaml` (draft).

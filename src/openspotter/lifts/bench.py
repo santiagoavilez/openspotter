@@ -7,22 +7,33 @@ unit than the thigh when the camera looks along the bench.
 import numpy as np
 
 from openspotter import __version__
-from openspotter.lifts.common import finite, gate_flags, prepare, rep_quality, video_info
+from openspotter.lifts.common import (
+    Measure,
+    feedback,
+    finite,
+    gate_flags,
+    prepare,
+    rep_quality,
+    video_info,
+)
 from openspotter.metrics import ascent_slowdown_pct
-from openspotter.models import BenchRep, BenchResult, BenchSummary, RulesInfo
+from openspotter.models import BenchFlag, BenchRep, BenchResult, BenchSummary, RulesInfo
 from openspotter.pose.base import JOINTS as LANDMARKS
 from openspotter.pose.base import FramePose, PoseSequence
-from openspotter.reps import DetectionConfig, detect_reps, excursion_signal
+from openspotter.reps import DetectionConfig, detect_reps, excursion_signal, moving_average
 from openspotter.rules import BenchRules
 
 JOINTS = ["shoulder", "elbow", "wrist", "hip"]
 # Draft, tuned on four diagonal clips. Between reps the bar often pauses short of the full
 # lockout, so a rep ends farther from the rest position than in the squat (top_band 0.10 merged
-# reps); enter stays above top_band.
-DETECTION = DetectionConfig(top_band=0.2, enter=0.3)
+# reps); enter stays above top_band. min_travel 0.35 keeps a half rep (full reps travel 0.7-1.0
+# torso lengths) so short_range can judge it.
+DETECTION = DetectionConfig(top_band=0.2, enter=0.3, min_travel=0.35)
 # A frame whose hips are farther than this (torso lengths) from where they lie for most of the
 # set is not the lifter on the bench: someone else in the frame, or the camera moving.
 MAX_HIP_SHIFT = 0.75
+# The bar is "paused" while it stays this close (torso lengths) to its lowest point.
+PAUSE_BAND = 0.05
 
 
 def _mid(f: FramePose, joint: str) -> np.ndarray:
@@ -55,13 +66,30 @@ def analyze(seq: PoseSequence, rules: BenchRules, cfg: DetectionConfig) -> Bench
     fps = seq.fps
     # Bar height over the hip, which lies still on the bench: a moving camera moves both.
     bar = t.joints["wrist"][:, 1] - t.joints["hip"][:, 1]
-    windows = detect_reps(excursion_signal(bar, t.scale, fps, cfg), fps, cfg)
+    excursion = excursion_signal(bar, t.scale, fps, cfg)
+    windows = detect_reps(excursion, fps, cfg)
     fastest_ascent = min(((w.end - w.peak) / fps for w in windows), default=1.0)
+    hip_y = moving_average(t.joints["hip"][:, 1] / t.scale, round(cfg.smooth_s * fps))
+    gates = [gate_flags(*rep_quality(t, w.start, w.end), rules) for w in windows]
+    # shortcut: relative to the set, so a set of only short reps is not flagged; an absolute
+    # depth needs a view where the chest is measurable (the camera angle changes the travel).
+    judged = [float(excursion[w.peak]) for w, g in zip(windows, gates, strict=True) if not g]
+    median_travel = float(np.median(judged)) if judged else 0.0
 
     reps: list[BenchRep] = []
-    for n, w in enumerate(windows, start=1):
+    for n, (w, gate) in enumerate(zip(windows, gates, strict=True), start=1):
         confidence, ratio = rep_quality(t, w.start, w.end)
         ascent_s = (w.end - w.peak) / fps
+        travel = float(excursion[w.peak])
+        range_pct = 100.0 * travel / median_travel if median_travel > 0 else 100.0
+        hip_rise = float(hip_y[w.start] - hip_y[w.start : w.end + 1].min())  # y grows downward
+        near_bottom = excursion[w.start : w.end + 1] > travel - PAUSE_BAND
+        flags: list[BenchFlag] = [*gate]
+        if not gate:
+            if range_pct < rules.range.min_pct:
+                flags.append("short_range")
+            if hip_rise > rules.hips.max_rise:
+                flags.append("hips_off_bench")
         rep = BenchRep(
             n=n,
             start_s=round(w.start / fps, 2),
@@ -70,9 +98,12 @@ def analyze(seq: PoseSequence, rules: BenchRules, cfg: DetectionConfig) -> Bench
             descent_s=round((w.peak - w.start) / fps, 2),
             ascent_s=round(ascent_s, 2),
             ascent_slowdown_pct=round(ascent_slowdown_pct(ascent_s, fastest_ascent), 1),
+            bottom_pause_s=round(int(near_bottom.sum()) / fps, 2),
+            range_pct=round(range_pct, 1),
+            hip_rise=round(hip_rise, 3),
             confidence=round(confidence, 2),
             view_width_ratio=finite(ratio, 2),
-            flags=gate_flags(confidence, ratio, rules),
+            flags=flags,
         )
         rep._frame = w.peak
         reps.append(rep)
@@ -89,5 +120,13 @@ def analyze(seq: PoseSequence, rules: BenchRules, cfg: DetectionConfig) -> Bench
             reps=len(reps),
             low_confidence=sum("low_confidence" in r.flags for r in reps),
             wrong_view=sum("wrong_view" in r.flags for r in reps),
+        ),
+        feedback=feedback(
+            reps,
+            [
+                Measure("short_range", "range_pct", rules.range.min_pct, "pct", False),
+                Measure("hips_off_bench", "hip_rise", rules.hips.max_rise, "torso", True),
+            ],
+            rules.cues,
         ),
     )

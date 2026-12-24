@@ -7,3 +7,12 @@ confidence:
   min: 0.6
 view:
   max_width_ratio: 0.8   # diagonal from the feet end measured 0.41-0.57; straight ahead not measured yet
+range:
+  min_pct: 75            # bar travel vs the set's median; good diagonal reps measured 82-100
+hips:
+  max_rise: 0.25         # torso lengths; good diagonal reps measured 0.00-0.15
+# Not measured from this view: elbow flare, bent wrists, an uneven bar, scapular retraction.
+# Horizontal bar movement is not a fault: the bar path is meant to curve.
+cues:                    # one per flag, shown with the main fix; plain words, about form only
+  short_range: Bring the bar all the way down to your chest.
+  hips_off_bench: Keep your hips on the bench as you press.

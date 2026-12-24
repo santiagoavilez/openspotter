@@ -16,10 +16,10 @@ the first item is the main fix:
 
 1. The flag on the most reps first.
 2. On a tie, the lift's fixed order: squat `shallow_depth`, `torso_lean`; deadlift
-   `hips_rise_first`, `bar_drift`.
+   `hips_rise_first`, `bar_drift`; bench `short_range`, `hips_off_bench`.
 
-"Worst" follows each flag's direction: the lowest `depth_margin` for `shallow_depth`, the highest
-value for the others. Cues live in `rules/<lift>.yaml` under an optional `cues` key, one per flag,
+"Worst" follows each flag's direction: the lowest `depth_margin` for `shallow_depth` and the lowest
+`range_pct` for `short_range`, the highest value for the others. Cues live in `rules/<lift>.yaml` under an optional `cues` key, one per flag,
 so coaches review them by pull request like the thresholds (ADR 0006). They talk about form only
 (ADR 0007).
 

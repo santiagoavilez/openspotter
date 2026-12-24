@@ -19,7 +19,11 @@ from evals.rep_count import DEFAULT_LABELS as DEFAULT_REP_COUNTS
 from evals.rep_count import find_clip, run_openspotter
 
 DEFAULT_LABELS = Path(__file__).parent / "labels.csv"
-FLAGS = {"squat": ("shallow_depth", "torso_lean"), "deadlift": ("hips_rise_first", "bar_drift")}
+FLAGS = {
+    "squat": ("shallow_depth", "torso_lean"),
+    "deadlift": ("hips_rise_first", "bar_drift"),
+    "bench": ("short_range", "hips_off_bench"),
+}
 GATES = {"low_confidence", "wrong_view"}  # the rep was not judged
 
 

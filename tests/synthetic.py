@@ -123,14 +123,18 @@ BENCH_TRAVEL = 0.9  # torso lengths from lockout to the chest
 RACK = np.array([-60.0, 0.25 * TORSO])  # lockout -> wrist on the hooks: lower and toward the head
 
 
-def bench_frame(p: float, rack: float = 0.0, flipped: bool = False) -> FramePose:
+def bench_frame(
+    p: float, rack: float = 0.0, flipped: bool = False, hip_up: float = 0.0
+) -> FramePose:
     """Bar at progress `p` (0 lockout, 1 chest), `rack` of the way from lockout to the hooks.
 
-    `flipped` mirrors the skeleton head to feet, as MediaPipe sometimes does on a bench."""
+    `flipped` mirrors the skeleton head to feet, as MediaPipe sometimes does on a bench.
+    `hip_up`: the hips lifted off the bench this many torso lengths (up in the image)."""
     xy = np.zeros((NUM_LANDMARKS, 2))
     shoulder = BENCH_HIP + BENCH_TORSO
     wrist = shoulder + BENCH_LOCKOUT + rack * RACK + np.array([0.0, p * BENCH_TRAVEL * TORSO])
-    points = {"hip": BENCH_HIP, "shoulder": shoulder, "wrist": wrist}
+    points = {"hip": BENCH_HIP - np.array([0.0, hip_up * TORSO]), "shoulder": shoulder}
+    points["wrist"] = wrist
     points["elbow"] = (shoulder + wrist) / 2 + np.array([60.0, 0.0])
     points["knee"] = BENCH_HIP + np.array([-120.0, 150.0])
     points["ankle"] = points["knee"] + np.array([0.0, 200.0])
@@ -154,28 +158,38 @@ def bench_sequence(
     flip: tuple[float, float] | None = None,
     pan_at: float | None = None,
     stranger: tuple[float, float] | None = None,
+    depth: list[float] | None = None,
+    hip_rise: list[float] | None = None,
+    pause_s: float = 0.0,
 ) -> PoseSequence:
     """`unrack`: start and end with the bar on the hooks. `flip`: (start, end) seconds with a
     flipped skeleton. `pan_at`: the camera pans down and back for 1 s from this second.
-    `stranger`: (start, end) seconds where someone standing beside the bench is tracked."""
-    rep = list((1 - np.cos(np.linspace(0, 2 * np.pi, int(2 * fps)))) / 2)
+    `stranger`: (start, end) seconds where someone standing beside the bench is tracked.
+    Per rep: `depth` scales the bar travel, `hip_rise` lifts the hips at the bottom (torso
+    lengths). `pause_s`: every rep holds the bar on the chest this long."""
+    curve = (1 - np.cos(np.linspace(0, 2 * np.pi, int(2 * fps)))) / 2
+    half = len(curve) // 2
+    rep = list(curve[:half]) + [1.0] * int(pause_s * fps) + list(curve[half:])
     move = list(np.linspace(1, 0, int(fps)))
     rest = [0.0] * int(fps)
     racks = [1.0] * int(fps) + move if unrack else []
     progress = [0.0] * len(racks) + rest
     rack = racks + [0.0] * len(rest)
-    for _ in range(reps):
-        progress += rep + rest
+    hips = [0.0] * len(progress)
+    for n in range(reps):
+        progress += [p * (depth[n] if depth else 1.0) for p in rep] + rest
+        hips += [p * (hip_rise[n] if hip_rise else 0.0) for p in rep] + rest
         rack += [0.0] * (len(rep) + len(rest))
     progress += rest  # 2 s at lockout after the last rep
     rack += [0.0] * len(rest)
     if unrack:
         progress += [0.0] * 2 * int(fps)
         rack += move[::-1] + [1.0] * int(fps)
+    hips += [0.0] * (len(progress) - len(hips))
     frames: list[FramePose | None] = []
-    for i, (p, r) in enumerate(zip(progress, rack, strict=True)):
+    for i, (p, r, h) in enumerate(zip(progress, rack, hips, strict=True)):
         t = i / fps
-        f = bench_frame(p, r, flip is not None and flip[0] <= t < flip[1])
+        f = bench_frame(p, r, flip is not None and flip[0] <= t < flip[1], h)
         if pan_at is not None and pan_at <= t <= pan_at + 1:
             slide = 2 * TORSO * np.sin(np.pi * (t - pan_at))
             f = FramePose(xy=f.xy + np.array([0.0, slide]), visibility=f.visibility)

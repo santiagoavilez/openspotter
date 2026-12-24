@@ -8,7 +8,7 @@ from typing import Any, Literal, NamedTuple
 import numpy as np
 
 from openspotter.metrics import view_width_ratio
-from openspotter.models import DeadliftRep, FeedbackItem, GateFlag, SquatRep, VideoInfo
+from openspotter.models import BenchRep, DeadliftRep, FeedbackItem, GateFlag, SquatRep, VideoInfo
 from openspotter.pose.base import CORE_JOINTS, PoseSequence, Side
 from openspotter.reps import choose_side, joint_track, segment_length, visibility_track
 from openspotter.rules import BaseRules
@@ -97,12 +97,12 @@ class Measure(NamedTuple):
     flag: str
     field: str
     limit: float
-    unit: Literal["deg", "thigh"]
+    unit: Literal["deg", "thigh", "torso", "pct"]
     higher_is_worse: bool
 
 
 def feedback(
-    reps: Sequence[SquatRep] | Sequence[DeadliftRep],
+    reps: Sequence[SquatRep] | Sequence[DeadliftRep] | Sequence[BenchRep],
     measures: list[Measure],
     cues: Mapping[Any, str],  # keyed by the lift's own fault names
 ) -> list[FeedbackItem]:

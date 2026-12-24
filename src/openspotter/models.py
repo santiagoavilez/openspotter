@@ -13,7 +13,8 @@ SquatFault = Literal["shallow_depth", "torso_lean"]
 DeadliftFault = Literal["hips_rise_first", "bar_drift"]
 SquatFlag = Literal[GateFlag, SquatFault]
 DeadliftFlag = Literal[GateFlag, DeadliftFault]
-BenchFlag = GateFlag  # no bench faults yet: reps are counted and timed
+BenchFault = Literal["short_range", "hips_off_bench"]
+BenchFlag = Literal[GateFlag, BenchFault]
 
 EARLY_PULL = 0.3  # "early" in the deadlift = until the bar has covered this fraction of its rise
 
@@ -81,11 +82,16 @@ class SquatSummary(_Model):
 
 
 class FeedbackItem(_Model):
-    flag: SquatFault | DeadliftFault
+    flag: SquatFault | DeadliftFault | BenchFault
     reps: list[int] = Field(description="Reps with this flag.")
     worst: float = Field(description="The worst value among those reps, in the rep's own units.")
     limit: float = Field(description="The rules threshold the value crossed.")
-    unit: Literal["deg", "thigh"] = Field(description="Degrees, or thigh lengths (ADR 0005).")
+    unit: Literal["deg", "thigh", "torso", "pct"] = Field(
+        description=(
+            "Degrees, thigh lengths (ADR 0005), torso lengths (bench) or percent of the set's "
+            "median bar travel (bench short_range)."
+        )
+    )
     cue: str | None = Field(description="One cue from the rules file; null when it has none.")
 
 
@@ -180,6 +186,16 @@ class BenchRep(_Model):
     ascent_s: float
     ascent_slowdown_pct: float = Field(
         description="How much slower this ascent is than the fastest ascent of the set."
+    )
+    bottom_pause_s: float = Field(description="Time the bar stays within 0.05 torso of its lowest.")
+    range_pct: float = Field(
+        description=(
+            "Bar travel as a percent of the set's median travel (reps that can be judged). "
+            "Relative, because the camera angle changes the travel seen in the image."
+        )
+    )
+    hip_rise: float = Field(
+        description="How far the hips rose during the rep, in torso lengths (shoulder to hip)."
     )
     confidence: float = Field(ge=0, le=1)
     view_width_ratio: float | None = Field(description="See SquatRep.view_width_ratio.")

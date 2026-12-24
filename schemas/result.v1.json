@@ -36,6 +36,21 @@
           "title": "Ascent Slowdown Pct",
           "type": "number"
         },
+        "bottom_pause_s": {
+          "description": "Time the bar stays within 0.05 torso of its lowest.",
+          "title": "Bottom Pause S",
+          "type": "number"
+        },
+        "range_pct": {
+          "description": "Bar travel as a percent of the set's median travel (reps that can be judged). Relative, because the camera angle changes the travel seen in the image.",
+          "title": "Range Pct",
+          "type": "number"
+        },
+        "hip_rise": {
+          "description": "How far the hips rose during the rep, in torso lengths (shoulder to hip).",
+          "title": "Hip Rise",
+          "type": "number"
+        },
         "confidence": {
           "maximum": 1,
           "minimum": 0,
@@ -58,7 +73,9 @@
           "items": {
             "enum": [
               "low_confidence",
-              "wrong_view"
+              "wrong_view",
+              "short_range",
+              "hips_off_bench"
             ],
             "type": "string"
           },
@@ -74,6 +91,9 @@
         "descent_s",
         "ascent_s",
         "ascent_slowdown_pct",
+        "bottom_pause_s",
+        "range_pct",
+        "hip_rise",
         "confidence",
         "view_width_ratio",
         "flags"
@@ -388,6 +408,13 @@
                 "bar_drift"
               ],
               "type": "string"
+            },
+            {
+              "enum": [
+                "short_range",
+                "hips_off_bench"
+              ],
+              "type": "string"
             }
           ],
           "title": "Flag"
@@ -411,10 +438,12 @@
           "type": "number"
         },
         "unit": {
-          "description": "Degrees, or thigh lengths (ADR 0005).",
+          "description": "Degrees, thigh lengths (ADR 0005), torso lengths (bench) or percent of the set's median bar travel (bench short_range).",
           "enum": [
             "deg",
-            "thigh"
+            "thigh",
+            "torso",
+            "pct"
           ],
           "title": "Unit",
           "type": "string"
