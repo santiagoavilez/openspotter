@@ -55,6 +55,12 @@ FAULTS = {
 }
 UNITS = {"deg": "°", "thigh": " thigh", "torso": " torso", "pct": "%"}
 CONTROL = re.compile(r"[\x00-\x1f\x7f]")
+# A note this exporter wrote, and nothing else: the cue is one sentence ending in "." or "…".
+GENERATED = re.compile(
+    r"openspotter: (?:\d+ of \d+ reps judged, no flags \((?:draft|reviewed) limits\)\."
+    r"|[^()]+ on \d+ of \d+ reps \(worst [^,()]+, (?:draft )?limit [^,()]+\)\."
+    r"(?: Cue: [^.…]*[.…])?)"
+)
 
 Send = Callable[[str, str, str, Any], tuple[int, Any]]
 
@@ -194,11 +200,11 @@ def merged_note(old: Any, result: dict[str, Any]) -> str:
     """The set's new note: ours replaces ours, and goes after the person's own when it fits,
     with the cue shortened or dropped to make room; never the person's text cut."""
     old = _clean(old or "")
-    if not old or old.startswith("openspotter"):
+    if not old or GENERATED.fullmatch(old):
         return note_line(result)
-    # shortcut: a person's note that itself holds " openspotter:" loses what follows it.
-    at = old.rfind(" openspotter:")
-    own = old[:at] if at >= 0 else old
+    # Our line after the person's own text is replaced; any other text is theirs and is kept.
+    at = old.rfind(" openspotter: ")
+    own = old[:at] if at >= 0 and GENERATED.fullmatch(old[at + 1 :]) else old
     try:
         return f"{own} {note_line(result, SET_NOTE_MAX - width(own) - 1)}"
     except ExportError as e:  # note_line already passed its checks: only the room is short

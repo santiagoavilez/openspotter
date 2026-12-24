@@ -204,7 +204,7 @@ def test_warmups_follow_openGym(warmup, counted):
 def test_our_note_is_replaced_and_the_persons_note_is_kept():
     server = FakeServer()
     sets = server.state["workouts"][1]["entries"][1]["sets"]
-    sets[2]["note"] = "openspotter: old line"
+    sets[2]["note"] = opengym.note_line(result(feedback=[HIPS]))
     sets[1]["note"] = "grip slipped"
     opengym.export(result(), "http://localhost", "t", send=server)
     assert server.squat_sets()[2]["note"] == NOTE
@@ -255,6 +255,35 @@ def test_with_two_filmed_sets_the_reps_decide_among_them_only():
     sets[1]["r"] = 4
     _, n, _ = opengym.export(result(reps=4), "http://localhost", "t", send=server)
     assert n == 1
+
+
+@pytest.mark.parametrize(
+    "theirs",
+    [
+        "openspotter flagged my hips, felt fine",
+        "openspotter: was wrong here, I hit depth",
+        f"{NOTE} felt heavy",
+        f"grip slipped {NOTE} felt heavy",
+        "openspotter: hips rose first on 2 of 4 reps (worst 14.2°, draft limit 10°). Cue: Up. ok",
+    ],
+)
+def test_text_the_person_wrote_is_never_dropped(theirs):
+    server = FakeServer()
+    server.state["workouts"][1]["entries"][1]["sets"][2]["note"] = theirs
+    try:
+        opengym.export(result(feedback=[HIPS]), "http://localhost", "t", send=server)
+    except opengym.ExportError:
+        assert [c[0] for c in server.calls] == ["GET"]
+        return
+    assert server.squat_sets()[2]["note"].startswith(f"{theirs} openspotter: hips rose first")
+
+
+def test_only_our_generated_lines_are_replaced():
+    shortened = opengym.note_line(result(feedback=[{**HIPS, "cue": "Drive up " * 20}]))
+    assert shortened.endswith("…")
+    for ours in (NOTE, opengym.note_line(result(feedback=[HIPS])), shortened):
+        assert opengym.merged_note(ours, result()) == NOTE
+        assert opengym.merged_note(f"grip slipped {ours}", result()) == f"grip slipped {NOTE}"
 
 
 def test_a_persons_note_that_leaves_no_room_is_never_overwritten():
