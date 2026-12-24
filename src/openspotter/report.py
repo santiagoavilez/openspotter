@@ -1,6 +1,6 @@
 """A plain-text report of a result, from templates: no model, no network."""
 
-from openspotter.models import DeadliftResult, SquatResult
+from openspotter.models import Result
 
 # What each fault means in words, and the rep field its value comes from.
 FAULTS = {
@@ -23,7 +23,7 @@ def _reps(ns: list[int]) -> str:
     return "reps " + ", ".join(map(str, ns[:-1])) + f" and {ns[-1]}"
 
 
-def text_report(result: SquatResult | DeadliftResult) -> str:
+def text_report(result: Result) -> str:
     protocol = f"protocol/{result.lift}-{result.view}.md"
     limits = "draft limits, not reviewed by coaches"
     if result.rules.status == "reviewed":

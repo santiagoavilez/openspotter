@@ -13,6 +13,7 @@ SquatFault = Literal["shallow_depth", "torso_lean"]
 DeadliftFault = Literal["hips_rise_first", "bar_drift"]
 SquatFlag = Literal[GateFlag, SquatFault]
 DeadliftFlag = Literal[GateFlag, DeadliftFault]
+BenchFlag = GateFlag  # no bench faults yet: reps are counted and timed
 
 EARLY_PULL = 0.3  # "early" in the deadlift = until the bar has covered this fraction of its rise
 
@@ -170,5 +171,40 @@ class DeadliftResult(_ResultBase):
     )
 
 
-AnalysisResult = Annotated[SquatResult | DeadliftResult, Field(discriminator="lift")]
-RESULT_ADAPTER: TypeAdapter[SquatResult | DeadliftResult] = TypeAdapter(AnalysisResult)
+class BenchRep(_Model):
+    n: int = Field(ge=1)
+    start_s: float = Field(description="Last frame at lockout before the bar comes down.")
+    bottom_s: float = Field(description="Lowest bar position; the wrist approximates the bar.")
+    end_s: float = Field(description="Back at lockout.")
+    descent_s: float
+    ascent_s: float
+    ascent_slowdown_pct: float = Field(
+        description="How much slower this ascent is than the fastest ascent of the set."
+    )
+    confidence: float = Field(ge=0, le=1)
+    view_width_ratio: float | None = Field(description="See SquatRep.view_width_ratio.")
+    flags: list[BenchFlag]
+    # Exact bottom frame (bottom_s is rounded). Not part of the JSON.
+    _frame: int | None = PrivateAttr(default=None)
+
+
+class BenchSummary(_Model):
+    reps: int
+    low_confidence: int
+    wrong_view: int
+
+
+class BenchResult(_ResultBase):
+    lift: Literal["bench"]
+    view: Literal["diagonal"]
+    side_used: Side
+    video: VideoInfo
+    rules: RulesInfo
+    reps: list[BenchRep]
+    summary: BenchSummary
+    feedback: list[FeedbackItem] = Field(default=[], description="See SquatResult.feedback.")
+
+
+Result = SquatResult | DeadliftResult | BenchResult
+AnalysisResult = Annotated[Result, Field(discriminator="lift")]
+RESULT_ADAPTER: TypeAdapter[Result] = TypeAdapter(AnalysisResult)

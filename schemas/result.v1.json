@@ -1,5 +1,180 @@
 {
   "$defs": {
+    "BenchRep": {
+      "additionalProperties": false,
+      "properties": {
+        "n": {
+          "minimum": 1,
+          "title": "N",
+          "type": "integer"
+        },
+        "start_s": {
+          "description": "Last frame at lockout before the bar comes down.",
+          "title": "Start S",
+          "type": "number"
+        },
+        "bottom_s": {
+          "description": "Lowest bar position; the wrist approximates the bar.",
+          "title": "Bottom S",
+          "type": "number"
+        },
+        "end_s": {
+          "description": "Back at lockout.",
+          "title": "End S",
+          "type": "number"
+        },
+        "descent_s": {
+          "title": "Descent S",
+          "type": "number"
+        },
+        "ascent_s": {
+          "title": "Ascent S",
+          "type": "number"
+        },
+        "ascent_slowdown_pct": {
+          "description": "How much slower this ascent is than the fastest ascent of the set.",
+          "title": "Ascent Slowdown Pct",
+          "type": "number"
+        },
+        "confidence": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Confidence",
+          "type": "number"
+        },
+        "view_width_ratio": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "See SquatRep.view_width_ratio.",
+          "title": "View Width Ratio"
+        },
+        "flags": {
+          "items": {
+            "enum": [
+              "low_confidence",
+              "wrong_view"
+            ],
+            "type": "string"
+          },
+          "title": "Flags",
+          "type": "array"
+        }
+      },
+      "required": [
+        "n",
+        "start_s",
+        "bottom_s",
+        "end_s",
+        "descent_s",
+        "ascent_s",
+        "ascent_slowdown_pct",
+        "confidence",
+        "view_width_ratio",
+        "flags"
+      ],
+      "title": "BenchRep",
+      "type": "object"
+    },
+    "BenchResult": {
+      "additionalProperties": false,
+      "properties": {
+        "schema": {
+          "const": "openspotter.result.v1",
+          "default": "openspotter.result.v1",
+          "title": "Schema",
+          "type": "string"
+        },
+        "tool_version": {
+          "title": "Tool Version",
+          "type": "string"
+        },
+        "lift": {
+          "const": "bench",
+          "title": "Lift",
+          "type": "string"
+        },
+        "view": {
+          "const": "diagonal",
+          "title": "View",
+          "type": "string"
+        },
+        "side_used": {
+          "enum": [
+            "left",
+            "right"
+          ],
+          "title": "Side Used",
+          "type": "string"
+        },
+        "video": {
+          "$ref": "#/$defs/VideoInfo"
+        },
+        "rules": {
+          "$ref": "#/$defs/RulesInfo"
+        },
+        "reps": {
+          "items": {
+            "$ref": "#/$defs/BenchRep"
+          },
+          "title": "Reps",
+          "type": "array"
+        },
+        "summary": {
+          "$ref": "#/$defs/BenchSummary"
+        },
+        "feedback": {
+          "default": [],
+          "description": "See SquatResult.feedback.",
+          "items": {
+            "$ref": "#/$defs/FeedbackItem"
+          },
+          "title": "Feedback",
+          "type": "array"
+        }
+      },
+      "required": [
+        "tool_version",
+        "lift",
+        "view",
+        "side_used",
+        "video",
+        "rules",
+        "reps",
+        "summary"
+      ],
+      "title": "BenchResult",
+      "type": "object"
+    },
+    "BenchSummary": {
+      "additionalProperties": false,
+      "properties": {
+        "reps": {
+          "title": "Reps",
+          "type": "integer"
+        },
+        "low_confidence": {
+          "title": "Low Confidence",
+          "type": "integer"
+        },
+        "wrong_view": {
+          "title": "Wrong View",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "reps",
+        "low_confidence",
+        "wrong_view"
+      ],
+      "title": "BenchSummary",
+      "type": "object"
+    },
     "DeadliftRep": {
       "additionalProperties": false,
       "properties": {
@@ -535,6 +710,7 @@
   },
   "discriminator": {
     "mapping": {
+      "bench": "#/$defs/BenchResult",
       "deadlift": "#/$defs/DeadliftResult",
       "squat": "#/$defs/SquatResult"
     },
@@ -546,6 +722,9 @@
     },
     {
       "$ref": "#/$defs/DeadliftResult"
+    },
+    {
+      "$ref": "#/$defs/BenchResult"
     }
   ]
 }

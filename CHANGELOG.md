@@ -11,6 +11,11 @@
 - `openspotter analyze --format text`: a plain report (main fix, cue, each rep, reps not judged
   pointing to the protocol), from templates, no model. `--out` still writes the JSON. Default
   stays `json`.
+- Bench press, filmed diagonally from the feet end (`--lift bench --view diagonal`): reps are
+  counted and timed (descent, ascent, slowdown), no faults yet. Lengths are in torso lengths.
+  Frames with a skeleton mirrored head to feet, or with the hips away from the bench (someone
+  else tracked, the camera moving), are dropped and lower that rep's confidence. Rules in
+  `rules/bench.yaml` (draft).
 
 ## 0.1.1 - 2026-12-23
 

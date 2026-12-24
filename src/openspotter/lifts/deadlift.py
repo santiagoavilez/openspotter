@@ -50,7 +50,7 @@ def analyze(seq: PoseSequence, rules: DeadliftRules, cfg: DetectionConfig) -> De
     shoulder, hip, wrist = t.joints["shoulder"], t.joints["hip"], t.joints["wrist"]
     fps = seq.fps
     window = round(cfg.smooth_s * fps)
-    bar_rise = excursion_signal(wrist[:, 1], t.thigh, fps, cfg, downward=False)
+    bar_rise = excursion_signal(wrist[:, 1], t.scale, fps, cfg, downward=False)
     bar_x = moving_average(wrist[:, 0], window)
     # np.gradient needs two samples; a one-frame clip has no motion (and no reps).
     bar_speed = np.gradient(bar_rise) * fps if len(bar_rise) > 1 else np.zeros_like(bar_rise)
@@ -78,7 +78,7 @@ def analyze(seq: PoseSequence, rules: DeadliftRules, cfg: DetectionConfig) -> De
         early = first_index_reaching(bar_rise, s, lock, EARLY_PULL)
         torso_liftoff = torso_angle_deg(shoulder[s], hip[s])
         torso_change = torso_angle_deg(shoulder[early], hip[early]) - torso_liftoff
-        drift = horizontal_drift(bar_x, s, lock, t.thigh)
+        drift = horizontal_drift(bar_x, s, lock, t.scale)
         flags: list[DeadliftFlag] = [*gate_flags(confidence, ratio, rules)]
         if not flags:
             if torso_change > rules.hips.max_torso_increase_deg:

@@ -71,7 +71,7 @@ def test_keyframe_is_the_measured_frame_at_high_frame_rate(
 
     t = prepare(seq, CORE_JOINTS)
     i = read[0]
-    margin = depth_margin(t.joints["hip"][i], t.joints["knee"][i], t.thigh)
+    margin = depth_margin(t.joints["hip"][i], t.joints["knee"][i], t.scale)
     rep = result.reps[0]
     assert isinstance(rep, SquatRep)
     assert round(margin, 3) == rep.depth_margin  # the frame the depth was measured on

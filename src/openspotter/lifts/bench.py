@@ -1,0 +1,93 @@
+"""Barbell bench press, diagonal view from the feet end. The wrist stands in for the bar.
+
+Lengths are in torso lengths (shoulder to hip): the lifter lies still, so the torso is a steadier
+unit than the thigh when the camera looks along the bench.
+"""
+
+import numpy as np
+
+from openspotter import __version__
+from openspotter.lifts.common import finite, gate_flags, prepare, rep_quality, video_info
+from openspotter.metrics import ascent_slowdown_pct
+from openspotter.models import BenchRep, BenchResult, BenchSummary, RulesInfo
+from openspotter.pose.base import JOINTS as LANDMARKS
+from openspotter.pose.base import FramePose, PoseSequence
+from openspotter.reps import DetectionConfig, detect_reps, excursion_signal
+from openspotter.rules import BenchRules
+
+JOINTS = ["shoulder", "elbow", "wrist", "hip"]
+# Draft, tuned on four diagonal clips. Between reps the bar often pauses short of the full
+# lockout, so a rep ends farther from the rest position than in the squat (top_band 0.10 merged
+# reps); enter stays above top_band.
+DETECTION = DetectionConfig(top_band=0.2, enter=0.3)
+# A frame whose hips are farther than this (torso lengths) from where they lie for most of the
+# set is not the lifter on the bench: someone else in the frame, or the camera moving.
+MAX_HIP_SHIFT = 0.75
+
+
+def _mid(f: FramePose, joint: str) -> np.ndarray:
+    left, right = LANDMARKS[joint]
+    return (f.xy[left] + f.xy[right]) / 2
+
+
+def steady_lifter(seq: PoseSequence) -> PoseSequence:
+    """Drop the frames that cannot be the lifter lying on the bench: a skeleton mirrored head to
+    feet (its torso points the other way) or hips away from the bench. Dropped frames are
+    interpolated and lower the confidence of the rep they fall in."""
+    found = [f for f in seq.frames if f]
+    if not found:
+        return seq
+    torso = np.array([_mid(f, "shoulder") - _mid(f, "hip") for f in found])
+    direction = np.median(torso, axis=0)
+    bench = np.median([_mid(f, "hip") for f in found], axis=0)
+    limit = MAX_HIP_SHIFT * float(np.median(np.linalg.norm(torso, axis=1)))
+
+    def lifter(f: FramePose) -> bool:
+        pointing = float(np.dot(_mid(f, "shoulder") - _mid(f, "hip"), direction)) > 0
+        return pointing and float(np.linalg.norm(_mid(f, "hip") - bench)) <= limit
+
+    return PoseSequence(fps=seq.fps, frames=[f if f and lifter(f) else None for f in seq.frames])
+
+
+def analyze(seq: PoseSequence, rules: BenchRules, cfg: DetectionConfig) -> BenchResult:
+    seq = steady_lifter(seq)
+    t = prepare(seq, JOINTS, scale=("shoulder", "hip"), side_joints=JOINTS)
+    fps = seq.fps
+    # Bar height over the hip, which lies still on the bench: a moving camera moves both.
+    bar = t.joints["wrist"][:, 1] - t.joints["hip"][:, 1]
+    windows = detect_reps(excursion_signal(bar, t.scale, fps, cfg), fps, cfg)
+    fastest_ascent = min(((w.end - w.peak) / fps for w in windows), default=1.0)
+
+    reps: list[BenchRep] = []
+    for n, w in enumerate(windows, start=1):
+        confidence, ratio = rep_quality(t, w.start, w.end)
+        ascent_s = (w.end - w.peak) / fps
+        rep = BenchRep(
+            n=n,
+            start_s=round(w.start / fps, 2),
+            bottom_s=round(w.peak / fps, 2),
+            end_s=round(w.end / fps, 2),
+            descent_s=round((w.peak - w.start) / fps, 2),
+            ascent_s=round(ascent_s, 2),
+            ascent_slowdown_pct=round(ascent_slowdown_pct(ascent_s, fastest_ascent), 1),
+            confidence=round(confidence, 2),
+            view_width_ratio=finite(ratio, 2),
+            flags=gate_flags(confidence, ratio, rules),
+        )
+        rep._frame = w.peak
+        reps.append(rep)
+
+    return BenchResult(
+        tool_version=__version__,
+        lift="bench",
+        view="diagonal",
+        side_used=t.side,
+        video=video_info(seq),
+        rules=RulesInfo(version=rules.version, status=rules.status),
+        reps=reps,
+        summary=BenchSummary(
+            reps=len(reps),
+            low_confidence=sum("low_confidence" in r.flags for r in reps),
+            wrong_view=sum("wrong_view" in r.flags for r in reps),
+        ),
+    )

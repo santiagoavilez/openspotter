@@ -39,11 +39,11 @@ class RepWindow:
     end: int  # first frame back at the rest position
 
 
-def choose_side(seq: PoseSequence) -> Side:
-    """The side whose shoulder, hip, knee and ankle are most visible on average."""
+def choose_side(seq: PoseSequence, joints: list[str] = CORE_JOINTS) -> Side:
+    """The side whose `joints` are most visible on average."""
 
     def mean_visibility(side: Side) -> float:
-        return float(visibility_track(seq, CORE_JOINTS, side).mean())
+        return float(visibility_track(seq, joints, side).mean())
 
     return "left" if mean_visibility("left") >= mean_visibility("right") else "right"
 
@@ -65,9 +65,9 @@ def visibility_track(seq: PoseSequence, joints: list[str], side: Side) -> np.nda
     return np.array([f.visibility[idx].mean() if f else 0.0 for f in seq.frames])
 
 
-def thigh_length(hip: np.ndarray, knee: np.ndarray) -> float:
-    # Median over the whole video: robust to frames where the thigh is foreshortened.
-    return float(np.median(np.linalg.norm(hip - knee, axis=1)))
+def segment_length(a: np.ndarray, b: np.ndarray) -> float:
+    # Median over the whole video: robust to frames where the segment is foreshortened.
+    return float(np.median(np.linalg.norm(a - b, axis=1)))
 
 
 def moving_average(x: np.ndarray, window: int) -> np.ndarray:

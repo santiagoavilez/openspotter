@@ -71,11 +71,16 @@ class DeadliftRules(BaseRules):
     cues: dict[DeadliftFault, str] = {}  # see SquatRules.cues
 
 
-Rules = Annotated[SquatRules | DeadliftRules, Field(discriminator="lift")]
-_ADAPTER: TypeAdapter[SquatRules | DeadliftRules] = TypeAdapter(Rules)
+class BenchRules(BaseRules):
+    lift: Literal["bench"]
 
 
-def load_rules(path: Path) -> SquatRules | DeadliftRules:
+AnyRules = SquatRules | DeadliftRules | BenchRules
+Rules = Annotated[AnyRules, Field(discriminator="lift")]
+_ADAPTER: TypeAdapter[AnyRules] = TypeAdapter(Rules)
+
+
+def load_rules(path: Path) -> AnyRules:
     """Raises OSError, UnicodeError, yaml.YAMLError or pydantic.ValidationError."""
     with path.open(encoding="utf-8") as f:
         return _ADAPTER.validate_python(yaml.safe_load(f))

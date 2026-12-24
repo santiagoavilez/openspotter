@@ -114,3 +114,87 @@ def deadlift_sequence(
         sink = camera_drift * THIGH * i / max(1, len(progress) - 1)
         frames.append(FramePose(xy=f.xy + np.array([0.0, sink]), visibility=f.visibility))
     return PoseSequence(fps=fps, frames=frames)
+
+
+BENCH_HIP = np.array([500.0, 800.0])
+BENCH_TORSO = np.array([150.0, -200.0])  # hip -> shoulder, filmed diagonally from the feet end
+BENCH_LOCKOUT = np.array([40.0, -220.0])  # shoulder -> wrist with the arms locked
+BENCH_TRAVEL = 0.9  # torso lengths from lockout to the chest
+RACK = np.array([-60.0, 0.25 * TORSO])  # lockout -> wrist on the hooks: lower and toward the head
+
+
+def bench_frame(p: float, rack: float = 0.0, flipped: bool = False) -> FramePose:
+    """Bar at progress `p` (0 lockout, 1 chest), `rack` of the way from lockout to the hooks.
+
+    `flipped` mirrors the skeleton head to feet, as MediaPipe sometimes does on a bench."""
+    xy = np.zeros((NUM_LANDMARKS, 2))
+    shoulder = BENCH_HIP + BENCH_TORSO
+    wrist = shoulder + BENCH_LOCKOUT + rack * RACK + np.array([0.0, p * BENCH_TRAVEL * TORSO])
+    points = {"hip": BENCH_HIP, "shoulder": shoulder, "wrist": wrist}
+    points["elbow"] = (shoulder + wrist) / 2 + np.array([60.0, 0.0])
+    points["knee"] = BENCH_HIP + np.array([-120.0, 150.0])
+    points["ankle"] = points["knee"] + np.array([0.0, 200.0])
+    if flipped:
+        points = {j: 2 * BENCH_HIP - pt for j, pt in points.items()}
+    for s in ("left", "right"):
+        for j, pt in points.items():
+            xy[joint_index(j, s)] = pt
+    for j in points:  # a diagonal view: the far side shows half a torso length away
+        xy[joint_index(j, "left")] += np.array([0.5 * TORSO, 0.0])
+    vis = np.full(NUM_LANDMARKS, 0.3)
+    for j in points:
+        vis[joint_index(j, "right")] = 0.95
+    return FramePose(xy=xy, visibility=vis)
+
+
+def bench_sequence(
+    reps: int,
+    fps: float = 30.0,
+    unrack: bool = False,
+    flip: tuple[float, float] | None = None,
+    pan_at: float | None = None,
+    stranger: tuple[float, float] | None = None,
+) -> PoseSequence:
+    """`unrack`: start and end with the bar on the hooks. `flip`: (start, end) seconds with a
+    flipped skeleton. `pan_at`: the camera pans down and back for 1 s from this second.
+    `stranger`: (start, end) seconds where someone standing beside the bench is tracked."""
+    rep = list((1 - np.cos(np.linspace(0, 2 * np.pi, int(2 * fps)))) / 2)
+    move = list(np.linspace(1, 0, int(fps)))
+    rest = [0.0] * int(fps)
+    racks = [1.0] * int(fps) + move if unrack else []
+    progress = [0.0] * len(racks) + rest
+    rack = racks + [0.0] * len(rest)
+    for _ in range(reps):
+        progress += rep + rest
+        rack += [0.0] * (len(rep) + len(rest))
+    progress += rest  # 2 s at lockout after the last rep
+    rack += [0.0] * len(rest)
+    if unrack:
+        progress += [0.0] * 2 * int(fps)
+        rack += move[::-1] + [1.0] * int(fps)
+    frames: list[FramePose | None] = []
+    for i, (p, r) in enumerate(zip(progress, rack, strict=True)):
+        t = i / fps
+        f = bench_frame(p, r, flip is not None and flip[0] <= t < flip[1])
+        if pan_at is not None and pan_at <= t <= pan_at + 1:
+            slide = 2 * TORSO * np.sin(np.pi * (t - pan_at))
+            f = FramePose(xy=f.xy + np.array([0.0, slide]), visibility=f.visibility)
+        if stranger is not None and stranger[0] <= t < stranger[1]:
+            f = standing_frame()
+        frames.append(f)
+    return PoseSequence(fps=fps, frames=frames)
+
+
+def standing_frame() -> FramePose:
+    """Someone standing three torso lengths beside the bench, arms hanging."""
+    hip = BENCH_HIP + np.array([3 * TORSO, 0.0])
+    points = {"hip": hip, "shoulder": hip + np.array([0.0, -TORSO])}
+    points["elbow"] = points["shoulder"] + np.array([0.0, 0.5 * TORSO])
+    points["wrist"] = hip + np.array([0.0, 0.3 * TORSO])
+    points["knee"] = hip + np.array([0.0, THIGH])
+    points["ankle"] = points["knee"] + np.array([0.0, THIGH])
+    xy = np.zeros((NUM_LANDMARKS, 2))
+    for s in ("left", "right"):
+        for j, pt in points.items():
+            xy[joint_index(j, s)] = pt
+    return FramePose(xy=xy, visibility=np.full(NUM_LANDMARKS, 0.95))

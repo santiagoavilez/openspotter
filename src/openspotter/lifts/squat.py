@@ -21,14 +21,14 @@ def analyze(seq: PoseSequence, rules: SquatRules, cfg: DetectionConfig) -> Squat
     t = prepare(seq, CORE_JOINTS)
     shoulder, hip, knee, ankle = (t.joints[j] for j in CORE_JOINTS)
     fps = seq.fps
-    windows = detect_reps(excursion_signal(hip[:, 1], t.thigh, fps, cfg), fps, cfg)
+    windows = detect_reps(excursion_signal(hip[:, 1], t.scale, fps, cfg), fps, cfg)
     fastest_ascent = min(((w.end - w.peak) / fps for w in windows), default=1.0)
 
     reps: list[SquatRep] = []
     for n, w in enumerate(windows, start=1):
         b = w.peak
         confidence, ratio = rep_quality(t, w.start, w.end)
-        margin = depth_margin(hip[b], knee[b], t.thigh)
+        margin = depth_margin(hip[b], knee[b], t.scale)
         torso = torso_angle_deg(shoulder[b], hip[b])
         knee_angle = angle_deg(hip[b], knee[b], ankle[b])
         flags: list[SquatFlag] = [*gate_flags(confidence, ratio, rules, (knee_angle, margin))]
