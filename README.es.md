@@ -248,11 +248,17 @@ Si algo te duele, consulta a un profesional.
   comparación con Claude Code solo, sin el plugin. Los números van en este README.
 - **M4:** exportador opcional a openGym (`exporters/opengym.py`, con un token de Workouts). El
   núcleo no se toca. Registras la sesión en openGym como siempre, filmas una serie y después
-  agregas su resumen de técnica como nota en ese ejercicio; los pesos y las series quedan como
-  los registraste. El video nunca sale de tu máquina: el exportador lee la parte de tu perfil que
+  pones su corrección principal como nota de esa serie, por ejemplo `openspotter: hips rose first
+  on 2 of 3 reps (worst 14°, draft limit 10°). Cue: Chest and hips up together.` (la nota está en
+  inglés por ahora); los pesos y las reps quedan como los registraste. La serie es `--set N`
+  (series de trabajo desde 1, sin contar la entrada en calor), si no la única serie de trabajo con
+  video, si no la única hecha con las reps detectadas; si no, lista las series y pregunta. Una
+  nota tuya nunca se pisa: la línea va después, con la indicación acortada para entrar en 140
+  caracteres, y no se escribe nada si ni así entra. El video
+  nunca sale de tu máquina: el exportador lee la parte de tu perfil que
   el token puede ver desde el servidor de openGym que indiques y la vuelve a escribir ahí con la
   nota agregada (`https://` salvo que el servidor esté en esta máquina):
-  `uv run --env-file .env python -m exporters.opengym result.json [--date YYYY-MM-DD]`
+  `uv run --env-file .env python -m exporters.opengym result.json [--date YYYY-MM-DD] [--set N]`
   con `OPENGYM_TOKEN` (y opcionalmente `OPENGYM_URL`, por defecto `http://localhost:8080`) en un
   `.env` copiado de `.env.example`; por defecto, la última sesión; `--exercise ID` para un
   ejercicio personalizado.
