@@ -208,8 +208,10 @@ Las decisiones de producto y sus tradeoffs están en [docs/adr](docs/adr/README.
 ## Privacidad
 
 El video se procesa localmente y nunca se sube. Lo único que se descarga es el modelo de pose.
-La skill de Claude Code abre los keyframes anotados (un JPG por repetición) para verificar los
-puntos detectados, así que Claude ve esos cuadros como cualquier imagen que compartas en un chat.
+La skill de Claude Code responde solo con el JSON. Escribe los keyframes anotados (un JPG por
+repetición) en una carpeta temporal local, pero no los abre salvo que se lo pidas. Antes de
+abrirlos te avisa que son cuadros completos, con todas las caras que aparezcan, y que se envían al
+proveedor del modelo como cualquier imagen que compartas en un chat.
 
 ## Limitaciones
 

@@ -32,6 +32,10 @@
 
 ### Changed
 
+- The Claude Code skill leads with `feedback[0]` and its cue instead of improvising a
+  correction, and answers from the JSON alone. It no longer opens the keyframes on its own:
+  they are full frames, every face in them included, so it opens them only when asked and
+  after warning that they go to the model provider.
 - The openGym exporter writes the note on the analysed set, not on the exercise: the main fix
   from `feedback` (what was flagged, on how many of the judged reps, the worst value against the
   limit, the cue), or "N of M reps judged, no flags" when nothing fired, in at most 140

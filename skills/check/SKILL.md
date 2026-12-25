@@ -37,11 +37,18 @@ The video never leaves the user's machine. Never upload it, never send it to any
    keyframes failed, so answer from the JSON without them), `3` nobody detected (ask to re-record following
    the protocol for the lift: `${CLAUDE_PLUGIN_ROOT}/protocol/<lift>-<view>.md`), `4` the pose
    model could not be downloaded (first run needs network once; show the error).
-4. **Read the JSON and look at the keyframes** (`<tmpdir>/rep_NN.jpg`, one per rep with the
-   skeleton drawn: the bottom of a squat or a bench press, the liftoff of a deadlift). Use them to sanity-check the
-   landmarks, not to measure anything.
-5. **Answer rep by rep.** Lead with **one main correction** for the set, then for each rep give the
-   numbers from the JSON and its `confidence`:
+4. **Read the JSON only.** Do not open the keyframes (`<tmpdir>/rep_NN.jpg`, one per rep with
+   the skeleton drawn): they are full video frames, so opening one sends every face in it, the
+   lifter's and anyone else's, to the model provider. Open them only when the user asks to see
+   them or asks you to check the landmarks. Before opening any, warn in one sentence that the
+   images will be sent to the model provider, and open them only after the user confirms. If
+   you cannot read images, say so and stay with the JSON. Keyframes are for sanity-checking the
+   landmarks, never for measuring anything.
+5. **Answer rep by rep.** Lead with the main correction: `feedback[0]`, the flag on the most reps.
+   Say how many reps have it and the worst value against its limit, then give its `cue`. Use that
+   cue, do not improvise another; if `cue` is `null`, describe the flag without one. If
+   `feedback` is empty and some rep was judged, say no judged rep crossed a limit. Then for each rep give the numbers from the
+   JSON and its `confidence`:
    - squat: `depth_margin`, `depth_ok`, `knee_angle_min_deg`, `torso_angle_bottom_deg`,
      `descent_s`, `ascent_s`, `ascent_slowdown_pct`.
    - deadlift: `torso_angle_liftoff_deg`, `torso_angle_change_early_deg` (positive = hips rising

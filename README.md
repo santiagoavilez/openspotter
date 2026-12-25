@@ -203,8 +203,10 @@ The product decisions and their tradeoffs are recorded in [docs/adr](docs/adr/RE
 ## Privacy
 
 The video is processed locally and is never uploaded. The only download is the pose model.
-Note that the Claude Code skill opens the annotated keyframes (one JPG per rep) to sanity-check
-the landmarks, so those frames are seen by Claude like any image you share in a chat.
+The Claude Code skill answers from the JSON alone. It writes the annotated keyframes (one JPG per
+rep) to a local temp dir but does not open them unless you ask. Before opening them it warns you
+that they are full frames, every face in them included, and that they will be sent to the model
+provider like any image you share in a chat.
 
 ## Limitations
 
