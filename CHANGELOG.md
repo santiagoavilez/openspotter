@@ -29,6 +29,9 @@
   Filming protocol in `protocol/bench-diagonal.md` (nobody else in frame). The skill takes
   bench videos, and the openGym exporter notes them on the bench press entry (`0025`, or its
   pause, wide and close-grip variants; incline and decline are left out).
+- `untracked` in the bench result (new field, also in the text report): the stretches of a second
+  or more where the lifter was not seen, so reps may be missing. A bench rep is not counted when
+  less than half of its travel was really seen; before, following a spotter could make one up.
 
 ### Changed
 

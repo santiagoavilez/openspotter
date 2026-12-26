@@ -17,7 +17,14 @@ from openspotter.lifts.common import (
     video_info,
 )
 from openspotter.metrics import ascent_slowdown_pct
-from openspotter.models import BenchFlag, BenchRep, BenchResult, BenchSummary, RulesInfo
+from openspotter.models import (
+    BenchFlag,
+    BenchRep,
+    BenchResult,
+    BenchSummary,
+    RulesInfo,
+    TimeSpan,
+)
 from openspotter.pose.base import JOINTS as LANDMARKS
 from openspotter.pose.base import FramePose, PoseSequence
 from openspotter.reps import (
@@ -41,6 +48,10 @@ DETECTION = DetectionConfig(top_band=0.2, enter=0.3, min_travel=0.35)
 MAX_HIP_SHIFT = 0.75
 # The bar is "paused" while it stays this close (torso lengths) to its lowest point.
 PAUSE_BAND = 0.05
+# At least this share of a rep's travel must come from frames that show the lifter; the rest is
+# interpolated. On the diagonal clips real reps measured 0.77 or more, a made-up one 0.38.
+MIN_SEEN_TRAVEL = 0.5
+MIN_UNTRACKED_S = 1.0  # shorter gaps are interpolated and not reported
 
 
 def _mid(f: FramePose, joint: str) -> np.ndarray:
@@ -80,6 +91,23 @@ def _pause(excursion: np.ndarray, w: RepWindow) -> tuple[int, int]:
     return first, last
 
 
+def _seen_travel(excursion: np.ndarray, seen: np.ndarray, w: RepWindow) -> float:
+    """Share of the rep's travel covered by the frames in `seen`."""
+    rep = excursion[w.start : w.end + 1]
+    shown = rep[seen[w.start : w.end + 1]]
+    return float(np.ptp(shown) / np.ptp(rep)) if len(shown) else 0.0
+
+
+def _untracked(seq: PoseSequence) -> list[TimeSpan]:
+    missing = [0, *(f is None for f in seq.frames), 0]
+    edges = np.flatnonzero(np.diff(missing))
+    return [
+        TimeSpan(start_s=round(a / seq.fps, 2), end_s=round(b / seq.fps, 2))
+        for a, b in zip(edges[::2], edges[1::2], strict=True)
+        if (b - a) / seq.fps >= MIN_UNTRACKED_S
+    ]
+
+
 def analyze(seq: PoseSequence, rules: BenchRules, cfg: DetectionConfig) -> BenchResult:
     seq = steady_lifter(seq)
     t = prepare(seq, JOINTS, scale=("shoulder", "hip"), side_joints=JOINTS)
@@ -87,7 +115,14 @@ def analyze(seq: PoseSequence, rules: BenchRules, cfg: DetectionConfig) -> Bench
     # Bar height over the hip, which lies still on the bench: a moving camera moves both.
     bar = t.joints["wrist"][:, 1] - t.joints["hip"][:, 1]
     excursion = excursion_signal(bar, t.scale, fps, cfg)
-    windows = detect_reps(excursion, fps, cfg)
+    # A smoothed value counts as seen when every frame it averages shows the lifter.
+    shown = np.array([f is not None for f in seq.frames], dtype=float)
+    seen = moving_average(shown, round(cfg.smooth_s * fps)) > 0.999
+    windows = [
+        w
+        for w in detect_reps(excursion, fps, cfg)
+        if _seen_travel(excursion, seen, w) >= MIN_SEEN_TRAVEL
+    ]
     pauses = [_pause(excursion, w) for w in windows]
     # Hip height against the shoulders, which stay on the bench: a moving camera moves both.
     hip_y = t.joints["hip"][:, 1] - t.joints["shoulder"][:, 1]
@@ -161,4 +196,5 @@ def analyze(seq: PoseSequence, rules: BenchRules, cfg: DetectionConfig) -> Bench
             ],
             rules.cues,
         ),
+        untracked=_untracked(seq),
     )

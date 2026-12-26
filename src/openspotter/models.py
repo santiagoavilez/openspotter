@@ -216,6 +216,11 @@ class BenchSummary(_Model):
     wrong_view: int
 
 
+class TimeSpan(_Model):
+    start_s: float
+    end_s: float
+
+
 class BenchResult(_ResultBase):
     lift: Literal["bench"]
     view: Literal["diagonal"]
@@ -225,6 +230,13 @@ class BenchResult(_ResultBase):
     reps: list[BenchRep]
     summary: BenchSummary
     feedback: list[FeedbackItem] = Field(default=[], description="See SquatResult.feedback.")
+    untracked: list[TimeSpan] = Field(
+        default=[],
+        description=(
+            "Stretches of a second or more where the lifter was not seen (nobody detected, or "
+            "someone else tracked instead). Reps in there may be missing."
+        ),
+    )
 
 
 Result = SquatResult | DeadliftResult | BenchResult
