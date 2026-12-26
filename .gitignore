@@ -22,3 +22,6 @@ tmp/
 
 # Local secrets (the openGym exporter token)
 .env
+
+# Web app (web/)
+node_modules/
