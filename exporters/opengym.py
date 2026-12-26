@@ -21,6 +21,7 @@ OPENGYM_TOKEN (in .env, see .env.example) needs Workouts at "Change directly"
 
 import argparse
 import http.client
+import io
 import ipaddress
 import json
 import os
@@ -114,7 +115,8 @@ def _clean(text: Any) -> str:
 
 def width(text: str) -> int:
     """Length as openGym counts it: JavaScript string length, in UTF-16 code units."""
-    return len(text.encode("utf-16-le")) // 2
+    # surrogatepass: a note cut in the middle of an emoji holds half of it.
+    return len(text.encode("utf-16-le", "surrogatepass")) // 2
 
 
 def _shorten(text: str, room: int) -> str:
@@ -299,6 +301,9 @@ def main(argv: list[str] | None = None) -> int:
         "--url", default=os.environ.get("OPENGYM_URL", DEFAULT_URL), help="openGym address."
     )
     args = parser.parse_args(argv)
+    if isinstance(sys.stdout, io.TextIOWrapper):
+        # The note is printed after it is saved: a console that lacks a character must not crash.
+        sys.stdout.reconfigure(errors="backslashreplace")
     token = os.environ.get("OPENGYM_TOKEN", "")
     if not token:
         print("error: set OPENGYM_TOKEN to an openGym API token", file=sys.stderr)

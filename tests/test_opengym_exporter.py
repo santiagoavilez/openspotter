@@ -1,5 +1,6 @@
 """The openGym exporter: an analysed set's main fix becomes the note of that set in openGym."""
 
+import io
 import json
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -463,6 +464,20 @@ def test_cli_says_when_nothing_was_added(tmp_path: Path, monkeypatch, capsys):
     monkeypatch.setattr(opengym, "http_send", server)
     assert run_cli(tmp_path, monkeypatch, "http://localhost") == 0
     assert "already" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("own", ["felt strong \U0001f4aa", "cut emoji \ud83d"])
+def test_cli_handles_a_note_the_console_or_utf_16_cannot_encode(
+    tmp_path: Path, monkeypatch, own: str
+):
+    server = FakeServer()
+    server.state["workouts"][1]["entries"][1]["sets"][2]["note"] = own
+    monkeypatch.setattr(opengym, "http_send", server)
+    out = io.BytesIO()
+    monkeypatch.setattr("sys.stdout", io.TextIOWrapper(out, encoding="cp1252", write_through=True))
+    assert run_cli(tmp_path, monkeypatch, "http://localhost") == 0
+    assert server.squat_sets()[2]["note"] == f"{own} {NOTE}"
+    assert NOTE.encode() in out.getvalue()
 
 
 def test_cli_blames_openGym_not_the_file_for_a_non_json_reply(tmp_path: Path, monkeypatch, capsys):

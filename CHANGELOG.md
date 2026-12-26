@@ -46,6 +46,11 @@
   kept and the line goes after it, with the cue shortened or dropped to fit, otherwise nothing is
   written. Lengths are counted as openGym counts them (UTF-16). When no rep could be judged it exports nothing and says why.
 
+### Fixed
+
+- The openGym exporter no longer crashes when the set already has a note with half an emoji (cut
+  at openGym's length limit), nor after saving a note the console cannot print.
+
 ## 0.1.1 - 2026-12-23
 
 ### Changed
