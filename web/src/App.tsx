@@ -25,7 +25,7 @@ export function App() {
     }
   };
   const labels = (clip: Clip): ClipLabels =>
-    saved.clips[clip.name] ?? { ...EMPTY, lift: clip.guess };
+    saved.clips[clip.id] ?? { ...EMPTY, lift: clip.guess };
 
   const pick = (files: File[]) => {
     const picked = pickClips(files);
@@ -60,7 +60,7 @@ export function App() {
 
   const now = labels(clip);
   const change = (next: ClipLabels) =>
-    update({ ...saved, clips: { ...saved.clips, [clip.name]: next } });
+    update({ ...saved, clips: { ...saved.clips, [clip.id]: next } });
   const select = (index: number | null) => {
     setSelected(index);
     const rep = index === null ? undefined : now.reps[index];
@@ -117,7 +117,12 @@ export function App() {
         />
         <Verdict clip={now} selected={selected} onSelect={select} onChange={change} />
       </main>
-      <Export dialog={dialog} saved={saved} onCoachId={(coachId) => update({ ...saved, coachId })} />
+      <Export
+        dialog={dialog}
+        coachId={saved.coachId}
+        clips={Object.fromEntries(clips.map((c) => [c.name, labels(c)]))}
+        onCoachId={(coachId) => update({ ...saved, coachId })}
+      />
     </>
   );
 }

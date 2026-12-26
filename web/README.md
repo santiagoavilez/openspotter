@@ -18,7 +18,7 @@ npm run types    # after a change in schemas/result.v1.json
 
 1. Open the page and choose the folder with the clips you were sent. Keep the file names.
 2. Mark each rep (`M`), then tap the faults you saw. No fault means a white light.
-3. Finish each clip, press **Hand in** and send both files back.
+3. Finish each clip, press **Hand in** and send both files back. They cover the open folder only.
 
 Keys: `space` play, `←` `→` one frame, `M` mark a rep, `1` to `3` faults of the selected rep.
 Your calls are kept in this browser if you close the page; choose the folder again to go on.
@@ -28,5 +28,5 @@ Your calls are kept in this browser if you close the page; choose the folder aga
 - `src/types/result.ts` is generated from the core's Pydantic models. Do not edit it.
 - `src/labels.ts`: faults per lift, reps and the CSV files. A new fault in the core fails the type
   check until it has a button here.
-- `src/storage.ts`, `src/clips.ts`: saved labels and picked files.
+- `src/storage.ts`, `src/clips.ts`: saved labels and picked files. `src/shortcuts.ts`: the keys.
 - `src/components/`: the interface. `Player.tsx` knows nothing about labels beyond the rep marks.

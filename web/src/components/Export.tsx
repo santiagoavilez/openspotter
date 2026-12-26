@@ -1,6 +1,5 @@
 import { type RefObject, useId } from "react";
-import { labelsCsv, repCountsCsv } from "../labels";
-import type { Saved } from "../storage";
+import { type ClipLabels, labelsCsv, repCountsCsv } from "../labels";
 
 function download(name: string, text: string) {
   const url = URL.createObjectURL(new Blob([text], { type: "text/csv" }));
@@ -13,15 +12,17 @@ function download(name: string, text: string) {
 
 export function Export({
   dialog,
-  saved,
+  coachId,
+  clips,
   onCoachId,
 }: {
   dialog: RefObject<HTMLDialogElement | null>;
-  saved: Saved;
+  coachId: string;
+  /** The clips of the open folder, by file name. */
+  clips: Record<string, ClipLabels>;
   onCoachId: (id: string) => void;
 }) {
   const id = useId();
-  const { coachId, clips } = saved;
   const all = Object.values(clips);
   const done = all.filter((c) => c.done).length;
   const open = all.filter((c) => !c.done && c.reps.length > 0).length;

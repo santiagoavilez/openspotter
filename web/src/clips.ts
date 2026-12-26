@@ -2,10 +2,22 @@
 import { type Lift, LIFTS } from "./labels";
 
 export interface Clip {
+  /** Name and size: another video with the same name must not inherit this one's labels. */
+  id: string;
   name: string;
   file: File;
   /** From the folder or file name (videos/squat/..., bench-side-001.mp4); null when neither says. */
   guess: Lift | null;
+}
+
+/** The file name first, then its folders from the closest one. A name with two lifts says nothing. */
+function guessLift(file: File): Lift | null {
+  const names = [file.name, ...file.webkitRelativePath.split("/").slice(0, -1).reverse()];
+  for (const name of names) {
+    const found = LIFTS.filter((l) => name.toLowerCase().includes(l));
+    if (found.length === 1) return found[0] ?? null;
+  }
+  return null;
 }
 
 const VIDEO = /\.(mp4|mov|m4v|webm|mkv|avi)$/i;
@@ -17,8 +29,8 @@ export function pickClips(files: Iterable<File>): { clips: Clip[]; repeated: str
     if (!VIDEO.test(file.name)) continue;
     // The CSV names a clip by its file name only, so two with the same name cannot be told apart.
     if (clips.has(file.name)) repeated.add(file.name);
-    const path = `${file.webkitRelativePath}/${file.name}`.toLowerCase();
-    clips.set(file.name, { name: file.name, file, guess: LIFTS.find((l) => path.includes(l)) ?? null });
+    const id = `${file.name}|${file.size}`;
+    clips.set(file.name, { id, name: file.name, file, guess: guessLift(file) });
   }
   for (const name of repeated) clips.delete(name);
   return {

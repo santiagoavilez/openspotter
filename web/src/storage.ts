@@ -5,6 +5,7 @@ const KEY = "openspotter.labels.v1";
 
 export interface Saved {
   coachId: string;
+  /** By `Clip.id`. */
   clips: Record<string, ClipLabels>;
 }
 

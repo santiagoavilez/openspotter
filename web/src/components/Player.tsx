@@ -1,5 +1,6 @@
 import { type RefObject, useEffect, useState } from "react";
 import type { Rep } from "../labels";
+import { useShortcuts } from "../shortcuts";
 
 const SPEEDS = [0.25, 0.5, 1] as const;
 const FRAME_S = 1 / 30; // phone clips are 30 or 60 fps; the browser does not expose which
@@ -64,19 +65,13 @@ export function Player({
     seek((video.current?.currentTime ?? 0) + frames * FRAME_S);
   };
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      const at = e.target instanceof HTMLElement ? e.target : null;
-      if (e.ctrlKey || e.metaKey || e.altKey || at?.closest("textarea, input:not([type=range]), dialog")) return;
-      if (e.key === " " && !at?.closest("button")) toggle();
-      else if (e.key === "ArrowLeft") step(-1);
-      else if (e.key === "ArrowRight") step(1);
-      else if (e.key.toLowerCase() === "m" && !e.repeat && ready) onMark();
-      else return;
-      e.preventDefault();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+  useShortcuts((e, onButton) => {
+    if (e.key === " " && !onButton) toggle();
+    else if (e.key === "ArrowLeft") step(-1);
+    else if (e.key === "ArrowRight") step(1);
+    else if (e.key.toLowerCase() === "m" && !e.repeat && ready) onMark();
+    else return;
+    e.preventDefault();
   });
 
   const percent = (t: number) => `${duration ? Math.min((t / duration) * 100, 100) : 0}%`;

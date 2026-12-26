@@ -1,7 +1,7 @@
-import { useEffect } from "react";
 import {
   type ClipLabels, faultsFor, type Lift, LIFTS, removeRep, setLift, toggleFault, updateRep,
 } from "../labels";
+import { useShortcuts } from "../shortcuts";
 import { clock } from "./Player";
 
 /** The referee's side: the clip's lift, its reps as lights, and the calls for the selected rep. */
@@ -20,15 +20,11 @@ export function Verdict({
   const rep = selected === null ? undefined : reps[selected];
   const faults = lift ? faultsFor(lift) : [];
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      const at = e.target instanceof HTMLElement ? e.target : null;
-      if (e.ctrlKey || e.metaKey || e.altKey || at?.closest("textarea, input:not([type=range]), dialog")) return;
-      const fault = faults[Number(e.key) - 1];
-      if (fault && rep && selected !== null) onChange(toggleFault(clip, selected, fault[0]));
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+  useShortcuts((e) => {
+    const fault = faults[Number(e.key) - 1];
+    if (fault && rep && selected !== null && !e.repeat) {
+      onChange(toggleFault(clip, selected, fault[0]));
+    }
   });
 
   return (
