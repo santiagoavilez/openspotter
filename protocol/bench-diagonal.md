@@ -12,7 +12,7 @@ openspotter measures what the camera sees. A good recording matters more than an
   openspotter tracks the wrist as the bar.
 - **Nobody else in frame.** No spotter standing over the bar and nobody walking behind the bench:
   openspotter follows one person, and a second one can be tracked instead of the lifter: reps are
-  then missed, made up or marked `low_confidence`.
+  then missed or marked `low_confidence`.
 - **Frame rate:** at least 30 fps.
 - **One set per video.** Start recording before the unrack; the unrack and the rerack are not
   counted.

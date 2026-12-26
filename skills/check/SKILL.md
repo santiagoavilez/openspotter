@@ -71,6 +71,8 @@ The video never leaves the user's machine. Never upload it, never send it to any
    to compare with. Say so, never estimate it. You can still report the rep count and the tempo. Ask the user to re-record following
    `${CLAUDE_PLUGIN_ROOT}/protocol/<lift>-<view>.md`. For the bench, a spotter or anyone else in
    frame can be tracked instead of the lifter: ask for a clip with nobody else in it.
+   If the bench result has `untracked` stretches, say the lifter was not seen in those seconds, so
+   reps in there may be missing from the count.
 7. **Draft thresholds.** While `rules.status` is `draft`, say the thresholds have not been reviewed
    by coaches yet.
 8. **Pain.** If the user mentions pain, suggest seeing a qualified professional. Do not diagnose.

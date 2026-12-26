@@ -1,6 +1,6 @@
 """A plain-text report of a result, from templates: no model, no network."""
 
-from openspotter.models import Result
+from openspotter.models import BenchResult, Result
 
 # What each fault means in words, and the rep field its value comes from.
 FAULTS = {
@@ -32,6 +32,9 @@ def text_report(result: Result) -> str:
         limits = "limits reviewed by coaches"
     n = len(result.reps)
     lines = [f"{result.lift.capitalize()}, {result.view} view: {_count(n, 'rep')} ({limits})"]
+    if isinstance(result, BenchResult) and result.untracked:
+        spans = " and ".join(f"from {s.start_s:g} to {s.end_s:g} s" for s in result.untracked)
+        lines.append(f"Lifter not seen {spans}: reps in there may be missing.")
     if not result.reps:
         lines.append(f"No reps detected: record following {protocol}.")
         return "\n".join(lines)

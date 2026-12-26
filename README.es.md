@@ -171,7 +171,9 @@ extendidos; una repetición cuenta cuando la barra recorre al menos 0.35 largos 
 dejar la barra en el rack no se cuenta. A veces MediaPipe invierte el esqueleto de la cabeza a los
 pies o salta a quien asiste o a alguien en el fondo: se descartan los cuadros en que el torso
 apunta al revés o la cadera salta más de 0.75 largos de torso, y las repeticiones con muchos de
-esos cuadros reciben `low_confidence`. Como la muñeca es la barra, una repetición también recibe
+esos cuadros reciben `low_confidence`. Una repetición no se cuenta si se vio de verdad menos de la
+mitad de su recorrido. Los tramos de un segundo o más en que no se ve a quien levanta aparecen en
+`untracked`: ahí pueden faltar repeticiones. Como la muñeca es la barra, una repetición también recibe
 `low_confidence` cuando la muñeca sola se ve mal. Los keyframes y el overlay tampoco dibujan los
 cuadros descartados, y `ascent_slowdown_pct` se mide contra la repetición más rápida que se puede
 evaluar.

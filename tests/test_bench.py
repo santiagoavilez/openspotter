@@ -94,6 +94,33 @@ def test_someone_else_tracked_for_a_moment_does_not_make_a_rep():
     assert run(bench_sequence(3, stranger=(3.1, 3.9))).summary.reps == 3
 
 
+def test_a_rep_made_of_frames_without_the_lifter_is_not_counted():
+    # Someone else is tracked over the first two reps and most of the third (7 to 9 s).
+    result = run(bench_sequence(6, stranger=(0.0, 8.5)))
+    assert [r.n for r in result.reps] == [1, 2, 3]
+    assert result.reps[0].start_s >= 9.0
+    assert [(s.start_s, s.end_s) for s in result.untracked] == [(0.0, 8.5)]
+    assert "Lifter not seen from 0 to 8.5 s: reps in there may be missing." in text_report(result)
+
+
+def test_a_rep_whose_way_down_was_seen_is_counted():
+    result = run(bench_sequence(3, stranger=(8.1, 9.9)))  # the third rep runs from 7 to 9 s
+    assert result.summary.reps == 3
+    assert [(s.start_s, s.end_s) for s in result.untracked] == [(8.1, 9.9)]
+
+
+def test_a_set_without_reps_still_says_when_the_lifter_was_not_seen():
+    result = run(bench_sequence(3, depth=[0.1, 0.1, 0.1], stranger=(0.5, 4.0)))
+    assert result.reps == []
+    assert "Lifter not seen from 0.5 to 4 s" in text_report(result)
+
+
+def test_a_moment_without_the_lifter_is_not_reported():
+    result = run(bench_sequence(3, stranger=(3.1, 3.9)))
+    assert result.untracked == []
+    assert "not seen" not in text_report(result)
+
+
 def test_a_short_rep_is_flagged_against_the_rest_of_the_set():
     result = run(bench_sequence(4, depth=[1.0, 0.5, 1.0, 1.0]))
     assert [r.flags for r in result.reps] == [[], ["short_range"], [], []]
@@ -131,9 +158,10 @@ def test_a_pause_on_the_chest_is_measured_not_flagged():
 
 
 def test_slowdown_is_against_the_fastest_rep_that_can_be_judged():
-    # Rep 1 is fast but seen flipped most of the time, so it is not judged.
-    result = run(bench_sequence(3, rep_s=[1.0, 2.0, 2.0], flip=(1.3, 1.7)))
+    # Rep 1 is fast but flipped from the bottom on, so it is counted and not judged.
+    result = run(bench_sequence(3, rep_s=[1.0, 2.0, 2.0], flip=(1.45, 1.95)))
     assert [r.flags for r in result.reps] == [["low_confidence"], [], []]
+    assert result.reps[0].ascent_s < result.reps[1].ascent_s
     assert [r.ascent_slowdown_pct for r in result.reps[1:]] == [0.0, 0.0]
 
 

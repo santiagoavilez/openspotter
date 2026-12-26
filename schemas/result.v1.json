@@ -165,6 +165,15 @@
           },
           "title": "Feedback",
           "type": "array"
+        },
+        "untracked": {
+          "default": [],
+          "description": "Stretches of a second or more where the lifter was not seen (nobody detected, or someone else tracked instead). Reps in there may be missing.",
+          "items": {
+            "$ref": "#/$defs/TimeSpan"
+          },
+          "title": "Untracked",
+          "type": "array"
         }
       },
       "required": [
@@ -719,6 +728,25 @@
         "wrong_view"
       ],
       "title": "SquatSummary",
+      "type": "object"
+    },
+    "TimeSpan": {
+      "additionalProperties": false,
+      "properties": {
+        "start_s": {
+          "title": "Start S",
+          "type": "number"
+        },
+        "end_s": {
+          "title": "End S",
+          "type": "number"
+        }
+      },
+      "required": [
+        "start_s",
+        "end_s"
+      ],
+      "title": "TimeSpan",
       "type": "object"
     },
     "VideoInfo": {
