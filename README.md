@@ -238,7 +238,7 @@ injuries. If something hurts, see a qualified professional.
 - **M2:** ~~side-view deadlift (back angle at liftoff, bar drift, hips rising before the bar)~~
   (done) and ~~bench press from a diagonal view~~ (done). Front-view squat (knees caving in, hip
   shift).
-- **M3, evals with coaches:** inter-coach agreement, precision and recall per fault, and a baseline
+- **M3, evals with coaches:** ~~a page to label clips with buttons~~ (done: [`web/`](web/README.md)), inter-coach agreement, precision and recall per fault, and a baseline
   against Claude Code alone, without the plugin. The numbers go in this README.
 - **M4:** optional openGym exporter (`exporters/opengym.py`, with a Workouts token). The core
   stays untouched. Log the session in openGym as usual, film a set, and later put its main fix

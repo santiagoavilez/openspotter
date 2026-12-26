@@ -1,0 +1,68 @@
+@import "tailwindcss";
+@import "@fontsource/barlow/latin-400.css";
+@import "@fontsource/barlow/latin-600.css";
+@import "@fontsource/barlow-condensed/latin-600.css";
+@import "@fontsource/barlow-condensed/latin-700.css";
+
+/* A powerlifting meet: dark hall, chalk, the referees' white and red lights, a yellow plate. */
+@theme {
+  --font-sans: "Barlow", sans-serif;
+  --font-display: "Barlow Condensed", sans-serif;
+  --color-hall: #12110f;
+  --color-stand: #1c1a17;
+  --color-rail: #38342d;
+  --color-dust: #aaa193;
+  --color-chalk: #f4eee1;
+  --color-red-light: #e63a2e;
+  --color-plate: #f5b81c;
+  --animate-light: light 0.45s ease-out both;
+  @keyframes light {
+    0% {
+      opacity: 0;
+      transform: scale(0.6);
+    }
+    60% {
+      opacity: 1;
+      transform: scale(1.12);
+    }
+  }
+}
+
+@layer base {
+  body {
+    @apply min-h-dvh bg-hall font-sans text-chalk antialiased;
+    background-image: radial-gradient(70rem 32rem at 50% -14rem, #3a3326, transparent);
+    background-repeat: no-repeat;
+  }
+  button:not(:disabled),
+  label:has(input[type="file"]) {
+    @apply cursor-pointer;
+  }
+  :focus-visible,
+  label:has(input[type="file"]:focus-visible) {
+    @apply outline-2 outline-offset-2 outline-plate;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
+}
+
+@utility light-white {
+  background: radial-gradient(circle at 35% 30%, #fff, var(--color-chalk) 60%, #cfc6b4);
+  box-shadow: 0 0 1.1em rgb(244 238 225 / 0.35);
+}
+@utility light-red {
+  background: radial-gradient(circle at 35% 30%, #ff8a75, var(--color-red-light) 55%, #a81f16);
+  box-shadow: 0 0 1.1em rgb(230 58 46 / 0.5);
+}
+@utility btn {
+  @apply rounded-md border border-rail bg-stand px-3 py-2 font-semibold transition-colors hover:border-dust disabled:opacity-40;
+}
+@utility btn-main {
+  @apply rounded-md bg-plate px-4 py-2 font-semibold text-hall transition-colors hover:bg-chalk disabled:bg-rail disabled:text-dust;
+}
