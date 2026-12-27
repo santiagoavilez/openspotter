@@ -4,6 +4,9 @@ A page where coaches label clips with buttons instead of writing a CSV. It runs 
 browser: the videos are read from the computer and never sent. The built page carries a policy
 (`vite.config.ts`) that makes the browser block any connection.
 
+Live at <https://santiagoavilez.github.io/openspotter/>, in English and Spanish. CI publishes it from
+`main` once the web jobs pass.
+
 React, Vite, Tailwind and strict TypeScript.
 
 ```bash
@@ -19,7 +22,7 @@ npm run types    # after a change in schemas/result.v1.json
 
 ## For coaches
 
-1. Open the page and choose the folder with the clips you were sent. Keep the file names.
+1. Open [the page](https://santiagoavilez.github.io/openspotter/) and choose the folder with the clips you were sent. Keep the file names.
 2. Mark each rep (`M`), then tap the faults you saw. No fault means a white light.
 3. Finish each clip, press **Hand in** and send both files back. They cover the open folder only.
 
