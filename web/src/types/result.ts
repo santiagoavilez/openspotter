@@ -8,6 +8,10 @@
 export type ResultV1 = SquatResult | DeadliftResult | BenchResult;
 export type Schema = "openspotter.result.v1";
 export type ToolVersion = string;
+/**
+ * The rep to compare the ones with faults against: judged, with no flags and no depth at the limit; of those, the one with the highest confidence, then the first. null when no rep qualifies. Absent before 0.4.0.
+ */
+export type ReferenceRep = number | null;
 export type Lift = "squat";
 export type View = "side";
 export type SideUsed = "left" | "right";
@@ -90,6 +94,10 @@ export type Cue = string | null;
 export type Feedback = FeedbackItem[];
 export type Schema1 = "openspotter.result.v1";
 export type ToolVersion1 = string;
+/**
+ * The rep to compare the ones with faults against: judged, with no flags and no depth at the limit; of those, the one with the highest confidence, then the first. null when no rep qualifies. Absent before 0.4.0.
+ */
+export type ReferenceRep1 = number | null;
 export type Lift1 = "deadlift";
 export type View1 = "side";
 export type SideUsed1 = "left" | "right";
@@ -146,6 +154,10 @@ export type EndS2 = number;
 export type NoLockout = TimeSpan[];
 export type Schema2 = "openspotter.result.v1";
 export type ToolVersion2 = string;
+/**
+ * The rep to compare the ones with faults against: judged, with no flags and no depth at the limit; of those, the one with the highest confidence, then the first. null when no rep qualifies. Absent before 0.4.0.
+ */
+export type ReferenceRep2 = number | null;
 export type Lift2 = "bench";
 export type View2 = "diagonal";
 export type SideUsed2 = "left" | "right";
@@ -208,6 +220,7 @@ export type Untracked = TimeSpan[];
 export interface SquatResult {
   schema?: Schema;
   tool_version: ToolVersion;
+  reference_rep?: ReferenceRep;
   lift: Lift;
   view: View;
   side_used: SideUsed;
@@ -260,6 +273,7 @@ export interface FeedbackItem {
 export interface DeadliftResult {
   schema?: Schema1;
   tool_version: ToolVersion1;
+  reference_rep?: ReferenceRep1;
   lift: Lift1;
   view: View1;
   side_used: SideUsed1;
@@ -297,6 +311,7 @@ export interface TimeSpan {
 export interface BenchResult {
   schema?: Schema2;
   tool_version: ToolVersion2;
+  reference_rep?: ReferenceRep2;
   lift: Lift2;
   view: View2;
   side_used: SideUsed2;

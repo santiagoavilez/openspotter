@@ -49,7 +49,7 @@ test("a clip is analyzed in the browser, without other hosts", async ({
 // Videos with people are never committed: the gray clip plays, and a drawn squat takes the place of what
 // the pose model saw in it on the way to Python.
 for (const follows of [true, false])
-  test(`tapping a rep shows its bottom, ${follows ? "with" : "without"} frame callbacks`, async ({
+  test(`tapping a rep shows its bottom with the clean rep over it, ${follows ? "with" : "without"} frame callbacks`, async ({
     page,
     browserName,
   }) => {
@@ -75,7 +75,7 @@ for (const follows of [true, false])
     await page.getByRole("button", { name: "squat" }).click();
     await choose(page, CLIP);
 
-    const rep = page.getByRole("listitem").getByRole("button");
+    const rep = page.getByRole("listitem").getByRole("button").nth(1);
     const again = page.getByRole("button", { name: "Try another way" });
     await expect(rep.or(again)).toBeVisible({ timeout: 80_000 });
     if (await again.isVisible()) await again.click(); // a test machine may have no GPU
@@ -92,10 +92,13 @@ for (const follows of [true, false])
           frame: Math.floor(el.currentTime * 10),
         })),
       )
-      .toEqual({ stopped: true, frame: 20 });
-    await expect(page.locator("polyline")).toBeVisible();
-    // From shoulder to ankle, with the hip at its lowest.
-    await expect(page.locator("polyline")).toHaveAttribute("points", /^30,23 26,36 32,34 30,44$/);
+      .toEqual({ stopped: true, frame: 28 });
+    // From shoulder to ankle, each with the hip at its lowest: the clean rep where the shallow one stands.
+    const [ghost, lifter] = [page.locator("polyline").first(), page.locator("polyline").last()];
+    await expect(lifter).toHaveAttribute("points", /^34.8,18.2 32.4,31.2 36,34 34,44$/);
+    await expect(ghost).toHaveAttribute("points", /^34,23 30,36 36,34 34,44$/);
+    await page.getByRole("button", { name: "Ghost: rep 1" }).click();
+    await expect(page.locator("polyline")).toHaveCount(1);
   });
 
 test("a file that is not a video says so, and another one can be chosen", async ({ page }) => {

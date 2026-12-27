@@ -131,6 +131,14 @@ def feedback(
     return sorted(items, key=lambda i: -len(i.reps))  # sorted() is stable: ties keep their order
 
 
+def reference_rep(
+    reps: Sequence[SquatRep] | Sequence[DeadliftRep] | Sequence[BenchRep],
+) -> int | None:
+    """The number of the clean rep seen best, to compare the others against."""
+    clean = [r for r in reps if not r.flags and not (isinstance(r, SquatRep) and r.depth_at_limit)]
+    return max(clean, key=lambda r: r.confidence).n if clean else None
+
+
 def fastest_judged(seconds: Sequence[float], gates: Sequence[Sequence[str]]) -> float:
     """The set's fastest rep among those that can be judged: a badly tracked one can look fast.
     With none, among every rep, so the tempo is still reported."""

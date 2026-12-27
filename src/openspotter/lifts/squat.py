@@ -8,6 +8,7 @@ from openspotter.lifts.common import (
     finite,
     gate_flags,
     prepare,
+    reference_rep,
     rep_quality,
     video_info,
 )
@@ -77,6 +78,7 @@ def analyze(seq: PoseSequence, rules: SquatRules, cfg: DetectionConfig) -> Squat
 
     return SquatResult(
         tool_version=__version__,
+        reference_rep=reference_rep(reps),
         lift="squat",
         view="side",
         side_used=t.side,

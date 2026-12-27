@@ -123,6 +123,19 @@
           "title": "Tool Version",
           "type": "string"
         },
+        "reference_rep": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The rep to compare the ones with faults against: judged, with no flags and no depth at the limit; of those, the one with the highest confidence, then the first. null when no rep qualifies. Absent before 0.4.0.",
+          "title": "Reference Rep"
+        },
         "lift": {
           "const": "bench",
           "title": "Lift",
@@ -326,6 +339,19 @@
         "tool_version": {
           "title": "Tool Version",
           "type": "string"
+        },
+        "reference_rep": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The rep to compare the ones with faults against: judged, with no flags and no depth at the limit; of those, the one with the highest confidence, then the first. null when no rep qualifies. Absent before 0.4.0.",
+          "title": "Reference Rep"
         },
         "lift": {
           "const": "deadlift",
@@ -665,6 +691,19 @@
         "tool_version": {
           "title": "Tool Version",
           "type": "string"
+        },
+        "reference_rep": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The rep to compare the ones with faults against: judged, with no flags and no depth at the limit; of those, the one with the highest confidence, then the first. null when no rep qualifies. Absent before 0.4.0.",
+          "title": "Reference Rep"
         },
         "lift": {
           "const": "squat",

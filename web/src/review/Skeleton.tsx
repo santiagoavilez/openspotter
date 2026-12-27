@@ -1,6 +1,8 @@
-import { type RefObject, useEffect, useState } from "react";
+import { type ReactNode, type RefObject, useEffect, useState } from "react";
 import { useCopy } from "../language";
-import { lineAt, type PoseTrack } from "./track";
+import type { Analysis } from "./analyze";
+import { ghostAt, ghostOf } from "./ghost";
+import { lineAt } from "./track";
 
 /** The time of the frame on screen. `currentTime` runs ahead of it, and the line would too. */
 function useFrameTime(video: RefObject<HTMLVideoElement | null>): number {
@@ -20,23 +22,34 @@ function useFrameTime(video: RefObject<HTMLVideoElement | null>): number {
       setTime(mediaTime);
       id = el.requestVideoFrameCallback(onFrame);
     });
-    return () => el.cancelVideoFrameCallback(id);
+    // Firefox gives no callback for a jump that interrupts playback.
+    const onSeeked = () => setTime(el.currentTime);
+    el.addEventListener("seeked", onSeeked);
+    return () => {
+      el.cancelVideoFrameCallback(id);
+      el.removeEventListener("seeked", onSeeked);
+    };
   }, [video]);
   return time;
 }
 
-/** The lifter's skeleton over the video, or on its own with the picture hidden. */
+/** The lifter's skeleton over the video, or on its own with the picture hidden, and the clean rep's as a
+ * ghost under it. */
 export function Skeleton({
   video,
-  track,
+  analysis,
 }: {
   video: RefObject<HTMLVideoElement | null>;
-  track: PoseTrack;
+  analysis: Analysis;
 }) {
   const t = useCopy().review;
   const [alone, setAlone] = useState(false);
-  const line = lineAt(track, useFrameTime(video));
-  const { width, height } = track;
+  const [haunted, setHaunted] = useState(true);
+  const time = useFrameTime(video);
+  const line = lineAt(analysis.track, time);
+  const ghost = ghostOf(analysis.result);
+  const ghostLine = haunted ? ghostAt(analysis, time) : null;
+  const { width, height } = analysis.track;
   const size = Math.max(width, height) / 100;
   return (
     <>
@@ -45,6 +58,14 @@ export function Skeleton({
         aria-hidden="true"
         className={`pointer-events-none absolute inset-0 size-full ${alone ? "bg-black" : ""}`}
       >
+        {ghostLine && (
+          <polyline
+            points={ghostLine.join(" ")}
+            strokeWidth={size * 0.7}
+            strokeDasharray={size}
+            className="fill-none stroke-chalk"
+          />
+        )}
         {line && (
           <>
             <polyline
@@ -58,14 +79,37 @@ export function Skeleton({
           </>
         )}
       </svg>
-      <button
-        type="button"
-        aria-pressed={alone}
-        onClick={() => setAlone(!alone)}
-        className={`absolute top-2 right-2 min-h-11 btn ${alone ? "border-plate text-plate" : ""}`}
-      >
-        {t.skeletonAlone}
-      </button>
+      <div className="absolute inset-x-2 top-2 flex flex-wrap justify-end gap-2">
+        {ghost.kind === "rep" && (
+          <Toggle on={haunted} onChange={setHaunted}>
+            {t.ghost(ghost.rep.n)}
+          </Toggle>
+        )}
+        <Toggle on={alone} onChange={setAlone}>
+          {t.skeletonAlone}
+        </Toggle>
+      </div>
     </>
+  );
+}
+
+function Toggle({
+  on,
+  onChange,
+  children,
+}: {
+  on: boolean;
+  onChange: (on: boolean) => void;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={on}
+      onClick={() => onChange(!on)}
+      className={`min-h-11 btn ${on ? "border-plate text-plate" : ""}`}
+    >
+      {children}
+    </button>
   );
 }

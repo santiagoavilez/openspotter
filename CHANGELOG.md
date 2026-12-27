@@ -11,7 +11,11 @@
   The video plays with the skeleton over it, or the skeleton alone, and tapping a rep goes to its bottom, or
   in a deadlift to its lockout or liftoff. If some rep could not be judged, it offers a second try with
   another method and keeps the better one.
+  On the reps with faults, a clean rep of the same set is drawn over the lifter as a ghost, at the same
+  point of the lift.
   At <https://santiagoavilez.github.io/openspotter/review/>.
+- `reference_rep` in every result (`openspotter.result.v1`, new field): the clean rep to compare the ones
+  with faults against, or null.
 
 ### Fixed
 
