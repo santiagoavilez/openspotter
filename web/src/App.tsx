@@ -32,7 +32,7 @@ export function App() {
   };
   const labels = (clip: Clip): ClipLabels => saved.clips[clip.id] ?? { ...EMPTY, lift: clip.guess };
 
-  const pick = async (files: File[]) => {
+  const pick = async (files: File[], adding = false, taken: string[] = []) => {
     let picked: Awaited<ReturnType<typeof pickClips>>;
     try {
       picked = await pickClips(files);
@@ -44,16 +44,32 @@ export function App() {
     setNotice(
       picked.repeated.length > 0
         ? { kind: "repeated", names: picked.repeated.join(", ") }
-        : picked.clips.some(lostName)
-          ? { kind: "renamed" }
-          : first || files.length === 0
-            ? null
-            : { kind: "noVideos" },
+        : taken.length > 0
+          ? { kind: "taken", names: taken.join(", ") }
+          : picked.clips.some(lostName)
+            ? { kind: "renamed" }
+            : first || files.length === 0
+              ? null
+              : { kind: "noVideos" },
     );
     if (!first) return;
-    setClips(picked.clips);
+    // Onto the list as it is now: another pick may have ended while these files were read.
+    setClips((now) => {
+      const kept = adding ? now : [];
+      const fresh = picked.clips.filter((c) => !kept.some((k) => k.name === c.name));
+      return [...kept, ...fresh].sort((a, b) => a.name.localeCompare(b.name));
+    });
     setCurrent((picked.clips.find((c) => !labels(c).done) ?? first).name);
     setSelected(null);
+  };
+  /** Next to the open clips. The CSV names a clip by its file name, so a taken name stays out. */
+  const add = (files: File[]) => {
+    const taken = files.filter((f) => clips.some((c) => c.name === f.name));
+    return pick(
+      files.filter((f) => !taken.includes(f)),
+      true,
+      taken.map((f) => f.name),
+    );
   };
 
   const clip = clips.find((c) => c.name === current);
@@ -66,7 +82,7 @@ export function App() {
     return (
       <>
         {alert}
-        <Welcome onPick={pick} />
+        <Welcome onPick={(files) => pick(files)} />
       </>
     );
   }
@@ -99,7 +115,7 @@ export function App() {
         <p className="text-dust tabular-nums">{t.finishedOf(finished, clips.length)}</p>
         <div className="ml-auto flex flex-wrap gap-2">
           <LanguageButton className="btn" />
-          <ClipPicker folder={!TOUCH} className="btn" onPick={pick}>
+          <ClipPicker folder={!TOUCH} className="btn" onPick={(files) => pick(files)}>
             {TOUCH ? t.changeVideos : t.changeFolder}
           </ClipPicker>
           <button type="button" className="btn-main" onClick={() => dialog.current?.showModal()}>
@@ -112,6 +128,7 @@ export function App() {
           clips={clips}
           labels={labels}
           current={current}
+          onAdd={add}
           onSelect={(name) => {
             setCurrent(name);
             setSelected(null);

@@ -14,6 +14,7 @@ const en = {
       "This browser is not keeping your calls. Download them before closing the page.",
     unreadable: () =>
       "Some videos could not be read. If they are in the cloud, download them first.",
+    taken: (names: string) => `Not added, there is already a video with that name: ${names}`,
     repeated: (names: string) => `Left out, because the name is in more than one folder: ${names}`,
     noVideos: () => "No videos in there.",
     renamed: () =>
@@ -53,6 +54,7 @@ const en = {
   },
   list: {
     label: "Clips",
+    add: "+ Add video",
     chooseLift: "choose a lift",
     finished: "finished",
     marked: (reps: number) => `${reps} marked`,
@@ -117,6 +119,7 @@ const es: Copy = {
       "Este navegador no está guardando tus decisiones. Descárgalas antes de cerrar la página.",
     unreadable: () =>
       "Algunos videos no se pudieron leer. Si están en la nube, descárgalos primero.",
+    taken: (names) => `No se agregó, ya hay un video con ese nombre: ${names}`,
     repeated: (names) => `Quedaron afuera porque el nombre está en más de una carpeta: ${names}`,
     noVideos: () => "Ahí no hay videos.",
     renamed: () =>
@@ -163,6 +166,7 @@ const es: Copy = {
   },
   list: {
     label: "Videos",
+    add: "+ Agregar video",
     chooseLift: "elige el ejercicio",
     finished: "terminado",
     marked: (reps) => `${reps} ${reps === 1 ? "marcada" : "marcadas"}`,

@@ -5,29 +5,26 @@ import { CLIP } from "./clip";
 type Folder = Record<string, number | "broken">;
 
 /** Hands the files to the page's own picker. Built in the page: the test needs no files on disk. */
-async function pick(page: Page, folder: Folder) {
-  await page
-    .locator("input[type=file]")
-    .first()
-    .evaluate(
-      (input: HTMLInputElement, { folder, clip }) => {
-        const picked = new DataTransfer();
-        for (const [name, content] of Object.entries(folder)) {
-          const parts =
-            content === "broken"
-              ? ["not a video"]
-              : // An EBML "void" element at the end: players skip it.
-                [
-                  Uint8Array.from(atob(clip), (c) => c.charCodeAt(0)),
-                  new Uint8Array([0xec, 0x81, content]),
-                ];
-          picked.items.add(new File(parts, name, { type: "video/webm" }));
-        }
-        input.files = picked.files;
-        input.dispatchEvent(new Event("change", { bubbles: true }));
-      },
-      { folder, clip: CLIP },
-    );
+async function pick(page: Page, folder: Folder, input = page.locator("input[type=file]").first()) {
+  await input.evaluate(
+    (input: HTMLInputElement, { folder, clip }) => {
+      const picked = new DataTransfer();
+      for (const [name, content] of Object.entries(folder)) {
+        const parts =
+          content === "broken"
+            ? ["not a video"]
+            : // An EBML "void" element at the end: players skip it.
+              [
+                Uint8Array.from(atob(clip), (c) => c.charCodeAt(0)),
+                new Uint8Array([0xec, 0x81, content]),
+              ];
+        picked.items.add(new File(parts, name, { type: "video/webm" }));
+      }
+      input.files = picked.files;
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+    },
+    { folder, clip: CLIP },
+  );
 }
 
 const button = (page: Page, name: string | RegExp) => page.getByRole("button", { name });
@@ -307,4 +304,50 @@ test("a mark takes the time on the clock, even before the video gets there", asy
   });
   await expect(button(page, "Rep 1 at 0:01.00")).toBeVisible();
   await expect(reps(page)).toHaveCount(2);
+});
+
+test("adding a video keeps the finished ones, and both are handed in", async ({ page }) => {
+  const add = page.getByLabel("+ Add video");
+  await open(page, { "squat-1.webm": 1 });
+  await canMark(page);
+  await page.keyboard.press("m");
+  await button(page, "Finish this clip").click();
+
+  await pick(page, { "bench-2.webm": 2 }, add);
+  await expect(inList(page, "bench-2.webm")).toHaveAttribute("aria-current", "true");
+  await expect(inList(page, "squat-1.webm")).toContainText("finished");
+  await canMark(page);
+  await page.keyboard.press("m");
+  await button(page, "Finish this clip").click();
+  await expect(page.getByText("2 of 2 clips finished")).toBeVisible();
+
+  // Another video with a name already in the list could not be told apart in the CSV.
+  await pick(page, { "squat-1.webm": 3 }, add);
+  await expect(page.getByRole("alert")).toContainText("Not added");
+  await expect(page.getByRole("alert")).toContainText("squat-1.webm");
+  await expect(inList(page, "squat-1.webm")).toContainText("finished");
+  await button(page, "Hand in").click();
+  await expect(page.getByRole("dialog")).toContainText("2 clips finished.");
+});
+
+test("two videos added at once both stay, even if the first is slow to read", async ({ page }) => {
+  const add = page.getByLabel("+ Add video");
+  await open(page, { "squat-1.webm": 1 });
+  await canMark(page);
+  await page.evaluate(() => {
+    // eslint-disable-next-line @typescript-eslint/unbound-method
+    const read = Blob.prototype.arrayBuffer;
+    let wait = 600;
+    Blob.prototype.arrayBuffer = async function () {
+      const ms = wait;
+      wait = 0; // only the first read is slow
+      await new Promise((done) => setTimeout(done, ms));
+      return read.call(this);
+    };
+  });
+  await pick(page, { "bench-2.webm": 2 }, add);
+  await pick(page, { "deadlift-3.webm": 3 }, add);
+  await expect(inList(page, "deadlift-3.webm")).toBeVisible();
+  await expect(inList(page, "bench-2.webm")).toBeVisible();
+  await expect(page.getByText("0 of 3 clips finished")).toBeVisible();
 });
