@@ -1,32 +1,55 @@
-import type { ReactNode } from "react";
-import { RepLight } from "../components/RepLight";
+import { type ReactNode, useRef, useState } from "react";
+import { clock, Player, stopAt } from "../components/Player";
 import type { Fault, FaultCopy } from "../labels";
 import { useCopy } from "../language";
 import type { ResultV1 } from "../types/result";
-import { callFor, depthAtLimit, headline, type Rep, shouldFilmAgain } from "./calls";
+import type { Analysis } from "./analyze";
+import { callFor, headline, keyMoment, type Rep, shouldFilmAgain } from "./calls";
 import { HowToFilm } from "./HowToFilm";
+import { RepList } from "./RepList";
+import { Skeleton } from "./Skeleton";
+import { videoTime } from "./track";
 
 type FaultTexts = Partial<Record<Fault, FaultCopy>>;
 
-/** Draws a result, wherever it was computed. */
-export function Results({ result }: { result: ResultV1 }) {
-  const { review: t, faults } = useCopy();
+interface Span {
+  start_s: number;
+  end_s: number;
+}
+
+/** Draws an analysis next to its clip, wherever it was computed. */
+export function Results({ analysis: { result, track }, file }: { analysis: Analysis; file: File }) {
+  const { review: t, faults, verdict } = useCopy();
+  const video = useRef<HTMLVideoElement>(null);
+  const [selected, setSelected] = useState<number | null>(null);
   const texts: FaultTexts = faults[result.lift];
   const reps: Rep[] = result.reps;
+  const marks = reps.map((rep) => {
+    const time = videoTime(track, keyMoment(rep));
+    return { time, light: callFor(rep).light, label: `${verdict.rep(rep.n)}, ${clock(time)}` };
+  });
+  // On the video's clock, so the times match the player's.
+  const span = ({ start_s, end_s }: Span) =>
+    `${videoTime(track, start_s).toFixed(1)}–${videoTime(track, end_s).toFixed(1)} s`;
+  const select = (index: number) => {
+    setSelected(index);
+    const mark = marks[index];
+    if (mark) stopAt(video, mark.time);
+  };
   return (
     <div className="grid gap-6">
       <Lead result={result} texts={texts} />
-      <Missing result={result} />
+      <Missing result={result} span={span} />
+      <Player
+        file={file}
+        video={video}
+        marks={marks}
+        selected={selected}
+        onSelect={select}
+        overlay={<Skeleton video={video} track={track} />}
+      />
       {reps.length > 0 && (
-        <section>
-          <h2 className="font-display text-2xl font-semibold uppercase">{t.reps(reps.length)}</h2>
-          <ol className="mt-3 grid gap-3">
-            {reps.map((rep) => (
-              <RepRow key={rep.n} rep={rep} texts={texts} />
-            ))}
-          </ol>
-          {reps.some(depthAtLimit) && <p className="mt-3 text-sm text-dust">{t.limitMeans}</p>}
-        </section>
+        <RepList reps={reps} texts={texts} span={span} selected={selected} onSelect={select} />
       )}
       {shouldFilmAgain(result) && <HowToFilm lift={result.lift} />}
       {result.rules.status === "draft" && <p className="text-sm text-dust">{t.draft}</p>}
@@ -82,7 +105,7 @@ function Lead({ result, texts }: { result: ResultV1; texts: FaultTexts }) {
 }
 
 /** The stretches the reps do not cover: never left out without a word. */
-function Missing({ result }: { result: ResultV1 }) {
+function Missing({ result, span }: { result: ResultV1; span: (span: Span) => string }) {
   const t = useCopy().review;
   const untracked = "untracked" in result ? result.untracked : [];
   const noLockout = "no_lockout" in result ? result.no_lockout : [];
@@ -96,29 +119,5 @@ function Missing({ result }: { result: ResultV1 }) {
           {text(spans.map(span).join(", "))}
         </p>
       ),
-  );
-}
-
-const span = ({ start_s, end_s }: { start_s: number; end_s: number }) =>
-  `${start_s.toFixed(1)}–${end_s.toFixed(1)} s`;
-
-function RepRow({ rep, texts }: { rep: Rep; texts: FaultTexts }) {
-  const t = useCopy().review;
-  const { light, gates, faults } = callFor(rep);
-  const said =
-    light === "unjudged"
-      ? gates.map((gate) => t.gates[gate])
-      : [
-          ...(light === "clean" ? [t.noFaults] : faults.map((fault) => texts[fault]?.name)),
-          ...(depthAtLimit(rep) ? [t.depthAtLimit] : []),
-        ];
-  return (
-    <li className="flex items-center gap-3">
-      <RepLight light={light} n={rep.n} />
-      <span className="min-w-0">
-        <span className="block font-semibold">{said.join(" · ")}</span>
-        <span className="block text-sm text-dust tabular-nums">{span(rep)}</span>
-      </span>
-    </li>
   );
 }

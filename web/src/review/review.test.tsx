@@ -1,9 +1,10 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
 import { COPY } from "../copy";
-import type { DeadliftResult, SquatRep, SquatResult } from "../types/result";
-import { callFor, headline } from "./calls";
+import type { DeadliftRep, DeadliftResult, SquatRep, SquatResult } from "../types/result";
+import { callFor, headline, keyMoment } from "./calls";
 import { Results } from "./Results";
+import { lineAt, type PoseTrack, videoTime } from "./track";
 
 const video = { fps: 30, frames: 300, duration_s: 10 };
 const rules = { version: "0.1.0", status: "draft" } as const;
@@ -72,8 +73,18 @@ const deadlift: DeadliftResult = {
   no_lockout: [{ start_s: 3, end_s: 6.5 }],
 };
 
+const track: PoseTrack = {
+  fps: 10,
+  times: Array.from({ length: 100 }, (_, i) => i / 10),
+  lines: [],
+  width: 100,
+  height: 100,
+};
+
 const text = (result: SquatResult | DeadliftResult) =>
-  renderToStaticMarkup(<Results result={result} />).replace(/<[^>]+>/g, " ");
+  renderToStaticMarkup(
+    <Results analysis={{ result, track }} file={new File([], "a.mp4")} />,
+  ).replace(/<[^>]+>/g, " ");
 
 it("does not call a rep at the depth limit a fault or clean, whichever side it landed on", () => {
   const atLimit = { depth_at_limit: true };
@@ -126,6 +137,42 @@ it("shows an attempt without lockout, and does not blame the filming for it", ()
   const page = text(deadlift);
   expect(page).toContain("Attempt without lockout, not counted as a rep: 3.0–6.5 s.");
   expect(page).not.toContain("How to film");
+});
+
+it("goes to the bottom, or in a deadlift to the lockout or the liftoff its fault is about", () => {
+  const pull: DeadliftRep = {
+    n: 1,
+    start_s: 1,
+    lockout_s: 2,
+    end_s: 3,
+    pull_s: 1,
+    lower_s: 1,
+    torso_angle_liftoff_deg: 50,
+    torso_angle_change_early_deg: 0,
+    bar_drift: 0,
+    pull_slowdown_pct: 0,
+    confidence: 0.9,
+    view_width_ratio: 0.1,
+    flags: [],
+  };
+  expect(keyMoment(rep(4))).toBe(5);
+  expect(keyMoment(pull)).toBe(2);
+  expect(keyMoment({ ...pull, flags: ["hips_rise_first"] })).toBe(1);
+});
+
+it("finds a frame on the video's own clock, which a phone does not keep steady", () => {
+  const uneven = { ...track, times: [0, 0.1, 0.35, 0.4] };
+  expect(videoTime(uneven, 0.2)).toBeCloseTo(0.351, 4); // just inside the frame, not on its edge
+  expect(videoTime(uneven, 9)).toBeCloseTo(0.401, 4); // the end of the last rep can round past the clip
+});
+
+it("draws the frame on screen, and nothing where the lifter was not seen", () => {
+  const first: PoseTrack["lines"][number] = [[1, 1]];
+  const last: PoseTrack["lines"][number] = [[2, 2]];
+  const seen = { ...track, times: [0, 0.1, 0.2], lines: [first, null, last] };
+  expect(lineAt(seen, 0.05)).toBe(first);
+  expect(lineAt(seen, 0.1)).toBeNull();
+  expect(lineAt(seen, 0.1999)).toBe(last); // the browser rounds
 });
 
 it("has every cue of the rules in Spanish", () => {

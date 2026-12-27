@@ -1,15 +1,14 @@
 import { useState } from "react";
 import type { Lift } from "../labels";
 import { LanguageButton, useCopy } from "../language";
-import type { ResultV1 } from "../types/result";
-import { analyzeClip, ClipError, type Processor, type Step } from "./analyze";
+import { type Analysis, analyzeClip, ClipError, type Processor, type Step } from "./analyze";
 import { Results } from "./Results";
 import { Setup } from "./Setup";
 
 type State =
   | { at: "setup" }
   | { at: "working"; step: Step; done: number }
-  | { at: "done"; result: ResultV1 }
+  | { at: "done"; analysis: Analysis; file: File }
   | { at: "failed"; error: unknown };
 
 /** Phones turn the screen off in the middle of a long analysis, which pauses the page. */
@@ -27,10 +26,10 @@ export function ReviewApp() {
     setState({ at: "working", step: "model", done: 0 });
     const screen = await keepScreenOn();
     try {
-      const result = await analyzeClip(file, lift, processor, (step, done) =>
+      const analysis = await analyzeClip(file, lift, processor, (step, done) =>
         setState({ at: "working", step, done }),
       );
-      setState({ at: "done", result });
+      setState({ at: "done", analysis, file });
     } catch (error) {
       setState({ at: "failed", error });
     } finally {
@@ -58,7 +57,7 @@ export function ReviewApp() {
         {state.at === "working" && <Working step={state.step} done={state.done} />}
         {state.at === "done" && (
           <>
-            <Results result={state.result} />
+            <Results analysis={state.analysis} file={state.file} />
             <button
               type="button"
               className="mt-8 w-full btn-main py-3 text-lg"
