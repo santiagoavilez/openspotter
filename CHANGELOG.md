@@ -14,6 +14,10 @@
 
 ### Fixed
 
+- openspotter no longer sends usage metrics to Google. MediaPipe 1.5.0, used until 0.2.0, sent them
+  (never the video) and has no switch for it. It is now pinned to 0.10.33, the last release
+  without them, with identical landmarks on the two clips compared. No build for Linux or Windows on
+  ARM.
 - Squat and deadlift slowdown is measured against the fastest rep that can be judged, as in the
   bench. One badly tracked rep could turn the others into a 2700% slowdown.
 

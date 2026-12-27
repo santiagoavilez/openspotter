@@ -9,6 +9,8 @@ Open-source AI spotter: rep-by-rep lifting form checks from a phone video, as a 
 ## Install
 
 Requires [uv](https://docs.astral.sh/uv/getting-started/installation/).
+Runs on Windows and Linux (x86-64) and on Macs with Apple silicon. Not on Linux or Windows on ARM:
+see [MediaPipe version](#mediapipe-version).
 
 From the marketplace:
 
@@ -192,11 +194,14 @@ measured. Both limits are drafts in `rules/bench.yaml`, and no recorded clip has
 
 ### MediaPipe version
 
-`mediapipe==1.5.0`, the newest release when this was written. It works with the Tasks API
-(`PoseLandmarker`, VIDEO mode) on Python 3.13, so there was no need to fall back to the older
-0.10.x line. It is pinned to keep the output deterministic. MediaPipe depends on
-`opencv-contrib-python`, so openspotter uses that build instead of `opencv-python` (both install
-`cv2` and clash).
+`mediapipe==0.10.33`, the last release that does not send usage metrics to Google. Later ones do
+([never the video](https://github.com/google-ai-edge/mediapipe/issues/6291)) and have no switch for
+it. openspotter 0.2.0 and earlier used 1.5.0, which sends them: update to stop it. The landmarks were
+identical in both versions on the two clips compared. This release has no build for Linux or Windows
+on ARM.
+
+It is pinned to keep the output deterministic too. MediaPipe depends on `opencv-contrib-python`, so
+openspotter uses that build instead of `opencv-python` (both install `cv2` and clash).
 
 The `pose_landmarker_full` model is downloaded on first use to `~/.cache/openspotter/models/`
 and checked against a pinned SHA-256. It is never committed.
