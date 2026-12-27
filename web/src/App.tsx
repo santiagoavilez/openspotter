@@ -27,11 +27,16 @@ export function App() {
       setNotice("This browser is not keeping your calls. Download them before closing the page.");
     }
   };
-  const labels = (clip: Clip): ClipLabels =>
-    saved.clips[clip.id] ?? { ...EMPTY, lift: clip.guess };
+  const labels = (clip: Clip): ClipLabels => saved.clips[clip.id] ?? { ...EMPTY, lift: clip.guess };
 
-  const pick = (files: File[]) => {
-    const picked = pickClips(files);
+  const pick = async (files: File[]) => {
+    let picked: Awaited<ReturnType<typeof pickClips>>;
+    try {
+      picked = await pickClips(files);
+    } catch {
+      setNotice("Some videos could not be read. If they are in the cloud, download them first.");
+      return;
+    }
     const first = picked.clips[0];
     setNotice(
       picked.repeated.length > 0

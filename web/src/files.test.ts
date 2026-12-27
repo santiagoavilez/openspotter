@@ -9,9 +9,11 @@ const file = (path: string, content = "") => {
   return f;
 };
 
-it("keeps videos only and guesses the lift from the folder or the file name", () => {
-  const { clips } = pickClips(
-    ["v/deadlift/VID_1.mp4", "v/bench-side-001.mp4", "v/clip.MOV", "v/notes.txt"].map((p) => file(p)),
+it("keeps videos only and guesses the lift from the folder or the file name", async () => {
+  const { clips } = await pickClips(
+    ["v/deadlift/VID_1.mp4", "v/bench-side-001.mp4", "v/clip.MOV", "v/notes.txt"].map((p) =>
+      file(p),
+    ),
   );
   expect(clips.map((c) => [c.name, c.guess])).toEqual([
     ["bench-side-001.mp4", "bench"],
@@ -20,8 +22,8 @@ it("keeps videos only and guesses the lift from the folder or the file name", ()
   ]);
 });
 
-it("reports a name found in two folders instead of picking one", () => {
-  const picked = pickClips(["a/x.mp4", "b/x.mp4", "b/x.mp4"].map((p) => file(p)));
+it("reports a name found in two folders instead of picking one", async () => {
+  const picked = await pickClips(["a/x.mp4", "b/x.mp4", "b/x.mp4"].map((p) => file(p)));
   expect(picked).toEqual({ clips: [], repeated: ["x.mp4"] });
 });
 
@@ -33,15 +35,19 @@ it("reads back what was saved and drops only the entries that do not parse", () 
   expect(parse("{cut")).toEqual({ coachId: "", clips: {} });
 });
 
-it("trusts the file name over its folders, and a folder that names one lift over a mixed one", () => {
-  const guess = (path: string) => pickClips([file(path)]).clips[0]?.guess;
-  expect(guess("squat and bench/bench-side-001.mp4")).toBe("bench");
-  expect(guess("squat and bench/deadlift/VID_1.mp4")).toBe("deadlift");
-  expect(guess("squat and bench/VID_1.mp4")).toBeNull();
+it("trusts the file name over its folders, and a folder that names one lift over a mixed one", async () => {
+  const guess = async (path: string) => (await pickClips([file(path)])).clips[0]?.guess;
+  expect(await guess("squat and bench/bench-side-001.mp4")).toBe("bench");
+  expect(await guess("squat and bench/deadlift/VID_1.mp4")).toBe("deadlift");
+  expect(await guess("squat and bench/VID_1.mp4")).toBeNull();
 });
 
-it("does not take another video with the same name for the same clip", () => {
-  const id = (content: string) => pickClips([file("x.mp4", content)]).clips[0]?.id;
-  expect(id("one")).toBe(id("two"));
-  expect(id("one")).not.toBe(id("other video"));
+it("tells apart two videos with the same name, even with the same size", async () => {
+  const id = async (content: string) => (await pickClips([file("x.mp4", content)])).clips[0]?.id;
+  const long = "a".repeat(1_000_000);
+  expect(await id(long)).toBe(await id(long));
+  expect(await id(long)).not.toBe(await id(`${long}a`));
+  for (const at of [0, 500_000, 999_999]) {
+    expect(await id(`${long.slice(0, at)}b${long.slice(at + 1)}`)).not.toBe(await id(long));
+  }
 });
