@@ -1,4 +1,5 @@
 // What a coach writes down, and the CSV files evals/faults.py reads. No React here.
+import { COPY } from "./copy";
 import type { ResultV1 } from "./types/result";
 
 export type Lift = ResultV1["lift"];
@@ -20,27 +21,13 @@ export interface FaultCopy {
   hint: string;
 }
 
-/** A fault added to the core without its button here is a type error. */
-const COPY: { [L in Lift]: Record<CoreFault<L> | ExtraFault[L], FaultCopy> } = {
-  squat: {
-    shallow_depth: { name: "Shallow", hint: "Hips stay above knee height" },
-    torso_lean: { name: "Torso lean", hint: "Chest drops too far at the bottom" },
-    knees_in: { name: "Knees in", hint: "Knees cave toward each other" },
-  },
-  deadlift: {
-    hips_rise_first: { name: "Hips first", hint: "Hips rise before the bar does" },
-    bar_drift: { name: "Bar drift", hint: "Bar moves away from the legs" },
-  },
-  bench: {
-    short_range: { name: "Short range", hint: "Bar stops before the chest" },
-    hips_off_bench: { name: "Hips off bench", hint: "Hips leave the bench on the press" },
-  },
-};
+/** A fault added to the core without its button in copy.ts is a type error. */
+export type FaultCopies = { [L in Lift]: Record<CoreFault<L> | ExtraFault[L], FaultCopy> };
 
-export const LIFTS = Object.keys(COPY) as Lift[];
+export const LIFTS = Object.keys(COPY.en.faults) as Lift[];
 
-export function faultsFor(lift: Lift): [Fault, FaultCopy][] {
-  return Object.entries(COPY[lift]) as [Fault, FaultCopy][];
+export function faultsFor(lift: Lift): Fault[] {
+  return Object.keys(COPY.en.faults[lift]) as Fault[];
 }
 
 export interface Rep {
@@ -89,7 +76,7 @@ export function toggleFault(clip: ClipLabels, index: number, fault: Fault): Clip
 
 /** Faults of the previous lift do not exist in the new one, so they go. */
 export function setLift(clip: ClipLabels, lift: Lift): ClipLabels {
-  const valid = new Set(faultsFor(lift).map(([fault]) => fault));
+  const valid = new Set(faultsFor(lift));
   const reps = clip.reps.map((r) => ({ ...r, faults: r.faults.filter((f) => valid.has(f)) }));
   return { ...clip, lift, reps };
 }

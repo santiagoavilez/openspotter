@@ -1,5 +1,6 @@
 import type { Clip } from "../clips";
 import type { ClipLabels } from "../labels";
+import { useCopy } from "../language";
 
 export function ClipList({
   clips,
@@ -12,8 +13,9 @@ export function ClipList({
   current: string;
   onSelect: (name: string) => void;
 }) {
+  const { list, lifts } = useCopy();
   return (
-    <nav aria-label="Clips" className="min-w-0">
+    <nav aria-label={list.label} className="min-w-0">
       <ul className="flex gap-2 overflow-x-auto p-1 lg:max-h-[calc(100dvh-7rem)] lg:flex-col lg:overflow-y-auto">
         {clips.map((clip) => {
           const { lift, reps, done } = labels(clip);
@@ -32,9 +34,9 @@ export function ClipList({
                   {clip.name}
                 </span>
                 <span className="flex justify-between gap-2 text-sm text-dust">
-                  <span>{lift ?? "choose a lift"}</span>
+                  <span>{lift ? lifts[lift] : list.chooseLift}</span>
                   <span className={done ? "font-semibold text-plate" : ""}>
-                    {done ? "finished" : reps.length > 0 ? `${reps.length} marked` : "to do"}
+                    {done ? list.finished : reps.length > 0 ? list.marked(reps.length) : list.toDo}
                   </span>
                 </span>
               </button>
