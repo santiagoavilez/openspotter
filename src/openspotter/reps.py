@@ -23,6 +23,9 @@ class DetectionConfig:
     enter: float = 0.25  # leaving the rest position: a rep starts once it moves this far
     top_band: float = 0.10  # back within this band of the rest position: the rep ends
     reverse: float = 0.10  # return from the running peak that switches out -> back
+    # Turning back this close to the rest position also ends the rep, once the bar has gone out
+    # min_travel again: a wobble is not a new rep. 0: only top_band ends one.
+    turn_band: float = 0.0
     min_travel: float = 0.5  # shorter excursions are noise or unracking, not reps
     min_duration_s: float = 0.6
     # The rest position is the low point of this centered window, not of the whole video: a
@@ -104,7 +107,12 @@ def detect_reps(
     cfg = cfg or DetectionConfig()
     reps: list[RepWindow] = []
     state: State = "waiting"
-    last_top = start = peak = 0
+    last_top = start = peak = nearest = 0  # nearest: closest to rest since the peak
+
+    def close(end: int) -> None:
+        if excursion[peak] >= cfg.min_travel and (end - start) / fps >= cfg.min_duration_s:
+            reps.append(RepWindow(start, peak, end))
+
     for i, d in enumerate(excursion):
         if state in ("waiting", "rest"):
             if d <= cfg.top_band:
@@ -115,11 +123,15 @@ def detect_reps(
             if d > excursion[peak]:
                 peak = i
             elif d < excursion[peak] - cfg.reverse:
-                state = "back"
+                state, nearest = "back", i
+        elif d <= cfg.top_band:
+            close(i)
+            state, last_top = "rest", i
+        elif d < excursion[nearest]:
+            nearest = i
+        elif excursion[nearest] <= cfg.turn_band and d > excursion[nearest] + cfg.min_travel:
+            close(nearest)
+            state, start, peak = "out", nearest, i
         elif d > excursion[peak]:  # on the way back, then went farther out again
             state, peak = "out", i
-        elif d <= cfg.top_band:
-            if excursion[peak] >= cfg.min_travel and (i - start) / fps >= cfg.min_duration_s:
-                reps.append(RepWindow(start, peak, i))
-            state, last_top = "rest", i
     return reps

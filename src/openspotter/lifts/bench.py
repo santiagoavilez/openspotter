@@ -41,9 +41,10 @@ from openspotter.rules import BenchRules
 JOINTS = ["shoulder", "elbow", "wrist", "hip"]
 # Draft, tuned on four diagonal clips. Between reps the bar often pauses short of the full
 # lockout, so a rep ends farther from the rest position than in the squat (top_band 0.10 merged
-# reps); enter stays above top_band. min_travel 0.35 keeps a half rep (full reps travel 0.7-1.0
-# torso lengths) so short_range can judge it.
-DETECTION = DetectionConfig(top_band=0.2, enter=0.3, min_travel=0.35)
+# reps); enter stays above top_band. One set turned back at 0.20 and merged two reps: turn_band
+# splits them without moving where the others start and end. min_travel 0.35 keeps a half rep (full
+# reps travel 0.7-1.0 torso lengths) so short_range can judge it.
+DETECTION = DetectionConfig(top_band=0.2, turn_band=0.3, enter=0.3, min_travel=0.35)
 # A frame whose hips are farther than this (torso lengths) from where they lie for most of the
 # set is not the lifter on the bench: someone else in the frame, or the camera moving.
 MAX_HIP_SHIFT = 0.75
