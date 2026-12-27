@@ -89,6 +89,7 @@ const en = {
     remove: "Remove this rep",
     finish: "Finish this clip",
     reopen: "Reopen this clip",
+    removeClip: "Take this video off the list",
   },
   handInDialog: {
     title: "Hand in your calls",
@@ -201,6 +202,7 @@ const es: Copy = {
     remove: "Quitar esta repetición",
     finish: "Terminar este video",
     reopen: "Reabrir este video",
+    removeClip: "Quitar este video de la lista",
   },
   handInDialog: {
     title: "Entrega tus decisiones",
