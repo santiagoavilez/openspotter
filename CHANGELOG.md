@@ -25,6 +25,8 @@
 
 ### Fixed
 
+- `bar_drift` counted a bar coming toward the lifter as drifting away, and could flag that rep. It now only
+  measures how far the bar goes away from the lifter.
 - `hips_rise_first` missed a quick hip shoot: one that started just before the bar moved, or that was over
   by 30% of the pull. The review page could then use that rep as the clean one.
 - Two bench reps are no longer counted as one when the bar stops a little short of the lockout between

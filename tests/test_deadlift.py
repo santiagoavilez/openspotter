@@ -2,7 +2,7 @@ import numpy as np
 import pytest
 
 from openspotter.analysis import analyze
-from openspotter.models import DeadliftResult
+from openspotter.models import DeadliftRep, DeadliftResult
 from openspotter.pose.base import FramePose, PoseSequence
 from openspotter.rules import DeadliftRules, default_rules_path, load_rules
 from tests.synthetic import TORSO_LIFTOFF_DEG, deadlift_frame, deadlift_sequence
@@ -104,6 +104,22 @@ def test_bar_drift_is_flagged():
     rep = run(reps=1, drift=0.5).reps[0]
     assert rep.bar_drift > RULES.bar.max_drift  # measured from liftoff, so below the 0.5 peak
     assert rep.flags == ["bar_drift"]
+
+
+@pytest.mark.parametrize("facing", [1, -1])
+def test_only_a_bar_going_away_from_the_lifter_is_drift(facing: int):
+    def rep(drift: float) -> DeadliftRep:
+        seq = deadlift_sequence(reps=1, drift=drift)
+        for f in seq.frames:
+            assert f is not None
+            f.xy[:, 0] *= facing
+        result = analyze(seq, RULES)
+        assert isinstance(result, DeadliftResult)
+        return result.reps[0]
+
+    assert rep(0.5).flags == ["bar_drift"]
+    assert rep(-0.5).flags == []
+    assert rep(-0.5).bar_drift == pytest.approx(0.0, abs=0.01)
 
 
 def test_wrong_view_deadlift_is_not_judged():

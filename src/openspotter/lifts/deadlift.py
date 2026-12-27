@@ -18,7 +18,7 @@ from openspotter.metrics import (
     ascent_slowdown_pct,
     first_index_above,
     first_index_reaching,
-    horizontal_drift,
+    forward_drift,
     largest_rise,
     torso_angle_deg,
 )
@@ -118,7 +118,9 @@ def analyze(seq: PoseSequence, rules: DeadliftRules, cfg: DetectionConfig) -> De
         early = first_index_reaching(bar_rise, s, lock, EARLY_PULL)
         torso_liftoff = torso_angle_deg(shoulder[s], hip[s])
         torso_change = _chest_drop(torso_smooth, bar_rise, seen, s, early, fps)
-        drift = horizontal_drift(bar_x, s, lock, t.scale)
+        # Bent over the bar, the shoulders are in front of the hips.
+        facing = float(np.sign(shoulder[s, 0] - hip[s, 0]))
+        drift = forward_drift(bar_x, s, lock, facing, t.scale)
         flags: list[DeadliftFlag] = [*gate]
         if not flags:
             if torso_change > rules.hips.max_torso_increase_deg:

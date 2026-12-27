@@ -42,9 +42,10 @@ def view_width_ratio(
         return width / torso
 
 
-def horizontal_drift(x: np.ndarray, start: int, end: int, thigh: float) -> float:
-    """Largest horizontal distance from x[start] within [start, end], in thigh lengths."""
-    return float(np.max(np.abs(x[start : end + 1] - x[start])) / thigh)
+def forward_drift(x: np.ndarray, start: int, end: int, facing: float, thigh: float) -> float:
+    """The farthest `x` goes from x[start] toward `facing` (1 or -1) within [start, end], in thigh
+    lengths; 0 when it only goes the other way."""
+    return max(0.0, float(np.max((x[start : end + 1] - x[start]) * facing) / thigh))
 
 
 def largest_rise(x: np.ndarray) -> float:

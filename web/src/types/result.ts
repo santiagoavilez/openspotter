@@ -125,7 +125,7 @@ export type TorsoAngleLiftoffDeg = number;
  */
 export type TorsoAngleChangeEarlyDeg = number;
 /**
- * Largest horizontal bar movement during the pull, in thigh lengths. The bar is approximated by the wrist.
+ * The farthest the bar goes away from the lifter during the pull, from where it left the floor, in thigh lengths. 0 when it only comes closer. Until 0.3.0: the largest horizontal movement, either way. The bar is approximated by the wrist.
  */
 export type BarDrift = number;
 /**
