@@ -25,4 +25,5 @@ tmp/
 
 # Web app (web/)
 node_modules/
+web/public/trial/
 test-results/

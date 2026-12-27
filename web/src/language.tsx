@@ -21,14 +21,20 @@ const Context = createContext<{ copy: Copy; onSwitch: () => void }>({
 
 export const useCopy = () => useContext(Context).copy;
 
-export function LanguageProvider({ children }: { children: ReactNode }) {
+export function LanguageProvider({
+  title = (copy) => copy.title,
+  children,
+}: {
+  title?: (copy: Copy) => string;
+  children: ReactNode;
+}) {
   const [language, setLanguage] = useState(initial);
   const copy = COPY[language];
 
   useEffect(() => {
     document.documentElement.lang = language;
-    document.title = copy.title;
-  }, [language, copy]);
+    document.title = title(copy);
+  }, [language, copy, title]);
 
   const onSwitch = () => {
     const next = language === "en" ? "es" : "en";

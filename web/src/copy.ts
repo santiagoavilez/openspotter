@@ -102,6 +102,40 @@ const en = {
     counts: "2. Rep counts",
     close: "Close",
   },
+  trial: {
+    title: "openspotter: phone trial",
+    heading: "Phone trial",
+    intro:
+      "Analyzes a clip on this device to see how long it takes. The video is not sent. The first time it downloads about 40 MB: use Wi-Fi, and keep this page open until it ends.",
+    clip: "Video",
+    lifts: {
+      squat: "squat, from the side",
+      deadlift: "deadlift, from the side",
+      bench: "bench, from the diagonal",
+    } satisfies Record<Lift, string>,
+    processor: "Processor",
+    gpu: "graphics (GPU)",
+    cpu: "main (CPU)",
+    start: "Analyze",
+    steps: {
+      model: "Loading the pose model…",
+      frames: "Looking at each frame…",
+      python: "Loading the analysis…",
+      analysis: "Analyzing…",
+    },
+    failed: (message: string) => `It could not finish: ${message}`,
+    took: (seconds: number, clip: number) => `${seconds} s for a clip of ${clip} s`,
+    found: (reps: number) => `Reps found: ${reps}`,
+    untracked: (spans: string) =>
+      `The lifter was out of sight at ${spans}. Reps in there may be missing.`,
+    noFaults: "no faults",
+    gates: {
+      low_confidence: "not judged, the body is hard to see",
+      wrong_view: "not judged, the camera angle is off",
+    },
+    copy: "Copy the report",
+    copied: "Copied",
+  },
 };
 
 export type Copy = typeof en;
@@ -217,6 +251,40 @@ const es: Copy = {
     labels: "1. Etiquetas",
     counts: "2. Repeticiones",
     close: "Cerrar",
+  },
+  trial: {
+    title: "openspotter: prueba en el celular",
+    heading: "Prueba en el celular",
+    intro:
+      "Analiza un video en este dispositivo para ver cuánto tarda. El video no se envía. La primera vez descarga unos 40 MB: usa wifi y deja esta página abierta hasta que termine.",
+    clip: "Video",
+    lifts: {
+      squat: "sentadilla, de costado",
+      deadlift: "peso muerto, de costado",
+      bench: "banca, en diagonal",
+    },
+    processor: "Procesador",
+    gpu: "gráfico (GPU)",
+    cpu: "principal (CPU)",
+    start: "Analizar",
+    steps: {
+      model: "Cargando el modelo…",
+      frames: "Mirando cada cuadro…",
+      python: "Cargando el análisis…",
+      analysis: "Analizando…",
+    },
+    failed: (message) => `No se pudo terminar: ${message}`,
+    took: (seconds, clip) => `${seconds} s para un video de ${clip} s`,
+    found: (reps) => `Repeticiones encontradas: ${reps}`,
+    untracked: (spans) =>
+      `Se perdió de vista a la persona en ${spans}. Pueden faltar repeticiones de esos momentos.`,
+    noFaults: "sin fallas",
+    gates: {
+      low_confidence: "sin juzgar, el cuerpo se ve mal",
+      wrong_view: "sin juzgar, el ángulo de la cámara no sirve",
+    },
+    copy: "Copiar el informe",
+    copied: "Copiado",
   },
 };
 

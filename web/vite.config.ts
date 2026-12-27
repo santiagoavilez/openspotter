@@ -8,13 +8,23 @@ const CSP =
   "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; " +
   "img-src 'self'; media-src blob:; connect-src 'none'; form-action 'none'; base-uri 'none'";
 
+// The trial page loads its model and its Python from the host that serves it, and nothing else.
+// MediaPipe has no switch for the usage metrics it sends to Google: this is what stops them.
+const TRIAL_CSP = CSP.replace("script-src 'self'", "script-src 'self' 'wasm-unsafe-eval'").replace(
+  "connect-src 'none'",
+  "connect-src 'self'",
+);
+
 const noNetwork: Plugin = {
   name: "openspotter-no-network",
   apply: "build",
-  transformIndexHtml: () => [
+  transformIndexHtml: (_html, { path }) => [
     {
       tag: "meta",
-      attrs: { "http-equiv": "Content-Security-Policy", content: CSP },
+      attrs: {
+        "http-equiv": "Content-Security-Policy",
+        content: path.startsWith("/trial/") ? TRIAL_CSP : CSP,
+      },
       injectTo: "head-prepend",
     },
   ],
@@ -22,6 +32,11 @@ const noNetwork: Plugin = {
 
 export default defineConfig({
   base: "./", // works from any folder of a static host
-  build: { assetsInlineLimit: 0 }, // the policy above has no data: sources
+  build: {
+    assetsInlineLimit: 0, // the policy above has no data: sources
+    rolldownOptions: { input: ["index.html", "trial/index.html"] },
+  },
+  optimizeDeps: { exclude: ["pyodide"] },
+  server: { fs: { allow: [".."] } }, // the trial page bundles the core's Python
   plugins: [react(), tailwindcss(), noNetwork],
 });
