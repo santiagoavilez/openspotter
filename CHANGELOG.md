@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.0 - 2026-12-27
 
 ### Added
 
@@ -8,6 +8,8 @@
   `evals/faults.py` reads. The videos stay in the browser (ADR 0010).
   In English and Spanish, at <https://santiagoavilez.github.io/openspotter/>.
   Made for phones first.
+- Trial page (`web/trial/`): analyzes one clip in the phone's browser with the same Python core, and
+  uploads nothing. At <https://santiagoavilez.github.io/openspotter/trial/>.
 - Optional `time_s` column in `evals/labels.csv`.
 - `no_lockout` in the deadlift result (`openspotter.result.v1`, new field): attempts where the bar
   moved but the lifter never stood up with it. They were left out without a word. Still not reps.
