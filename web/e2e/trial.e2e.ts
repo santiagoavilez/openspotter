@@ -3,7 +3,11 @@ import { CLIP } from "./clip";
 
 // The gray clip has nobody in it. The core's own message for that proves that the whole chain ran
 // under the page's policy: video reader, pose model and Python.
-test("a clip is analyzed in the browser, without other hosts", async ({ page, baseURL }) => {
+test("a clip is analyzed in the browser, without other hosts", async ({
+  page,
+  baseURL,
+  browserName,
+}) => {
   test.setTimeout(120_000);
   const elsewhere: string[] = [];
   page.on("request", (request) => {
@@ -16,6 +20,9 @@ test("a clip is analyzed in the browser, without other hosts", async ({ page, ba
   });
 
   await page.goto("/trial/");
+  const webgl = await page.evaluate(() => !!new OffscreenCanvas(1, 1).getContext("webgl2"));
+  // MediaPipe needs WebGL even on the CPU, and Firefox has none on CI's Linux.
+  test.skip(browserName === "firefox" && !webgl, "Firefox without WebGL");
   await page.locator("input[type=file]").evaluate((input: HTMLInputElement, clip) => {
     const picked = new DataTransfer();
     picked.items.add(new File([Uint8Array.from(atob(clip), (c) => c.charCodeAt(0))], "a.webm"));
