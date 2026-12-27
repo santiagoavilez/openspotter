@@ -20,7 +20,13 @@ function useFrameTime(video: RefObject<HTMLVideoElement | null>): number {
       setTime(mediaTime);
       id = el.requestVideoFrameCallback(onFrame);
     });
-    return () => el.cancelVideoFrameCallback(id);
+    // Firefox gives no callback for a jump that interrupts playback.
+    const onSeeked = () => setTime(el.currentTime);
+    el.addEventListener("seeked", onSeeked);
+    return () => {
+      el.cancelVideoFrameCallback(id);
+      el.removeEventListener("seeked", onSeeked);
+    };
   }, [video]);
   return time;
 }
