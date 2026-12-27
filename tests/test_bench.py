@@ -2,9 +2,11 @@ import numpy as np
 import pytest
 
 from openspotter.analysis import analyze
+from openspotter.lifts.bench import DETECTION
 from openspotter.models import BenchResult
 from openspotter.pose.base import FramePose, PoseSequence
 from openspotter.report import text_report
+from openspotter.reps import detect_reps
 from openspotter.rules import BenchRules, default_rules_path, load_rules
 from tests.synthetic import bench_sequence
 
@@ -31,6 +33,21 @@ def test_three_presses_are_counted():
     assert all(r.flags == [] for r in result.reps)  # a diagonal view is the protocol view
     rep = result.reps[0]
     assert rep.descent_s == pytest.approx(rep.ascent_s, abs=0.05)  # the synthetic rep is symmetric
+
+
+@pytest.mark.parametrize(
+    ("between", "second", "reps"),
+    [
+        (0.22, 0.85, 2),  # short of the lockout, as in a real set
+        (0.45, 0.85, 1),  # stuck halfway up
+        (0.27, 0.40, 1),  # a wobble while locking out
+    ],
+)
+def test_a_turn_short_of_the_lockout_splits_two_reps(between: float, second: float, reps: int):
+    fps = 30
+    heights = [0.0, 0.85, between, second, 0.0]  # one second from each to the next
+    excursion = np.interp(np.arange(4 * fps + 1) / fps, range(5), heights)
+    assert len(detect_reps(excursion, fps, DETECTION)) == reps
 
 
 def test_unrack_and_rerack_are_not_reps():

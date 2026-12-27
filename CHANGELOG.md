@@ -12,6 +12,11 @@
   in a deadlift to its lockout or liftoff.
   At <https://santiagoavilez.github.io/openspotter/review/>.
 
+### Fixed
+
+- Two bench reps are no longer counted as one when the bar stops a little short of the lockout between
+  them. The merged rep could also get a false `hips_off_bench`.
+
 ## 0.3.0 - 2026-12-27
 
 ### Added
