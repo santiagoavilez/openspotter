@@ -1,5 +1,5 @@
 import { type ReactNode, useRef, useState } from "react";
-import { clock, Player, stopAt } from "../components/Player";
+import { clock, Player, type PlayerControls } from "../components/Player";
 import type { Fault, FaultCopy } from "../labels";
 import { useCopy } from "../language";
 import type { ResultV1 } from "../types/result";
@@ -20,7 +20,7 @@ interface Span {
 /** Draws an analysis next to its clip, wherever it was computed. */
 export function Results({ analysis: { result, track }, file }: { analysis: Analysis; file: File }) {
   const { review: t, faults, verdict } = useCopy();
-  const video = useRef<HTMLVideoElement>(null);
+  const player = useRef<PlayerControls>(null);
   const [selected, setSelected] = useState<number | null>(null);
   const texts: FaultTexts = faults[result.lift];
   const reps: Rep[] = result.reps;
@@ -34,7 +34,7 @@ export function Results({ analysis: { result, track }, file }: { analysis: Analy
   const select = (index: number) => {
     setSelected(index);
     const mark = marks[index];
-    if (mark) stopAt(video, mark.time);
+    if (mark) player.current?.stopAt(mark.time);
   };
   return (
     <div className="grid gap-6">
@@ -42,11 +42,11 @@ export function Results({ analysis: { result, track }, file }: { analysis: Analy
       <Missing result={result} span={span} />
       <Player
         file={file}
-        video={video}
+        ref={player}
         marks={marks}
         selected={selected}
         onSelect={select}
-        overlay={<Skeleton video={video} track={track} />}
+        overlay={(video) => <Skeleton video={video} track={track} />}
       />
       {reps.length > 0 && (
         <RepList reps={reps} texts={texts} span={span} selected={selected} onSelect={select} />

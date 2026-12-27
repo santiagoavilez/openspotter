@@ -1,4 +1,12 @@
-import { type ReactNode, type RefObject, useEffect, useRef, useState } from "react";
+import {
+  type ReactNode,
+  type Ref,
+  type RefObject,
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  useState,
+} from "react";
 import { useCopy } from "../language";
 import { useShortcuts } from "../shortcuts";
 import { type Light, RepLight } from "./RepLight";
@@ -16,34 +24,34 @@ export interface Mark {
   label: string;
 }
 
-/** Stops the clip at a moment chosen outside the player. */
-export function stopAt(video: RefObject<HTMLVideoElement | null>, time: number) {
-  if (!video.current) return;
-  video.current.pause();
-  video.current.currentTime = time;
+/** What the rest of the page can ask of the player. */
+export interface PlayerControls {
+  /** Stops the clip at a moment, over any seek or reload under way. */
+  stopAt: (time: number) => void;
 }
 
 /** Plays one clip. Mount it with a `key` per clip, so nothing carries over between clips. */
 export function Player({
+  ref,
   file,
-  video,
   marks,
   selected,
   overlay,
   onMark,
   onSelect,
 }: {
+  ref: Ref<PlayerControls>;
   file: File;
-  video: RefObject<HTMLVideoElement | null>;
   marks: Mark[];
   selected: number | null;
   /** Drawn over the picture, which `object-contain` fits in the box. */
-  overlay?: ReactNode;
+  overlay?: (video: RefObject<HTMLVideoElement | null>) => ReactNode;
   /** Marks a new rep. Without it the player only plays. */
   onMark?: (time: number) => void;
   onSelect: (index: number) => void;
 }) {
   const { player: t } = useCopy();
+  const video = useRef<HTMLVideoElement>(null);
   const [time, setTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [playing, setPlaying] = useState(false);
@@ -84,12 +92,18 @@ export function Player({
   const seek = (to: number) => {
     const el = video.current;
     if (!el) return;
-    const at = Math.min(Math.max(to, 0), duration);
+    const at = Math.max(duration > 0 ? Math.min(to, duration) : to, 0);
     setTime(at);
     if (resume.current) resume.current.at = at;
     else if (el.seeking) wanted.current = at;
     else el.currentTime = at;
   };
+  const stopAt = (time: number) => {
+    video.current?.pause();
+    if (resume.current) resume.current.play = false;
+    seek(time);
+  };
+  useImperativeHandle(ref, () => ({ stopAt }));
   const reload = (at: number, play: boolean) => {
     resume.current = { at, play };
     wanted.current = null;
@@ -116,8 +130,7 @@ export function Player({
     else el?.pause();
   };
   const step = (frames: number) => {
-    video.current?.pause();
-    seek(position() + frames * FRAME_S);
+    stopAt(position() + frames * FRAME_S);
   };
 
   useShortcuts((e, onButton) => {
@@ -166,7 +179,7 @@ export function Player({
           }}
           onError={(e) => recover(e.currentTarget)}
         />
-        {overlay}
+        {overlay?.(video)}
         {broken !== null && (
           <div
             role="alert"
@@ -200,10 +213,7 @@ export function Player({
           step={0.01}
           value={time}
           disabled={!ready}
-          onChange={(e) => {
-            video.current?.pause();
-            seek(Number(e.target.value));
-          }}
+          onChange={(e) => stopAt(Number(e.target.value))}
           className="peer absolute inset-0 m-0 size-full cursor-pointer touch-none opacity-0"
         />
         <div className="pointer-events-none absolute inset-x-0 top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-rail outline-offset-4 outline-plate peer-focus-visible:outline-2">
