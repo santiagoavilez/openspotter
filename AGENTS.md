@@ -33,7 +33,7 @@ uv run pytest
 uv run ruff check . && uv run ruff format --check .
 uv run pyright
 claude plugin validate .
-cd web && npm run format && npm run lint && npm run typecheck && npm test && npm run build
+cd web && npm run format && npm run lint && npm run typecheck && npm test && npm run build && npm run test:e2e
 ```
 
 Code, comments, docs and `SKILL.md` are in English.

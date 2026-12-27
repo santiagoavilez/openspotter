@@ -1,8 +1,10 @@
-import { useEffect } from "react";
+import { useEffect, useLayoutEffect } from "react";
 
 /** Page-wide keys. Ignored while typing, in a dialog or with a modifier. */
 export function useShortcuts(onKey: (e: KeyboardEvent, onButton: boolean) => void) {
-  useEffect(() => {
+  // Layout effect: a plain one can run after the paint, and a key pressed in between would reach the
+  // handler of the previous render (M ignored although its button already looks enabled).
+  useLayoutEffect(() => {
     const handle = (e: KeyboardEvent) => {
       const at = e.target instanceof HTMLElement ? e.target : null;
       if (e.ctrlKey || e.metaKey || e.altKey) return;
