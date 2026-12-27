@@ -8,6 +8,8 @@
   limit that the same clip can land on either side of it. The skill says so.
 - Review page (`web/review/`), in place of the trial page: choose a lift and a video on the phone and see
   the main fix, its cue and the call on each rep, in English and Spanish. Nothing is uploaded (ADR 0011).
+  The video plays with the skeleton over it, or the skeleton alone, and tapping a rep goes to its bottom, or
+  in a deadlift to its lockout or liftoff.
   At <https://santiagoavilez.github.io/openspotter/review/>.
 
 ## 0.3.0 - 2026-12-27

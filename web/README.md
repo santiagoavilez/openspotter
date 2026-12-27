@@ -59,6 +59,8 @@ the build, but not under `npm run dev`.
 - `src/labels.ts`: reps, faults per lift and the CSV files, which are the same in both languages.
 - `src/storage.ts`, `src/clips.ts`: saved labels and picked files. `src/shortcuts.ts`: the keys.
 - `src/review/`: the review page. `analyze.ts` turns a clip into the core's result, `calls.ts` decides what
-  to say about it and `Results.tsx` draws it, wherever the result was computed.
+  to say about it and `Results.tsx` draws it, wherever the result was computed. `track.ts` finds the frame on
+  screen: a phone's video has no steady rate, so it keeps the real time of each one.
 - `e2e/`: the browser tests. `clip.ts` is a synthetic clip kept as text.
-- `src/components/`: the interface. `Player.tsx` knows nothing about labels beyond the rep marks.
+- `src/components/`: the interface. `Player.tsx` is shared by both pages and knows nothing about
+  labels or detections, only marks on a timeline.

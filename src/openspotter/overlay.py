@@ -6,8 +6,8 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from openspotter.keyframes import BENCH_CHAIN, DEADLIFT_CHAIN, SQUAT_CHAIN
-from openspotter.models import BenchResult, Result, SquatResult
+from openspotter.analysis import skeleton
+from openspotter.models import Result, SquatResult
 from openspotter.pose.base import PoseSequence, joint_index
 from openspotter.video import VideoError, iter_bgr_frames
 
@@ -21,12 +21,8 @@ def rep_at(result: Result, t: float) -> int | None:
 
 def write_overlay(video_path: Path, seq: PoseSequence, result: Result, out_path: Path) -> Path:
     """Squat: the hip path. Deadlift and bench: the bar path (the wrist). Writes an MP4 (mp4v)."""
-    chain, tracked = (
-        (SQUAT_CHAIN, "hip")
-        if isinstance(result, SquatResult)
-        else (BENCH_CHAIN if isinstance(result, BenchResult) else DEADLIFT_CHAIN, "wrist")
-    )
-    side = result.side_used
+    drawn = skeleton(result)
+    tracked = joint_index("hip" if isinstance(result, SquatResult) else "wrist", result.side_used)
     trail: deque[tuple[int, int]] = deque(maxlen=max(2, round(TRAIL_S * seq.fps)))
     trail_rep: int | None = None
     out_path.parent.mkdir(parents=True, exist_ok=True)
@@ -47,13 +43,13 @@ def write_overlay(video_path: Path, seq: PoseSequence, result: Result, out_path:
                 trail_rep = n
             pose = seq.frames[i] if i < len(seq.frames) else None
             if pose is not None:
-                pts = [pose.xy[joint_index(j, side)].astype(int) for j in chain]
+                pts = [pose.xy[j].astype(int) for j in drawn]
                 for a, b in zip(pts, pts[1:], strict=False):
                     cv2.line(img, tuple(a), tuple(b), (0, 255, 0), max(2, int(4 * scale)))
                 for p in pts:
                     cv2.circle(img, tuple(p), max(3, int(6 * scale)), (0, 0, 255), -1)
                 if n:
-                    x, y = pose.xy[joint_index(tracked, side)].astype(int)
+                    x, y = pose.xy[tracked].astype(int)
                     trail.append((int(x), int(y)))
             else:
                 trail.clear()  # a gap in detection breaks the path instead of bridging it

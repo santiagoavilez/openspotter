@@ -30,6 +30,13 @@ export function callFor(rep: Rep): Call {
   return { light: depthAtLimit(rep) ? "limit" : "clean", gates, faults };
 }
 
+/** The moment worth looking at: the bottom, or in a deadlift the lockout, unless its fault is in the
+ * first pull off the floor. In the result's seconds. */
+export function keyMoment(rep: Rep): number {
+  if ("bottom_s" in rep) return rep.bottom_s;
+  return rep.flags.includes("hips_rise_first") ? rep.start_s : rep.lockout_s;
+}
+
 export type Headline =
   | { kind: "fix"; item: FeedbackItem; doubtful: boolean }
   | { kind: "limit" | "clean"; judged: number }

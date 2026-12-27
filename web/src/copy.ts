@@ -65,7 +65,7 @@ const en = {
     cannotPlay:
       "This browser cannot play this clip. Try Chrome or Edge, or ask for an H.264 MP4 copy with the same file name.",
     stopped:
-      "The browser stopped playing this clip. Your calls are kept. If trying again does not help, choose the video again.",
+      "The browser stopped playing this clip. Nothing was lost. If trying again does not help, choose the video again.",
     retry: "Try again",
     position: "Position in the clip",
     play: "Play",
@@ -165,6 +165,7 @@ const en = {
       wrong_view: "Not judged: the camera angle is off",
     } satisfies Record<GateFlag, string>,
     draft: "The limits are a draft: no coach has reviewed them yet.",
+    skeletonAlone: "Skeleton only",
     another: "Review another video",
   },
 };
@@ -256,7 +257,7 @@ const es: Copy = {
     cannotPlay:
       "Este navegador no puede reproducir este video. Prueba con Chrome o Edge, o pide una copia en MP4 H.264 con el mismo nombre de archivo.",
     stopped:
-      "El navegador dejó de reproducir este video. Tus marcas están guardadas. Si no alcanza con intentar de nuevo, vuelve a elegir el video.",
+      "El navegador dejó de reproducir este video. No se perdió nada. Si no alcanza con intentar de nuevo, vuelve a elegir el video.",
     retry: "Intentar de nuevo",
     position: "Posición en el video",
     play: "Ver",
@@ -363,6 +364,7 @@ const es: Copy = {
       wrong_view: "Sin evaluar: el ángulo de la cámara no sirve",
     },
     draft: "Los límites son un borrador: todavía no los revisó ningún coach.",
+    skeletonAlone: "Solo esqueleto",
     another: "Revisar otro video",
   },
 };

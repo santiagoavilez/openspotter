@@ -376,3 +376,25 @@ test("a video chosen by mistake can be taken off, unless it is finished", async 
   await takeOff.click();
   await expect(page.getByRole("heading", { name: "You are the referee" })).toBeVisible();
 });
+
+test("tapping a rep wins over a drag the video has not caught up with", async ({ page }) => {
+  await open(page, { "squat-1.webm": 1 });
+  await canMark(page);
+  await slider(page).fill("1");
+  await page.keyboard.press("m");
+  const video = page.locator("video");
+  await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.seeking)).toBe(false);
+  await video.evaluate((v) =>
+    Object.defineProperty(v, "seeking", { value: true, configurable: true }),
+  );
+  await slider(page).fill("3");
+  await reps(page).first().click();
+  await video.evaluate((v) => {
+    Reflect.deleteProperty(v, "seeking");
+    v.dispatchEvent(new Event("seeked"));
+  });
+  await expect.poll(() => at(page)).toBeCloseTo(1, 1);
+  await expect
+    .poll(() => video.evaluate((v: HTMLVideoElement) => !v.seeking && v.currentTime))
+    .toBeCloseTo(1, 1);
+});

@@ -5,6 +5,7 @@ import { ALL_FORMATS, BlobSource, Input, type InputVideoTrack, VideoSampleSink }
 import { loadPyodide } from "pyodide";
 import type { Lift } from "../labels";
 import type { ResultV1 } from "../types/result";
+import type { PoseTrack } from "./track";
 
 const PYTHON = {
   ...import.meta.glob<string>("../../../src/openspotter/**/*.py", {
@@ -26,7 +27,7 @@ import sys
 import numpy as np
 
 sys.path.insert(0, "/core/src")
-from openspotter.analysis import analyze
+from openspotter.analysis import analyze, measured_poses, skeleton
 from openspotter.pose.base import FramePose, PoseSequence
 from openspotter.rules import default_rules_path, load_rules
 
@@ -40,7 +41,16 @@ def pose(points):
 
 clip = json.loads(payload)
 seq = PoseSequence(fps=clip["fps"], frames=[pose(points) for points in clip["frames"]])
-analyze(seq, load_rules(default_rules_path(clip["lift"]))).model_dump_json()
+rules = load_rules(default_rules_path(clip["lift"]))
+result = analyze(seq, rules)
+drawn = skeleton(result)
+json.dumps({
+    "result": result.model_dump(mode="json", by_alias=True),
+    "lines": [
+        None if frame is None else frame.xy[drawn].round(1).tolist()
+        for frame in measured_poses(seq, rules).frames
+    ],
+})
 `;
 
 /** The model, MediaPipe and Python sit next to the page: scripts/review-assets.mjs puts them there. */
@@ -50,6 +60,11 @@ const ASSETS = new URL("./", document.baseURI).href;
 const MAX_SIDE = 960;
 
 export type Processor = "GPU" | "CPU";
+export interface Analysis {
+  result: ResultV1;
+  track: PoseTrack;
+}
+
 export type Step = "model" | "frames" | "python" | "analysis";
 
 /** The clip itself is the problem, so the page can say what to do about it. */
@@ -65,6 +80,12 @@ interface PythonInside {
   globals: { set(name: string, value: string): void };
 }
 
+/** What ANALYZE gives back. Only the points to draw: a phone needs the memory to play the video. */
+interface CoreOutput {
+  result: ResultV1;
+  lines: PoseTrack["lines"];
+}
+
 /** `done` goes from 0 to 1. Nearly all the time goes to the frames. */
 type OnProgress = (step: Step, done: number) => void;
 
@@ -73,7 +94,7 @@ export async function analyzeClip(
   lift: Lift,
   processor: Processor,
   onProgress: OnProgress,
-): Promise<ResultV1> {
+): Promise<Analysis> {
   const input = new Input({ source: new BlobSource(file), formats: ALL_FORMATS });
   try {
     return await analyzeInput(input, lift, processor, onProgress);
@@ -87,17 +108,23 @@ async function analyzeInput(
   lift: Lift,
   processor: Processor,
   onProgress: OnProgress,
-): Promise<ResultV1> {
+): Promise<Analysis> {
   const track = (await input.canRead()) ? await input.getPrimaryVideoTrack() : null;
   if (!track || !(await track.canDecode())) throw new ClipError("unreadable");
-  const seq = await readPoses(track, processor, onProgress);
+  const { frames, ...clock } = await readPoses(track, processor, onProgress);
 
   onProgress("python", 1);
   const python = await loadCore();
   onProgress("analysis", 1);
-  (python as unknown as PythonInside).globals.set("payload", JSON.stringify({ ...seq, lift }));
+  (python as unknown as PythonInside).globals.set(
+    "payload",
+    JSON.stringify({ fps: clock.fps, frames, lift }),
+  );
   try {
-    return JSON.parse((await python.runPythonAsync(ANALYZE)) as string) as ResultV1;
+    const { result, lines } = JSON.parse(
+      (await python.runPythonAsync(ANALYZE)) as string,
+    ) as CoreOutput;
+    return { result, track: { ...clock, lines } };
   } catch (error) {
     if (error instanceof python.ffi.PythonError && error.type === "NoPersonDetectedError")
       throw new ClipError("nobody");
@@ -112,7 +139,7 @@ async function readPoses(
   track: InputVideoTrack,
   processor: Processor,
   onProgress: OnProgress,
-): Promise<{ fps: number; frames: Points[] }> {
+): Promise<Omit<PoseTrack, "lines"> & { frames: Points[] }> {
   onProgress("model", 0);
   const { averagePacketRate: fps, packetCount } = await track.computePacketStats();
   const { displayWidth: width, displayHeight: height } = track;
@@ -127,12 +154,14 @@ async function readPoses(
   try {
     onProgress("frames", 0);
     const frames: Points[] = [];
+    const times: number[] = [];
     const scale = Math.min(1, MAX_SIDE / Math.max(width, height));
     const canvas = new OffscreenCanvas(Math.round(width * scale), Math.round(height * scale));
     const context = canvas.getContext("2d", { willReadFrequently: processor === "CPU" });
     if (!context) throw new Error("no canvas");
     for await (const sample of new VideoSampleSink(track).samples()) {
       sample.draw(context, 0, 0, canvas.width, canvas.height);
+      times.push(sample.timestamp);
       sample.close();
       // The same clock as the core, which times a frame by its number.
       const at = Math.round((frames.length * 1000) / fps);
@@ -143,7 +172,7 @@ async function readPoses(
         await new Promise((resolve) => setTimeout(resolve)); // lets the page paint
       }
     }
-    return { fps, frames };
+    return { fps, times, frames, width, height };
   } finally {
     landmarker.close();
   }

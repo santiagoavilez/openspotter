@@ -1,7 +1,15 @@
-import { type RefObject, useEffect, useRef, useState } from "react";
-import type { Rep } from "../labels";
+import {
+  type ReactNode,
+  type Ref,
+  type RefObject,
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  useState,
+} from "react";
 import { useCopy } from "../language";
 import { useShortcuts } from "../shortcuts";
+import { type Light, RepLight } from "./RepLight";
 
 const SPEEDS = [0.25, 0.5, 1] as const;
 const RETRIES = 3;
@@ -9,23 +17,41 @@ const FRAME_S = 1 / 30; // phone clips are 30 or 60 fps; the browser does not ex
 
 export const clock = (s: number) => `${Math.floor(s / 60)}:${(s % 60).toFixed(2).padStart(5, "0")}`;
 
+/** A rep on the timeline. */
+export interface Mark {
+  time: number;
+  light: Light;
+  label: string;
+}
+
+/** What the rest of the page can ask of the player. */
+export interface PlayerControls {
+  /** Stops the clip at a moment, over any seek or reload under way. */
+  stopAt: (time: number) => void;
+}
+
 /** Plays one clip. Mount it with a `key` per clip, so nothing carries over between clips. */
 export function Player({
+  ref,
   file,
-  video,
-  reps,
+  marks,
   selected,
+  overlay,
   onMark,
   onSelect,
 }: {
+  ref: Ref<PlayerControls>;
   file: File;
-  video: RefObject<HTMLVideoElement | null>;
-  reps: Rep[];
+  marks: Mark[];
   selected: number | null;
-  onMark: (time: number) => void;
+  /** Drawn over the picture, which `object-contain` fits in the box. */
+  overlay?: (video: RefObject<HTMLVideoElement | null>) => ReactNode;
+  /** Marks a new rep. Without it the player only plays. */
+  onMark?: (time: number) => void;
   onSelect: (index: number) => void;
 }) {
-  const { player: t, verdict } = useCopy();
+  const { player: t } = useCopy();
+  const video = useRef<HTMLVideoElement>(null);
   const [time, setTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [playing, setPlaying] = useState(false);
@@ -62,16 +88,22 @@ export function Player({
 
   /** Where the clip is or is about to be: what the clock shows. */
   const position = () => wanted.current ?? resume.current?.at ?? video.current?.currentTime ?? 0;
-  const mark = () => onMark(position());
+  const mark = () => onMark?.(position());
   const seek = (to: number) => {
     const el = video.current;
     if (!el) return;
-    const at = Math.min(Math.max(to, 0), duration);
+    const at = Math.max(duration > 0 ? Math.min(to, duration) : to, 0);
     setTime(at);
     if (resume.current) resume.current.at = at;
     else if (el.seeking) wanted.current = at;
     else el.currentTime = at;
   };
+  const stopAt = (time: number) => {
+    video.current?.pause();
+    if (resume.current) resume.current.play = false;
+    seek(time);
+  };
+  useImperativeHandle(ref, () => ({ stopAt }));
   const reload = (at: number, play: boolean) => {
     resume.current = { at, play };
     wanted.current = null;
@@ -98,15 +130,14 @@ export function Player({
     else el?.pause();
   };
   const step = (frames: number) => {
-    video.current?.pause();
-    seek(position() + frames * FRAME_S);
+    stopAt(position() + frames * FRAME_S);
   };
 
   useShortcuts((e, onButton) => {
     if (e.key === " " && !onButton) toggle();
     else if (e.key === "ArrowLeft") step(-1);
     else if (e.key === "ArrowRight") step(1);
-    else if (e.key.toLowerCase() === "m" && !e.repeat && ready) mark();
+    else if (onMark && e.key.toLowerCase() === "m" && !e.repeat && ready) mark();
     else return;
     e.preventDefault();
   });
@@ -148,6 +179,7 @@ export function Player({
           }}
           onError={(e) => recover(e.currentTarget)}
         />
+        {overlay?.(video)}
         {broken !== null && (
           <div
             role="alert"
@@ -181,10 +213,7 @@ export function Player({
           step={0.01}
           value={time}
           disabled={!ready}
-          onChange={(e) => {
-            video.current?.pause();
-            seek(Number(e.target.value));
-          }}
+          onChange={(e) => stopAt(Number(e.target.value))}
           className="peer absolute inset-0 m-0 size-full cursor-pointer touch-none opacity-0"
         />
         <div className="pointer-events-none absolute inset-x-0 top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-rail outline-offset-4 outline-plate peer-focus-visible:outline-2">
@@ -197,18 +226,18 @@ export function Player({
       </div>
       {/* Below the bar, not on it: a new mark lands where the finger drags from. */}
       <div className="relative h-8">
-        {reps.map((rep, i) => (
+        {marks.map((mark, i) => (
           <button
-            key={`${rep.time}-${i}`}
+            key={`${mark.time}-${i}`}
             type="button"
-            aria-label={verdict.repCall(i + 1, rep.faults.length > 0, clock(rep.time))}
+            aria-label={mark.label}
             onClick={() => onSelect(i)}
-            style={{ left: percent(rep.time) }}
-            className={`absolute top-1/2 size-7 -translate-1/2 animate-light rounded-full text-sm font-semibold ${
-              rep.faults.length ? "text-chalk light-red" : "text-hall light-white"
-            } ${selected === i ? "ring-2 ring-plate ring-offset-2 ring-offset-hall" : ""}`}
+            style={{ left: percent(mark.time) }}
+            className={`absolute top-1/2 -translate-1/2 animate-light rounded-full ${
+              selected === i ? "ring-2 ring-plate ring-offset-2 ring-offset-hall" : ""
+            }`}
           >
-            {i + 1}
+            <RepLight light={mark.light} n={i + 1} size="small" />
           </button>
         ))}
       </div>
@@ -242,9 +271,11 @@ export function Player({
             </button>
           ))}
         </div>
-        <button type="button" className="ml-auto btn-main" onClick={mark} disabled={!ready}>
-          {t.mark} <span className="pointer-coarse:hidden">(M)</span>
-        </button>
+        {onMark && (
+          <button type="button" className="ml-auto btn-main" onClick={mark} disabled={!ready}>
+            {t.mark} <span className="pointer-coarse:hidden">(M)</span>
+          </button>
+        )}
       </div>
     </section>
   );
