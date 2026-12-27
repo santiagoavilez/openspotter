@@ -4,7 +4,7 @@ import type { Fault, FaultCopy } from "../labels";
 import { useCopy } from "../language";
 import type { ResultV1 } from "../types/result";
 import type { Analysis } from "./analyze";
-import { callFor, headline, keyMoment, type Rep, shouldFilmAgain } from "./calls";
+import { callFor, headline, keyMoment, type Rep, wasHardToSee } from "./calls";
 import { HowToFilm } from "./HowToFilm";
 import { RepList } from "./RepList";
 import { Skeleton } from "./Skeleton";
@@ -17,8 +17,16 @@ interface Span {
   end_s: number;
 }
 
-/** Draws an analysis next to its clip, wherever it was computed. */
-export function Results({ analysis: { result, track }, file }: { analysis: Analysis; file: File }) {
+/** Draws an analysis next to its clip, wherever it was computed. `children` go under the headline. */
+export function Results({
+  analysis: { result, track },
+  file,
+  children,
+}: {
+  analysis: Analysis;
+  file: File;
+  children?: ReactNode;
+}) {
   const { review: t, faults, verdict } = useCopy();
   const player = useRef<PlayerControls>(null);
   const [selected, setSelected] = useState<number | null>(null);
@@ -40,6 +48,7 @@ export function Results({ analysis: { result, track }, file }: { analysis: Analy
     <div className="grid gap-6">
       <Lead result={result} texts={texts} />
       <Missing result={result} span={span} />
+      {children}
       <Player
         file={file}
         ref={player}
@@ -51,7 +60,7 @@ export function Results({ analysis: { result, track }, file }: { analysis: Analy
       {reps.length > 0 && (
         <RepList reps={reps} texts={texts} span={span} selected={selected} onSelect={select} />
       )}
-      {shouldFilmAgain(result) && <HowToFilm lift={result.lift} />}
+      {wasHardToSee(result) && <HowToFilm lift={result.lift} />}
       {result.rules.status === "draft" && <p className="text-sm text-dust">{t.draft}</p>}
     </div>
   );

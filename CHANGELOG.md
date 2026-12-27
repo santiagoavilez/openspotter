@@ -9,7 +9,8 @@
 - Review page (`web/review/`), in place of the trial page: choose a lift and a video on the phone and see
   the main fix, its cue and the call on each rep, in English and Spanish. Nothing is uploaded (ADR 0011).
   The video plays with the skeleton over it, or the skeleton alone, and tapping a rep goes to its bottom, or
-  in a deadlift to its lockout or liftoff.
+  in a deadlift to its lockout or liftoff. If some rep could not be judged, it offers a second try with
+  another method and keeps the better one.
   At <https://santiagoavilez.github.io/openspotter/review/>.
 
 ### Fixed

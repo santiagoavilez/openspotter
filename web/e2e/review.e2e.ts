@@ -17,7 +17,7 @@ test("a clip is analyzed in the browser, without other hosts", async ({
   baseURL,
   browserName,
 }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(180_000);
   const elsewhere: string[] = [];
   page.on("request", (request) => {
     if (!/^(blob|data):/.test(request.url()) && !request.url().startsWith(baseURL ?? ""))
@@ -33,10 +33,13 @@ test("a clip is analyzed in the browser, without other hosts", async ({
   // MediaPipe needs WebGL even on the CPU, and Firefox has none on CI's Linux.
   test.skip(browserName === "firefox" && !webgl, "Firefox without WebGL");
   await page.getByRole("button", { name: "squat" }).click();
-  await page.getByLabel("Processor").selectOption("CPU");
   await choose(page, CLIP);
 
-  await expect(page.getByRole("alert")).toContainText("Nobody could be seen", { timeout: 100_000 });
+  // The first try uses the GPU, which a test machine may not have. The second must work anyway.
+  const again = page.getByRole("button", { name: "Try another way" });
+  await again.click({ timeout: 80_000 });
+  await expect(page.getByRole("alert")).toContainText("Nobody could be seen", { timeout: 80_000 });
+  await expect(again).toBeHidden(); // there is no third way
   expect(elsewhere).toEqual([]);
   // MediaPipe tries to report usage metrics to Google. Anything else blocked is a bug of ours.
   expect(blocked.filter((text) => !text.includes("https://odml.pa.googleapis.com/"))).toEqual([]);
@@ -46,10 +49,9 @@ test("a file that is not a video says so, and another one can be chosen", async 
   await page.goto("/review/");
   await expect(page.getByText("Choose the video")).toBeHidden(); // the lift goes first
   await page.getByRole("button", { name: "bench" }).click();
-  await page.getByLabel("Processor").selectOption("CPU");
   await choose(page, btoa("not a video"));
   await expect(page.getByRole("alert")).toContainText("cannot read this video");
   await expect(page.getByRole("button", { name: "bench" })).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByLabel("Processor")).toHaveValue("CPU");
+  await expect(page.getByRole("button", { name: "Try another way" })).toBeHidden();
   await expect(page.getByText("Choose the video")).toBeVisible();
 });

@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
 import { COPY } from "../copy";
 import type { DeadliftRep, DeadliftResult, SquatRep, SquatResult } from "../types/result";
-import { callFor, headline, keyMoment } from "./calls";
+import { better, callFor, headline, keyMoment } from "./calls";
 import { Results } from "./Results";
 import { lineAt, type PoseTrack, videoTime } from "./track";
 
@@ -112,6 +112,22 @@ it("gives no verdict on a rep that could not be judged", () => {
   expect(callFor(rep(1, unseen)).light).toBe("unjudged");
   expect(headline(squat([rep(1, unseen)]))).toEqual({ kind: "unjudged" });
   expect(headline(squat([rep(1), rep(2, unseen)]))).toEqual({ kind: "clean", judged: 1 });
+});
+
+it("keeps the try that judged more reps, and the first one in a tie", () => {
+  const first = { result: squat([rep(1), rep(2, unseen)]), track };
+  const more = { result: squat([rep(1), rep(2)]), track };
+  const same = { result: squat([rep(1, unseen), rep(2)]), track };
+  const fewer = { result: squat([rep(1, unseen), rep(2, unseen), rep(3, unseen)]), track };
+  expect(better(first, more)).toBe(more);
+  expect(better(first, same)).toBe(first);
+  expect(better(first, fewer)).toBe(first);
+});
+
+it("keeps the try that saw an attempt without lockout over one that saw nothing", () => {
+  const nothing = { result: { ...deadlift, no_lockout: [] }, track };
+  const attempt = { result: deadlift, track };
+  expect(better(nothing, attempt)).toBe(attempt);
 });
 
 it("leads with the core's main fix, and says when every rep behind it is in doubt", () => {

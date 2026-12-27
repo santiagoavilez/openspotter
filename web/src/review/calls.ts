@@ -2,6 +2,7 @@
 import type { Light } from "../components/RepLight";
 import type { Fault, GateFlag } from "../labels";
 import type { FeedbackItem, ResultV1 } from "../types/result";
+import type { Analysis } from "./analyze";
 
 export type Rep = ResultV1["reps"][number];
 
@@ -43,6 +44,19 @@ export type Headline =
   | { kind: "unjudged" }
   | { kind: "empty" };
 
+const judgedReps = (result: ResultV1) => {
+  const reps: Rep[] = result.reps;
+  return reps.filter((rep) => callFor(rep).light !== "unjudged").length;
+};
+
+/** Attempts seen well enough to say something about them. One without lockout is not a rep. */
+const seenAttempts = (result: ResultV1) =>
+  judgedReps(result) + ("no_lockout" in result ? result.no_lockout.length : 0);
+
+/** The try that saw more, whole: reps from two tries are never mixed. */
+export const better = (first: Analysis, second: Analysis) =>
+  seenAttempts(second.result) > seenAttempts(first.result) ? second : first;
+
 /** The first thing to say. The core already picked the main fix (ADR 0009): this only reads it. */
 export function headline(result: ResultV1): Headline {
   const reps: Rep[] = result.reps;
@@ -52,13 +66,13 @@ export function headline(result: ResultV1): Headline {
     return { kind: "fix", item, doubtful: hit.every((rep) => isDoubtful(rep, item.flag)) };
   }
   if (reps.length === 0) return { kind: "empty" };
-  const judged = reps.filter((rep) => callFor(rep).light !== "unjudged").length;
+  const judged = judgedReps(result);
   if (judged === 0) return { kind: "unjudged" };
   return { kind: reps.some(depthAtLimit) ? "limit" : "clean", judged };
 }
 
 /** Something was not seen well. An attempt without lockout was seen: filming it again fixes nothing. */
-export function shouldFilmAgain(result: ResultV1): boolean {
+export function wasHardToSee(result: ResultV1): boolean {
   const reps: Rep[] = result.reps;
   if (reps.length > 0) return reps.some((rep) => callFor(rep).light === "unjudged");
   return !("no_lockout" in result && result.no_lockout.length > 0);

@@ -2,21 +2,16 @@ import { ClipPicker } from "../components/ClipPicker";
 import { LiftPicker } from "../components/LiftPicker";
 import type { Lift } from "../labels";
 import { useCopy } from "../language";
-import type { Processor } from "./analyze";
 import { HowToFilm } from "./HowToFilm";
 
 /** Lift first, because each one is filmed from its own place; choosing the video starts it. */
 export function Setup({
   lift,
   onLift,
-  processor,
-  onProcessor,
   onStart,
 }: {
   lift: Lift | null;
   onLift: (lift: Lift) => void;
-  processor: Processor;
-  onProcessor: (processor: Processor) => void;
   onStart: (file: File, lift: Lift) => void;
 }) {
   const t = useCopy().review;
@@ -28,17 +23,6 @@ export function Setup({
       {lift && (
         <>
           <HowToFilm lift={lift} />
-          <label className="grid gap-1 font-semibold">
-            {t.processor}
-            <select
-              value={processor}
-              onChange={(e) => onProcessor(e.target.value === "CPU" ? "CPU" : "GPU")}
-              className="min-h-11 btn"
-            >
-              <option value="GPU">{t.gpu}</option>
-              <option value="CPU">{t.cpu}</option>
-            </select>
-          </label>
           <ClipPicker
             folder={false}
             multiple={false}
