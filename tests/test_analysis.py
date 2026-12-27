@@ -36,10 +36,29 @@ def test_shallow_reps_are_flagged():
     assert all("shallow_depth" in r.flags for r in result.reps)
 
 
+@pytest.mark.parametrize(
+    ("offset", "ok", "at_limit"),
+    [(-0.06, True, False), (-0.04, True, True), (0.04, False, True), (0.06, False, False)],
+)
+def test_depth_near_the_limit_is_reported_on_both_sides(offset: float, ok: bool, at_limit: bool):
+    seq = sequence(squat_depths(1))
+    margin = analyze(seq, RULES).reps[0].depth_margin
+    depth = RULES.depth.model_copy(update={"min_margin": margin + offset})
+    rep = analyze(seq, RULES.model_copy(update={"depth": depth})).reps[0]
+    assert (rep.depth_ok, rep.depth_at_limit) == (ok, at_limit)
+
+
+def test_a_result_from_before_depth_at_limit_still_loads():
+    old = analyze(sequence(squat_depths(1)), RULES).model_dump(mode="json")
+    del old["reps"][0]["depth_at_limit"]
+    assert SquatResult.model_validate(old).reps[0].depth_at_limit is None
+
+
 def test_low_visibility_gives_low_confidence_and_no_depth_verdict():
     result = analyze(sequence(squat_depths(2), visibility=0.3), RULES)
     assert result.summary.low_confidence == 2
     assert all(r.depth_ok is None and r.flags == ["low_confidence"] for r in result.reps)
+    assert all(r.depth_at_limit is None for r in result.reps)
 
 
 def test_same_input_gives_same_json():

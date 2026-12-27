@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `depth_at_limit` in each squat rep (`openspotter.result.v1`, new field): the depth is so close to the
+  limit that the same clip can land on either side of it. The skill says so.
+
 ## 0.3.0 - 2026-12-27
 
 ### Added
