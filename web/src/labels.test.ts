@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 import {
-  addRep, EMPTY, faultsFor, labelsCsv, removeRep, repAt, repCountsCsv, setLift, toggleFault, updateRep,
+  addRep,
+  EMPTY,
+  faultsFor,
+  labelsCsv,
+  removeRep,
+  repAt,
+  repCountsCsv,
+  setLift,
+  toggleFault,
+  updateRep,
 } from "./labels";
 
 const squat = setLift(EMPTY, "squat");

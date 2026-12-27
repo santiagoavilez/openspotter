@@ -8,7 +8,11 @@ type CoreFault<L extends Lift> = Exclude<
   GateFlag
 >;
 /** Faults the core does not measure yet. evals/faults.py keeps them in the CSV and ignores them. */
-type ExtraFault = { squat: "knees_in"; deadlift: never; bench: never };
+interface ExtraFault {
+  squat: "knees_in";
+  deadlift: never;
+  bench: never;
+}
 export type Fault = { [L in Lift]: CoreFault<L> | ExtraFault[L] }[Lift];
 
 export interface FaultCopy {
@@ -92,13 +96,16 @@ export function setLift(clip: ClipLabels, lift: Lift): ClipLabels {
 
 type ByClip = Record<string, ClipLabels>;
 
-const cell = (value: string) => (/[",\r\n]/.test(value) ? `"${value.replaceAll('"', '""')}"` : value);
+const cell = (value: string) =>
+  /[",\r\n]/.test(value) ? `"${value.replaceAll('"', '""')}"` : value;
 const csv = (rows: string[][]) => rows.map((row) => `${row.map(cell).join(",")}\n`).join("");
 
 function finished(clips: ByClip): [string, Lift, Rep[]][] {
   return Object.entries(clips)
     .sort(([a], [b]) => (a < b ? -1 : 1))
-    .flatMap(([name, c]) => (c.done && c.lift ? [[name, c.lift, c.reps] as [string, Lift, Rep[]]] : []));
+    .flatMap(([name, c]) =>
+      c.done && c.lift ? [[name, c.lift, c.reps] as [string, Lift, Rep[]]] : [],
+    );
 }
 
 /** evals/labels.csv. Only finished clips: a half-labelled one would not match the detected reps. */

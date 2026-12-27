@@ -22,7 +22,7 @@ function isClip(v: unknown): v is ClipLabels {
       typeof r.time === "number" &&
       typeof r.notes === "string" &&
       Array.isArray(r.faults) &&
-      r.faults.every((f) => known.includes(f)),
+      r.faults.every((f: unknown) => known.some((k) => k === f)),
   );
 }
 

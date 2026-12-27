@@ -5,8 +5,7 @@ import { useShortcuts } from "../shortcuts";
 const SPEEDS = [0.25, 0.5, 1] as const;
 const FRAME_S = 1 / 30; // phone clips are 30 or 60 fps; the browser does not expose which
 
-export const clock = (s: number) =>
-  `${Math.floor(s / 60)}:${(s % 60).toFixed(2).padStart(5, "0")}`;
+export const clock = (s: number) => `${Math.floor(s / 60)}:${(s % 60).toFixed(2).padStart(5, "0")}`;
 
 /** Plays one clip. Mount it with a `key` per clip, so nothing carries over between clips. */
 export function Player({
@@ -57,7 +56,8 @@ export function Player({
   };
   const toggle = () => {
     const el = video.current;
-    if (el?.paused) el.play().catch(() => {}); // a clip that cannot play reports it in onError
+    if (el?.paused)
+      el.play().catch(() => undefined); // a clip that cannot play reports it in onError
     else el?.pause();
   };
   const step = (frames: number) => {
@@ -93,7 +93,10 @@ export function Player({
           onError={() => setBroken(true)}
         />
         {broken && (
-          <p role="alert" className="absolute inset-0 grid place-items-center bg-hall p-8 text-center">
+          <p
+            role="alert"
+            className="absolute inset-0 grid place-items-center bg-hall p-8 text-center"
+          >
             This browser cannot play this clip. Try Chrome or Edge, or ask for an H.264 MP4 copy
             with the same file name.
           </p>
@@ -110,7 +113,7 @@ export function Player({
           step={0.01}
           value={time}
           onChange={(e) => seek(Number(e.target.value))}
-          className="absolute inset-x-0 top-1/2 m-0 h-9 w-full -translate-y-1/2 cursor-pointer opacity-0 peer"
+          className="peer absolute inset-x-0 top-1/2 m-0 h-9 w-full -translate-y-1/2 cursor-pointer opacity-0"
         />
         <div className="pointer-events-none absolute inset-x-0 top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-rail outline-offset-4 outline-plate peer-focus-visible:outline-2">
           <div className="h-full rounded-full bg-dust" style={{ width: percent(time) }} />
@@ -127,7 +130,7 @@ export function Player({
             onClick={() => onSelect(i)}
             style={{ left: percent(rep.time) }}
             className={`absolute top-1/2 size-6 -translate-1/2 animate-light rounded-full text-sm font-semibold ${
-              rep.faults.length ? "light-red text-chalk" : "light-white text-hall"
+              rep.faults.length ? "text-chalk light-red" : "text-hall light-white"
             } ${selected === i ? "ring-2 ring-plate ring-offset-2 ring-offset-hall" : ""}`}
           >
             {i + 1}
@@ -136,13 +139,18 @@ export function Player({
       </div>
 
       <div className="mt-3 flex flex-wrap items-center gap-2">
-        <button type="button" className="btn w-20" onClick={toggle} disabled={!ready}>
+        <button type="button" className="w-20 btn" onClick={toggle} disabled={!ready}>
           {playing ? "Pause" : "Play"}
         </button>
         <button type="button" className="btn" aria-label="Back one frame" onClick={() => step(-1)}>
           ←
         </button>
-        <button type="button" className="btn" aria-label="Forward one frame" onClick={() => step(1)}>
+        <button
+          type="button"
+          className="btn"
+          aria-label="Forward one frame"
+          onClick={() => step(1)}
+        >
           →
         </button>
         <span className="px-2 font-display text-2xl font-semibold tabular-nums">{clock(time)}</span>
@@ -162,7 +170,7 @@ export function Player({
             </button>
           ))}
         </div>
-        <button type="button" className="btn-main ml-auto" onClick={onMark} disabled={!ready}>
+        <button type="button" className="ml-auto btn-main" onClick={onMark} disabled={!ready}>
           Mark a rep (M)
         </button>
       </div>

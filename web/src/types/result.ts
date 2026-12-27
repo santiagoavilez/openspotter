@@ -53,7 +53,13 @@ export type Reps1 = number;
 export type DepthOk1 = number;
 export type LowConfidence = number;
 export type WrongView = number;
-export type Flag = "shallow_depth" | "torso_lean" | "hips_rise_first" | "bar_drift" | "short_range" | "hips_off_bench";
+export type Flag =
+  | "shallow_depth"
+  | "torso_lean"
+  | "hips_rise_first"
+  | "bar_drift"
+  | "short_range"
+  | "hips_off_bench";
 /**
  * Reps with this flag.
  */

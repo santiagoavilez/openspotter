@@ -72,7 +72,7 @@ export function Export({
         >
           2. Rep counts
         </button>
-        <button type="button" className="btn ml-auto" onClick={() => dialog.current?.close()}>
+        <button type="button" className="ml-auto btn" onClick={() => dialog.current?.close()}>
           Close
         </button>
       </div>

@@ -10,7 +10,8 @@ React, Vite, Tailwind and strict TypeScript.
 npm ci
 npm run dev      # http://localhost:5173
 npm test
-npm run build    # type check + static files in dist/, for any static host
+npm run format:fix && npm run lint && npm run typecheck   # what CI checks
+npm run build    # static files in dist/, for any static host
 npm run types    # after a change in schemas/result.v1.json
 ```
 

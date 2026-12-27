@@ -1,5 +1,12 @@
 import {
-  type ClipLabels, faultsFor, type Lift, LIFTS, removeRep, setLift, toggleFault, updateRep,
+  type ClipLabels,
+  faultsFor,
+  type Lift,
+  LIFTS,
+  removeRep,
+  setLift,
+  toggleFault,
+  updateRep,
 } from "../labels";
 import { useShortcuts } from "../shortcuts";
 import { clock } from "./Player";
@@ -58,7 +65,7 @@ export function Verdict({
                 aria-pressed={selected === i}
                 onClick={() => onSelect(i)}
                 className={`size-11 rounded-full font-display text-xl font-bold ${
-                  r.faults.length ? "light-red text-chalk" : "light-white text-hall"
+                  r.faults.length ? "text-chalk light-red" : "text-hall light-white"
                 } ${selected === i ? "ring-2 ring-plate ring-offset-4 ring-offset-hall" : ""}`}
               >
                 {i + 1}
