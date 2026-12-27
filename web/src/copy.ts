@@ -1,5 +1,5 @@
 // Every text on the page, in both languages. A text missing in one of them is a type error.
-import type { FaultCopies, Lift } from "./labels";
+import type { FaultCopies, GateFlag, Lift } from "./labels";
 
 const en = {
   title: "openspotter: judging table",
@@ -102,45 +102,88 @@ const en = {
     counts: "2. Rep counts",
     close: "Close",
   },
-  trial: {
-    title: "openspotter: phone trial",
-    heading: "Phone trial",
+  review: {
+    title: "openspotter: review a clip",
+    heading: "Review your lift",
     intro:
-      "Analyzes a clip on this device to see how long it takes. The video is not sent. The first time it downloads about 40 MB: use Wi-Fi, and keep this page open until it ends.",
-    clip: "Video",
-    lifts: {
-      squat: "squat, from the side",
-      deadlift: "deadlift, from the side",
-      bench: "bench, from the diagonal",
-    } satisfies Record<Lift, string>,
+      "Choose the lift and a video of one set. You will see what to correct and on which reps.",
+    howToFilm: "How to film it",
+    film: {
+      squat: [
+        "From the side, with the phone at hip height.",
+        "3 to 4 m away, with your whole body, the bar and both feet in frame.",
+        "Start recording while standing, before the first rep.",
+      ],
+      deadlift: [
+        "From the side, with the phone between knee and hip height.",
+        "3 to 4 m away, with your whole body, the bar and both feet in frame.",
+        "Start recording with the bar on the floor.",
+      ],
+      bench: [
+        "In diagonal from the feet end, about 45°, with the phone at bench height.",
+        "The bar, the near hand and the whole bench in frame.",
+        "Start recording before you unrack.",
+      ],
+    } satisfies Record<Lift, string[]>,
+    filmAll: ["The phone on something fixed, good light and nobody else in frame."],
     processor: "Processor",
     gpu: "graphics (GPU)",
     cpu: "main (CPU)",
-    start: "Analyze",
+    choose: "Choose the video",
+    privacy:
+      "The video stays on this device: nothing is sent. The first time, the page downloads about 40 MB, so use Wi-Fi.",
     steps: {
       model: "Loading the pose model…",
       frames: "Looking at each frame…",
       python: "Loading the analysis…",
       analysis: "Analyzing…",
     },
+    keepOpen: "It takes several times the length of the video. Keep this page open until it ends.",
+    clipErrors: {
+      unreadable:
+        "This browser cannot read this video. Try another one, or an H.264 MP4 copy of it.",
+      nobody: "Nobody could be seen in this video. Film it as described below and try again.",
+    },
     failed: (message: string) => `It could not finish: ${message}`,
-    took: (seconds: number, clip: number) => `${seconds} s for a clip of ${clip} s`,
-    found: (reps: number) => `Reps found: ${reps}`,
+    fix: "Main fix",
+    fixAtLimit: "Main fix, but at the limit: it could go either way",
+    cue: (english: string) => english,
+    onReps: (reps: number[]) =>
+      reps.length === 1 ? `On rep ${reps.join("")}.` : `On reps ${reps.join(", ")}.`,
+    judged: (judged: number, all: number) => `${judged} of ${all} reps judged.`,
+    unjudged: "No rep could be judged",
+    empty: "No reps found",
     untracked: (spans: string) =>
       `The lifter was out of sight at ${spans}. Reps in there may be missing.`,
-    noLockout: (spans: string) => `Attempt without lockout, not counted: ${spans}.`,
-    noFaults: "no faults",
+    noLockout: (spans: string) => `Attempt without lockout, not counted as a rep: ${spans}.`,
+    reps: (n: number) => `${n} ${n === 1 ? "rep" : "reps"}`,
+    noFaults: "No faults",
+    depthAtLimit: "Depth at the limit",
+    limitMeans: "At the limit: so close that the same rep could pass or not.",
     gates: {
-      low_confidence: "not judged, the body is hard to see",
-      wrong_view: "not judged, the camera angle is off",
-    },
-    copy: "Copy the report",
-    copied: "Copied",
+      low_confidence: "Not judged: the body is hard to see",
+      wrong_view: "Not judged: the camera angle is off",
+    } satisfies Record<GateFlag, string>,
+    draft: "The limits are a draft: no coach has reviewed them yet.",
+    another: "Review another video",
   },
 };
 
 export type Copy = typeof en;
 export type Notice = keyof Copy["notices"];
+
+/** Keyed by the cue in `rules/`: when a coach rewrites one, the page shows the new English text rather
+ * than an old translation, and a test asks for the missing one. */
+const SPANISH_CUES: Partial<Record<string, string>> = {
+  "Sit deeper, hips down to knee height or lower.":
+    "Baja más, con la cadera a la altura de las rodillas o por debajo.",
+  "Keep your chest up at the bottom.": "Mantén el pecho arriba en el fondo.",
+  "Chest and hips up together.": "Sube el pecho y la cadera a la vez.",
+  "Keep the bar close to your legs all the way up.":
+    "Mantén la barra pegada a las piernas durante toda la subida.",
+  "Bring the bar all the way down to your chest.": "Baja la barra hasta el pecho.",
+  "Keep your hips on the bench as you press.": "Mantén la cadera en el banco al empujar.",
+};
 
 const es: Copy = {
   title: "openspotter: mesa de jueces",
@@ -253,40 +296,74 @@ const es: Copy = {
     counts: "2. Repeticiones",
     close: "Cerrar",
   },
-  trial: {
-    title: "openspotter: prueba en el celular",
-    heading: "Prueba en el celular",
-    intro:
-      "Analiza un video en este dispositivo para ver cuánto tarda. El video no se envía. La primera vez descarga unos 40 MB: usa wifi y deja esta página abierta hasta que termine.",
-    clip: "Video",
-    lifts: {
-      squat: "sentadilla, de costado",
-      deadlift: "peso muerto, de costado",
-      bench: "banca, en diagonal",
+  review: {
+    title: "openspotter: revisa un video",
+    heading: "Revisa tu técnica",
+    intro: "Elige el ejercicio y un video de una serie. Verás qué corregir y en qué repeticiones.",
+    howToFilm: "Cómo filmarlo",
+    film: {
+      squat: [
+        "De costado, con el celular a la altura de la cadera.",
+        "A 3 o 4 m, con todo el cuerpo, la barra y los dos pies en cuadro.",
+        "Empieza a grabar de pie, antes de la primera repetición.",
+      ],
+      deadlift: [
+        "De costado, con el celular entre la altura de la rodilla y la de la cadera.",
+        "A 3 o 4 m, con todo el cuerpo, la barra y los dos pies en cuadro.",
+        "Empieza a grabar con la barra en el piso.",
+      ],
+      bench: [
+        "En diagonal desde los pies, a unos 45°, con el celular a la altura del banco.",
+        "La barra, la mano más cercana y todo el banco en cuadro.",
+        "Empieza a grabar antes de sacar la barra.",
+      ],
     },
+    filmAll: ["El celular en algo fijo, buena luz y nadie más en cuadro."],
     processor: "Procesador",
     gpu: "gráfico (GPU)",
     cpu: "principal (CPU)",
-    start: "Analizar",
+    choose: "Elegir el video",
+    privacy:
+      "El video se queda en este dispositivo: no se envía nada. La primera vez, la página descarga unos 40 MB: usa wifi.",
     steps: {
       model: "Cargando el modelo…",
       frames: "Mirando cada cuadro…",
       python: "Cargando el análisis…",
       analysis: "Analizando…",
     },
+    keepOpen:
+      "Tarda varias veces lo que dura el video. Deja esta página abierta hasta que termine.",
+    clipErrors: {
+      unreadable:
+        "Este navegador no puede leer este video. Prueba con otro, o con una copia en MP4 H.264.",
+      nobody:
+        "No se pudo ver a nadie en este video. Fílmalo como se indica abajo y vuelve a intentar.",
+    },
     failed: (message) => `No se pudo terminar: ${message}`,
-    took: (seconds, clip) => `${seconds} s para un video de ${clip} s`,
-    found: (reps) => `Repeticiones encontradas: ${reps}`,
+    fix: "Corrección principal",
+    fixAtLimit: "Corrección principal, pero en el límite: podría ir para cualquier lado",
+    cue: (english) => SPANISH_CUES[english] ?? english,
+    onReps: (reps) =>
+      reps.length === 1
+        ? `En la repetición ${reps.join("")}.`
+        : `En las repeticiones ${reps.join(", ")}.`,
+    judged: (judged, all) =>
+      `${judged} de ${all} ${all === 1 ? "repetición evaluada" : "repeticiones evaluadas"}.`,
+    unjudged: "No se pudo evaluar ninguna repetición",
+    empty: "No se encontraron repeticiones",
     untracked: (spans) =>
       `Se perdió de vista a la persona en ${spans}. Pueden faltar repeticiones de esos momentos.`,
-    noLockout: (spans) => `Intento sin bloqueo, no se cuenta: ${spans}.`,
-    noFaults: "sin fallas",
+    noLockout: (spans) => `Intento sin bloqueo, no se cuenta como repetición: ${spans}.`,
+    reps: (n) => `${n} ${n === 1 ? "repetición" : "repeticiones"}`,
+    noFaults: "Sin fallas",
+    depthAtLimit: "Profundidad en el límite",
+    limitMeans: "En el límite: tan cerca que la misma repetición podría pasar o no.",
     gates: {
-      low_confidence: "sin juzgar, el cuerpo se ve mal",
-      wrong_view: "sin juzgar, el ángulo de la cámara no sirve",
+      low_confidence: "Sin evaluar: el cuerpo se ve mal",
+      wrong_view: "Sin evaluar: el ángulo de la cámara no sirve",
     },
-    copy: "Copiar el informe",
-    copied: "Copiado",
+    draft: "Los límites son un borrador: todavía no los revisó ningún coach.",
+    another: "Revisar otro video",
   },
 };
 

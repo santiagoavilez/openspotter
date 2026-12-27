@@ -1,4 +1,8 @@
-# Judging table
+# Web app
+
+Two pages: the judging table, described first, and [the review of a clip](#reviewing-a-clip).
+
+## Judging table
 
 A page where coaches label clips with buttons instead of writing a CSV. It runs entirely in the
 browser: the videos are read from the computer and never sent. The built page carries a policy
@@ -33,14 +37,16 @@ npm run types    # after a change in schemas/result.v1.json
 Keys: `space` play, `←` `→` one frame, `M` mark a rep, `1` to `3` faults of the selected rep.
 Your calls are kept in this browser if you close the page; choose the clips again to go on.
 
-## Phone trial
+## Reviewing a clip
 
-`trial/` is a second page, at <https://santiagoavilez.github.io/openspotter/trial/>. It analyzes one clip
-on the device to find out whether a phone can do it: how long it takes, and whether the reps match the
-command line. It is an experiment for the review app, not for coaches, and nothing links to it.
+`review/` is a second page, at <https://santiagoavilez.github.io/openspotter/review/>, for someone who
+lifts: choose the lift and a video, and it shows the main fix, its cue and the call on each rep. It
+analyzes the clip on the device, phones included, which takes several times the length of the clip
+(ADR 0011). The judging table does not link to it, because labels must not be influenced by what
+openspotter detects.
 
 It runs the core's own Python (`src/openspotter/`, `rules/`) in the browser with Pyodide, and MediaPipe's
-web version for the pose. `scripts/trial-assets.mjs` puts them next to the page before `dev` and `build`,
+web version for the pose. `scripts/review-assets.mjs` puts them next to the page before `dev` and `build`,
 about 40 MB checked by hash, so the page only talks to the host that serves it. MediaPipe also tries to
 send usage metrics to Google (never the video) and has no switch for it: the page's policy blocks that in
 the build, but not under `npm run dev`.
@@ -52,6 +58,7 @@ the build, but not under `npm run dev`.
   has a button here. `src/language.tsx` picks the language and remembers it.
 - `src/labels.ts`: reps, faults per lift and the CSV files, which are the same in both languages.
 - `src/storage.ts`, `src/clips.ts`: saved labels and picked files. `src/shortcuts.ts`: the keys.
-- `src/trial/`: the trial page. `analyze.ts` turns a clip into the core's result.
+- `src/review/`: the review page. `analyze.ts` turns a clip into the core's result, `calls.ts` decides what
+  to say about it and `Results.tsx` draws it, wherever the result was computed.
 - `e2e/`: the browser tests. `clip.ts` is a synthetic clip kept as text.
 - `src/components/`: the interface. `Player.tsx` knows nothing about labels beyond the rep marks.

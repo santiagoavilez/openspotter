@@ -584,6 +584,19 @@
           "description": "null when the rep is not judged: low_confidence or wrong_view.",
           "title": "Depth Ok"
         },
+        "depth_at_limit": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The depth is within 0.05 thigh lengths of the limit, on either side. The same clip can land on the other side when it is resized or analyzed elsewhere, so `depth_ok` is not firm. null when the rep is not judged. Absent before 0.4.0.",
+          "title": "Depth At Limit"
+        },
         "ascent_slowdown_pct": {
           "description": "How much slower this ascent is than the fastest ascent of the set.",
           "title": "Ascent Slowdown Pct",

@@ -60,6 +60,19 @@
   background: radial-gradient(circle at 35% 30%, #ff8a75, var(--color-red-light) 55%, #a81f16);
   box-shadow: 0 0 1.1em rgb(230 58 46 / 0.5);
 }
+/* Browsers drop accent-color once Tailwind resets the border, so each part is colored by hand. */
+@utility bar {
+  @apply h-3 w-full appearance-none overflow-hidden rounded-full bg-rail;
+  &::-webkit-progress-bar {
+    @apply bg-rail;
+  }
+  &::-webkit-progress-value {
+    @apply bg-plate;
+  }
+  &::-moz-progress-bar {
+    @apply bg-plate;
+  }
+}
 @utility btn {
   @apply rounded-md border border-rail bg-stand px-3 py-2 font-semibold transition-colors hover:border-dust disabled:opacity-40;
 }

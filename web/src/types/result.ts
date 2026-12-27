@@ -39,6 +39,10 @@ export type DepthMargin = number;
  */
 export type DepthOk = boolean | null;
 /**
+ * The depth is within 0.05 thigh lengths of the limit, on either side. The same clip can land on the other side when it is resized or analyzed elsewhere, so `depth_ok` is not firm. null when the rep is not judged. Absent before 0.4.0.
+ */
+export type DepthAtLimit = boolean | null;
+/**
  * How much slower this ascent is than the fastest ascent of the set.
  */
 export type AscentSlowdownPct = number;
@@ -233,6 +237,7 @@ export interface SquatRep {
   torso_angle_bottom_deg: TorsoAngleBottomDeg;
   depth_margin: DepthMargin;
   depth_ok: DepthOk;
+  depth_at_limit?: DepthAtLimit;
   ascent_slowdown_pct: AscentSlowdownPct;
   confidence: Confidence;
   view_width_ratio: ViewWidthRatio;

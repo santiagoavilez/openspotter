@@ -4,7 +4,7 @@ import { defineConfig } from "eslint/config";
 import tseslint from "typescript-eslint";
 
 export default defineConfig(
-  { ignores: ["dist", "public/trial", "src/types/result.ts"] }, // result.ts is generated
+  { ignores: ["dist", "public/review", "src/types/result.ts"] }, // result.ts is generated
   {
     files: ["**/*.ts", "**/*.tsx"],
     extends: [

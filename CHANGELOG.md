@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `depth_at_limit` in each squat rep (`openspotter.result.v1`, new field): the depth is so close to the
+  limit that the same clip can land on either side of it. The skill says so.
+- Review page (`web/review/`), in place of the trial page: choose a lift and a video on the phone and see
+  the main fix, its cue and the call on each rep, in English and Spanish. Nothing is uploaded (ADR 0011).
+  At <https://santiagoavilez.github.io/openspotter/review/>.
+
 ## 0.3.0 - 2026-12-27
 
 ### Added

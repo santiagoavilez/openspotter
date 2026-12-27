@@ -3,7 +3,8 @@ import { COPY } from "./copy";
 import type { ResultV1 } from "./types/result";
 
 export type Lift = ResultV1["lift"];
-type GateFlag = "low_confidence" | "wrong_view"; // "the tool could not judge this": not for coaches
+/** The tool could not judge the rep. Not a fault, and not for coaches. */
+export type GateFlag = "low_confidence" | "wrong_view";
 type CoreFault<L extends Lift> = Exclude<
   Extract<ResultV1, { lift: L }>["reps"][number]["flags"][number],
   GateFlag

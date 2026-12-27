@@ -1,0 +1,142 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { expect, it } from "vitest";
+import { COPY } from "../copy";
+import type { DeadliftResult, SquatRep, SquatResult } from "../types/result";
+import { callFor, headline } from "./calls";
+import { Results } from "./Results";
+
+const video = { fps: 30, frames: 300, duration_s: 10 };
+const rules = { version: "0.1.0", status: "draft" } as const;
+
+const rep = (n: number, change: Partial<SquatRep> = {}): SquatRep => ({
+  n,
+  start_s: n,
+  bottom_s: n + 1,
+  end_s: n + 2,
+  descent_s: 1,
+  ascent_s: 1,
+  knee_angle_min_deg: 80,
+  torso_angle_bottom_deg: 40,
+  depth_margin: 0.2,
+  depth_ok: true,
+  depth_at_limit: false,
+  ascent_slowdown_pct: 0,
+  confidence: 0.9,
+  view_width_ratio: 0.1,
+  flags: [],
+  ...change,
+});
+const shallow = { depth_ok: false, flags: ["shallow_depth"] } satisfies Partial<SquatRep>;
+const unseen = {
+  depth_ok: null,
+  depth_at_limit: null,
+  flags: ["low_confidence"],
+} satisfies Partial<SquatRep>;
+
+const squat = (reps: SquatRep[], shallowReps: number[] = []): SquatResult => ({
+  schema: "openspotter.result.v1",
+  tool_version: "0",
+  lift: "squat",
+  view: "side",
+  side_used: "left",
+  video,
+  rules,
+  reps,
+  summary: { reps: reps.length, depth_ok: 0, low_confidence: 0, wrong_view: 0 },
+  feedback:
+    shallowReps.length === 0
+      ? []
+      : [
+          {
+            flag: "shallow_depth",
+            reps: shallowReps,
+            worst: -0.1,
+            limit: 0,
+            unit: "thigh",
+            cue: "Sit deeper, hips down to knee height or lower.",
+          },
+        ],
+});
+
+const deadlift: DeadliftResult = {
+  schema: "openspotter.result.v1",
+  tool_version: "0",
+  lift: "deadlift",
+  view: "side",
+  side_used: "left",
+  video,
+  rules,
+  reps: [],
+  summary: { reps: 0, low_confidence: 0, wrong_view: 0 },
+  feedback: [],
+  no_lockout: [{ start_s: 3, end_s: 6.5 }],
+};
+
+const text = (result: SquatResult | DeadliftResult) =>
+  renderToStaticMarkup(<Results result={result} />).replace(/<[^>]+>/g, " ");
+
+it("does not call a rep at the depth limit a fault or clean, whichever side it landed on", () => {
+  const atLimit = { depth_at_limit: true };
+  expect(callFor(rep(1, atLimit)).light).toBe("limit");
+  expect(callFor(rep(1, { ...shallow, ...atLimit })).light).toBe("limit");
+  expect(callFor(rep(1, shallow)).light).toBe("fault");
+  expect(callFor(rep(1)).light).toBe("clean");
+  // The depth is in doubt, the torso is not.
+  const both = rep(1, { ...atLimit, flags: ["shallow_depth", "torso_lean"] });
+  expect(callFor(both).light).toBe("fault");
+});
+
+it("does not say there are no faults when a depth is in doubt", () => {
+  const page = text(squat([rep(1), rep(2, { depth_at_limit: true })]));
+  expect(headline(squat([rep(1), rep(2, { depth_at_limit: true })])).kind).toBe("limit");
+  expect(page.match(/No faults/g)).toHaveLength(1); // rep 1
+});
+
+it("still names a firm fault on a rep whose depth is in doubt", () => {
+  const both = rep(1, { depth_at_limit: true, flags: ["torso_lean"] });
+  expect(text(squat([both]))).toContain("Torso lean · Depth at the limit");
+});
+
+it("gives no verdict on a rep that could not be judged", () => {
+  expect(callFor(rep(1, unseen)).light).toBe("unjudged");
+  expect(headline(squat([rep(1, unseen)]))).toEqual({ kind: "unjudged" });
+  expect(headline(squat([rep(1), rep(2, unseen)]))).toEqual({ kind: "clean", judged: 1 });
+});
+
+it("leads with the core's main fix, and says when every rep behind it is in doubt", () => {
+  const doubtful = rep(1, { ...shallow, depth_at_limit: true });
+  expect(headline(squat([doubtful], [1]))).toMatchObject({ kind: "fix", doubtful: true });
+  expect(headline(squat([doubtful, rep(2, shallow)], [1, 2]))).toMatchObject({ doubtful: false });
+});
+
+it("shows the fix, its cue and how to film again when a rep was not judged", () => {
+  const page = text(squat([rep(1, shallow), rep(2, unseen)], [1]));
+  for (const said of [
+    "Main fix",
+    "Shallow",
+    "Sit deeper",
+    "On rep 1.",
+    "Not judged",
+    "How to film",
+  ])
+    expect(page).toContain(said);
+});
+
+it("shows an attempt without lockout, and does not blame the filming for it", () => {
+  const page = text(deadlift);
+  expect(page).toContain("Attempt without lockout, not counted as a rep: 3.0–6.5 s.");
+  expect(page).not.toContain("How to film");
+});
+
+it("has every cue of the rules in Spanish", () => {
+  const files = import.meta.glob<string>("../../../rules/*.yaml", {
+    query: "?raw",
+    import: "default",
+    eager: true,
+  });
+  const cues = Object.values(files).flatMap((yaml) =>
+    [...(yaml.split(/^cues:.*$/m)[1] ?? "").matchAll(/^ {2}\w+: (.+)$/gm)].map((m) => m[1] ?? ""),
+  );
+  expect(cues.length).toBeGreaterThan(0);
+  expect(cues.filter((cue) => COPY.es.review.cue(cue) === cue)).toEqual([]);
+});

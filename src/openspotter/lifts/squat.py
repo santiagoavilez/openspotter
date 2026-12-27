@@ -12,7 +12,14 @@ from openspotter.lifts.common import (
     video_info,
 )
 from openspotter.metrics import angle_deg, ascent_slowdown_pct, depth_margin, torso_angle_deg
-from openspotter.models import RulesInfo, SquatFlag, SquatRep, SquatResult, SquatSummary
+from openspotter.models import (
+    DEPTH_NOISE,
+    RulesInfo,
+    SquatFlag,
+    SquatRep,
+    SquatResult,
+    SquatSummary,
+)
 from openspotter.pose.base import CORE_JOINTS, PoseSequence
 from openspotter.reps import DetectionConfig, detect_reps, excursion_signal
 from openspotter.rules import SquatRules
@@ -39,8 +46,10 @@ def analyze(seq: PoseSequence, rules: SquatRules, cfg: DetectionConfig) -> Squat
         torso = torso_angle_deg(shoulder[b], hip[b])
         flags: list[SquatFlag] = [*gate]
         depth_ok: bool | None = None
+        depth_at_limit: bool | None = None
         if not flags:
             depth_ok = margin >= rules.depth.min_margin
+            depth_at_limit = abs(margin - rules.depth.min_margin) <= DEPTH_NOISE
             if not depth_ok:
                 flags.append("shallow_depth")
             if torso > rules.torso.max_bottom_deg:
@@ -57,6 +66,7 @@ def analyze(seq: PoseSequence, rules: SquatRules, cfg: DetectionConfig) -> Squat
             torso_angle_bottom_deg=round(torso, 1),
             depth_margin=round(margin, 3),
             depth_ok=depth_ok,
+            depth_at_limit=depth_at_limit,
             ascent_slowdown_pct=round(ascent_slowdown_pct(ascent_s, fastest_ascent), 1),
             confidence=round(confidence, 2),
             view_width_ratio=finite(ratio, 2),

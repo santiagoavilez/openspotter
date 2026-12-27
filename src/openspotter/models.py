@@ -17,6 +17,7 @@ BenchFault = Literal["short_range", "hips_off_bench"]
 BenchFlag = Literal[GateFlag, BenchFault]
 
 EARLY_PULL = 0.3  # "early" in the deadlift = until the bar has covered this fraction of its rise
+DEPTH_NOISE = 0.05  # thigh lengths: how far resizing a clip can move the depth of a rep
 
 
 class _Model(BaseModel):
@@ -57,6 +58,14 @@ class SquatRep(_Model):
     )
     depth_ok: bool | None = Field(
         description="null when the rep is not judged: low_confidence or wrong_view."
+    )
+    depth_at_limit: bool | None = Field(
+        default=None,
+        description=(
+            f"The depth is within {DEPTH_NOISE} thigh lengths of the limit, on either side. The "
+            "same clip can land on the other side when it is resized or analyzed elsewhere, so "
+            "`depth_ok` is not firm. null when the rep is not judged. Absent before 0.4.0."
+        ),
     )
     ascent_slowdown_pct: float = Field(
         description="How much slower this ascent is than the fastest ascent of the set."
