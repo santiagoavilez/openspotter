@@ -126,9 +126,6 @@ const en = {
       ],
     } satisfies Record<Lift, string[]>,
     filmAll: ["The phone on something fixed, good light and nobody else in frame."],
-    processor: "Processor",
-    gpu: "graphics (GPU)",
-    cpu: "main (CPU)",
     choose: "Choose the video",
     privacy:
       "The video stays on this device: nothing is sent. The first time, the page downloads about 40 MB, so use Wi-Fi.",
@@ -145,6 +142,11 @@ const en = {
       nobody: "Nobody could be seen in this video. Film it as described below and try again.",
     },
     failed: (message: string) => `It could not finish: ${message}`,
+    tryAgain: "Try another way",
+    tryAgainMeans:
+      "It analyzes the same video again with another method, which may see what this one missed. It takes a while.",
+    betterOfTwo: "This is the better of two tries.",
+    secondFailed: "The second try could not finish. This is the result of the first one.",
     fix: "Main fix",
     fixAtLimit: "Main fix, but at the limit: it could go either way",
     cue: (english: string) => english,
@@ -320,9 +322,6 @@ const es: Copy = {
       ],
     },
     filmAll: ["El celular en algo fijo, buena luz y nadie más en cuadro."],
-    processor: "Procesador",
-    gpu: "gráfico (GPU)",
-    cpu: "principal (CPU)",
     choose: "Elegir el video",
     privacy:
       "El video se queda en este dispositivo: no se envía nada. La primera vez, la página descarga unos 40 MB: usa wifi.",
@@ -341,6 +340,11 @@ const es: Copy = {
         "No se pudo ver a nadie en este video. Fílmalo como se indica abajo y vuelve a intentar.",
     },
     failed: (message) => `No se pudo terminar: ${message}`,
+    tryAgain: "Probar de otra forma",
+    tryAgainMeans:
+      "Analiza el mismo video otra vez con otro método, que puede ver lo que este no vio. Tarda un rato.",
+    betterOfTwo: "Este es el mejor de dos intentos.",
+    secondFailed: "El segundo intento no pudo terminar. Este es el resultado del primero.",
     fix: "Corrección principal",
     fixAtLimit: "Corrección principal, pero en el límite: podría ir para cualquier lado",
     cue: (english) => SPANISH_CUES[english] ?? english,

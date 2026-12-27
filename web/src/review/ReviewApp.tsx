@@ -1,15 +1,17 @@
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import type { Lift } from "../labels";
 import { LanguageButton, useCopy } from "../language";
 import { type Analysis, analyzeClip, ClipError, type Processor, type Step } from "./analyze";
+import { better, wasHardToSee } from "./calls";
 import { Results } from "./Results";
 import { Setup } from "./Setup";
+import { TryAgain } from "./TryAgain";
 
 type State =
   | { at: "setup" }
   | { at: "working"; step: Step; done: number }
-  | { at: "done"; analysis: Analysis; file: File }
-  | { at: "failed"; error: unknown };
+  | { at: "done"; analysis: Analysis; file: File; second: "untried" | "failed" | "done" }
+  | { at: "failed"; error: unknown; file: File; processor: Processor };
 
 /** Phones turn the screen off in the middle of a long analysis, which pauses the page. */
 const keepScreenOn = () =>
@@ -18,20 +20,28 @@ const keepScreenOn = () =>
 export function ReviewApp() {
   const t = useCopy().review;
   const [state, setState] = useState<State>({ at: "setup" });
-  // Kept here, so they are still chosen after a clip fails or for the next one.
+  // Kept here, so it is still chosen after a clip fails or for the next one.
   const [lift, setLift] = useState<Lift | null>(null);
-  const [processor, setProcessor] = useState<Processor>("GPU");
 
-  const start = async (file: File, lift: Lift) => {
+  /** The GPU goes first and the CPU is the second try. Neither one always sees more. */
+  const analyze = async (file: File, lift: Lift, processor: Processor, first?: Analysis) => {
     setState({ at: "working", step: "model", done: 0 });
     const screen = await keepScreenOn();
     try {
       const analysis = await analyzeClip(file, lift, processor, (step, done) =>
         setState({ at: "working", step, done }),
       );
-      setState({ at: "done", analysis, file });
+      setState(
+        first
+          ? { at: "done", analysis: better(first, analysis), file, second: "done" }
+          : { at: "done", analysis, file, second: processor === "GPU" ? "untried" : "done" },
+      );
     } catch (error) {
-      setState({ at: "failed", error });
+      setState(
+        first
+          ? { at: "done", analysis: first, file, second: "failed" }
+          : { at: "failed", error, file, processor },
+      );
     } finally {
       await screen?.release();
     }
@@ -44,20 +54,37 @@ export function ReviewApp() {
         <LanguageButton className="min-h-11 btn" />
       </header>
       <main className="mx-auto max-w-xl px-4 py-6 sm:py-10">
-        {state.at === "failed" && <Failure error={state.error} />}
+        {state.at === "failed" && (
+          <div className="mb-6 grid gap-4">
+            <Failure error={state.error} />
+            {lift && state.processor === "GPU" && !isUnreadable(state.error) && (
+              <TryAgain onTry={() => void analyze(state.file, lift, "CPU")} />
+            )}
+          </div>
+        )}
         {(state.at === "setup" || state.at === "failed") && (
           <Setup
             lift={lift}
             onLift={setLift}
-            processor={processor}
-            onProcessor={setProcessor}
-            onStart={(file, lift) => void start(file, lift)}
+            onStart={(file, lift) => void analyze(file, lift, "GPU")}
           />
         )}
         {state.at === "working" && <Working step={state.step} done={state.done} />}
         {state.at === "done" && (
           <>
-            <Results analysis={state.analysis} file={state.file} />
+            <Results analysis={state.analysis} file={state.file}>
+              {state.second === "failed" && <Warning>{t.secondFailed}</Warning>}
+              {wasHardToSee(state.analysis.result) &&
+                (state.second === "done" ? (
+                  <p className="text-dust">{t.betterOfTwo}</p>
+                ) : (
+                  <TryAgain
+                    onTry={() =>
+                      void analyze(state.file, state.analysis.result.lift, "CPU", state.analysis)
+                    }
+                  />
+                ))}
+            </Results>
             <button
               type="button"
               className="mt-8 w-full btn-main py-3 text-lg"
@@ -72,14 +99,26 @@ export function ReviewApp() {
   );
 }
 
+/** Another processor cannot read a file that this browser cannot. */
+const isUnreadable = (error: unknown) =>
+  error instanceof ClipError && error.reason === "unreadable";
+
+function Warning({ children }: { children: ReactNode }) {
+  return (
+    <p role="alert" className="rounded-md border border-plate/40 bg-plate/10 p-3 text-plate">
+      {children}
+    </p>
+  );
+}
+
 function Failure({ error }: { error: unknown }) {
   const t = useCopy().review;
   return (
-    <p role="alert" className="mb-6 rounded-md border border-plate/40 bg-plate/10 p-3 text-plate">
+    <Warning>
       {error instanceof ClipError
         ? t.clipErrors[error.reason]
         : t.failed(error instanceof Error ? error.message : String(error))}
-    </p>
+    </Warning>
   );
 }
 
