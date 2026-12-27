@@ -1,7 +1,7 @@
 """What every lift analysis shares: landmark tracks, rep gating, feedback and video info."""
 
 import math
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any, Literal, NamedTuple
 
@@ -133,9 +133,16 @@ def feedback(
 
 def reference_rep(
     reps: Sequence[SquatRep] | Sequence[DeadliftRep] | Sequence[BenchRep],
+    with_tip: Collection[int] = (),
 ) -> int | None:
     """The number of the clean rep seen best, to compare the others against."""
-    clean = [r for r in reps if not r.flags and not (isinstance(r, SquatRep) and r.depth_at_limit)]
+    clean = [
+        r
+        for r in reps
+        if not r.flags
+        and r.n not in with_tip
+        and not (isinstance(r, SquatRep) and r.depth_at_limit)
+    ]
     return max(clean, key=lambda r: r.confidence).n if clean else None
 
 

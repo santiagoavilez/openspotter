@@ -1,17 +1,20 @@
 import { RepLight } from "../components/RepLight";
 import type { Fault, FaultCopy } from "../labels";
 import { useCopy } from "../language";
+import type { TipItem } from "../types/result";
 import { callFor, depthAtLimit, type Rep } from "./calls";
 
 /** Each rep's call in words. Tapping one shows it on the video. */
 export function RepList({
   reps,
+  tips = [],
   texts,
   span,
   selected,
   onSelect,
 }: {
   reps: Rep[];
+  tips?: TipItem[];
   texts: Partial<Record<Fault, FaultCopy>>;
   span: (rep: Rep) => string;
   selected: number | null;
@@ -44,6 +47,13 @@ export function RepList({
               <span className="min-w-0">
                 <span className="block font-semibold">{said(rep).join(" · ")}</span>
                 <span className="block text-sm text-dust tabular-nums">{span(rep)}</span>
+                {tips
+                  .filter((tip) => tip.reps.includes(rep.n))
+                  .map(({ tip, cue }) => (
+                    <span key={tip} className="mt-1 block text-sm">
+                      {t.tips[tip]} {cue && t.cue(cue)}
+                    </span>
+                  ))}
               </span>
             </button>
           </li>

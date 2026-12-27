@@ -61,7 +61,14 @@ export function Results({
       />
       <GhostNote ghost={ghostOf(result)} />
       {reps.length > 0 && (
-        <RepList reps={reps} texts={texts} span={span} selected={selected} onSelect={select} />
+        <RepList
+          reps={reps}
+          tips={"tips" in result ? result.tips : []}
+          texts={texts}
+          span={span}
+          selected={selected}
+          onSelect={select}
+        />
       )}
       {wasHardToSee(result) && <HowToFilm lift={result.lift} />}
       {result.rules.status === "draft" && <p className="text-sm text-dust">{t.draft}</p>}

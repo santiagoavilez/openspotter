@@ -1,5 +1,7 @@
 """Conventional deadlift, side view. The wrist stands in for the bar: MediaPipe has no bar."""
 
+from collections.abc import Sequence
+
 import numpy as np
 
 from openspotter import __version__
@@ -31,6 +33,7 @@ from openspotter.models import (
     DeadliftSummary,
     RulesInfo,
     TimeSpan,
+    TipItem,
 )
 from openspotter.pose.base import CORE_JOINTS, PoseSequence
 from openspotter.reps import (
@@ -40,7 +43,7 @@ from openspotter.reps import (
     excursion_signal,
     moving_average,
 )
-from openspotter.rules import DeadliftRules
+from openspotter.rules import BarTipRules, DeadliftRules
 
 JOINTS = [*CORE_JOINTS, "wrist"]
 # Liftoff = the bar rising faster than this (thigh lengths/s). Slower movement is setup creep:
@@ -73,6 +76,22 @@ def _chest_drop(
         return largest_rise(pull) if pull.size else 0.0
     start = torso[shoot : early + 1][seen[shoot : early + 1]]
     return max(0.0, float(start.max() - settled.max())) if start.size else 0.0
+
+
+def _bar_farther(judged: Sequence[DeadliftRep], rules: BarTipRules) -> list[int]:
+    """The reps with no flags where the bar went clearly farther than in the others."""
+    if len(judged) < 3:  # one other rep does not say what is usual in the set
+        return []
+    farther = []
+    for rep in judged:
+        usual = float(np.median([r.bar_drift for r in judged if r is not rep]))
+        if (
+            not rep.flags
+            and rep.bar_drift >= rules.min_ratio * usual
+            and rep.bar_drift - usual >= rules.min_difference
+        ):
+            farther.append(rep.n)
+    return farther
 
 
 def analyze(seq: PoseSequence, rules: DeadliftRules, cfg: DetectionConfig) -> DeadliftResult:
@@ -143,9 +162,11 @@ def analyze(seq: PoseSequence, rules: DeadliftRules, cfg: DetectionConfig) -> De
         rep._frame = s
         reps.append(rep)
 
+    judged = [rep for rep, gate in zip(reps, gates, strict=True) if not gate]
+    farther = _bar_farther(judged, rules.bar.tip) if rules.bar.tip else []
     return DeadliftResult(
         tool_version=__version__,
-        reference_rep=reference_rep(reps),
+        reference_rep=reference_rep(reps, with_tip=farther),
         lift="deadlift",
         view="side",
         side_used=t.side,
@@ -171,5 +192,8 @@ def analyze(seq: PoseSequence, rules: DeadliftRules, cfg: DetectionConfig) -> De
             ],
             rules.cues,
         ),
+        tips=[TipItem(tip="bar_farther", reps=farther, cue=rules.cues.get("bar_farther"))]
+        if farther
+        else [],
         no_lockout=no_lockout,
     )

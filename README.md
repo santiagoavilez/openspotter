@@ -161,7 +161,10 @@ landmark jumps up when the lowering starts, by an amount that changes with the C
 | `bar_drift` | largest horizontal wrist movement during the pull, in thigh lengths (`bar_drift` above 0.25) |
 | `pull_s`, `lower_s`, `pull_slowdown_pct` | tempo and a fatigue proxy |
 
-Both limits are drafts in `rules/deadlift.yaml`. Dropping the hips and bringing them
+A rep with no fault gets a tip in `tips`, not a flag, when the bar moved at least 1.5 times as far
+as the median of the other judged reps (two or more), and at least 0.05 thigh lengths farther.
+
+These limits are drafts in `rules/deadlift.yaml`. Dropping the hips and bringing them
 back to where they were as the pull starts is settling, not a fault.
 
 ### Bench press

@@ -9,7 +9,7 @@ export type ResultV1 = SquatResult | DeadliftResult | BenchResult;
 export type Schema = "openspotter.result.v1";
 export type ToolVersion = string;
 /**
- * The rep to compare the ones with faults against: judged, with no flags and no depth at the limit; of those, the one with the highest confidence, then the first. null when no rep qualifies. Absent before 0.4.0.
+ * The rep to compare the ones with faults against: judged, with no flags, no tip and no depth at the limit; of those, the one with the highest confidence, then the first. null when no rep qualifies. Absent before 0.4.0.
  */
 export type ReferenceRep = number | null;
 export type Lift = "squat";
@@ -95,7 +95,7 @@ export type Feedback = FeedbackItem[];
 export type Schema1 = "openspotter.result.v1";
 export type ToolVersion1 = string;
 /**
- * The rep to compare the ones with faults against: judged, with no flags and no depth at the limit; of those, the one with the highest confidence, then the first. null when no rep qualifies. Absent before 0.4.0.
+ * The rep to compare the ones with faults against: judged, with no flags, no tip and no depth at the limit; of those, the one with the highest confidence, then the first. null when no rep qualifies. Absent before 0.4.0.
  */
 export type ReferenceRep1 = number | null;
 export type Lift1 = "deadlift";
@@ -146,6 +146,19 @@ export type WrongView1 = number;
  * One item per flag that fired, the flag on most reps first (ties: the lift's fixed order). The first item is the main fix. Absent before 0.2.0.
  */
 export type Feedback1 = FeedbackItem[];
+export type Tip = "bar_farther";
+/**
+ * Reps with this tip.
+ */
+export type Reps5 = number[];
+/**
+ * One cue from the rules file; null when it has none.
+ */
+export type Cue1 = string | null;
+/**
+ * Something to improve on reps with no fault, not a flag. bar_farther: the bar moved clearly farther than in the other judged reps of the set (two or more), compared by `bar_drift`. How many times farther changes between copies of a clip, so it is not given. Absent before 0.4.0.
+ */
+export type Tips = TipItem[];
 export type StartS2 = number;
 export type EndS2 = number;
 /**
@@ -155,7 +168,7 @@ export type NoLockout = TimeSpan[];
 export type Schema2 = "openspotter.result.v1";
 export type ToolVersion2 = string;
 /**
- * The rep to compare the ones with faults against: judged, with no flags and no depth at the limit; of those, the one with the highest confidence, then the first. null when no rep qualifies. Absent before 0.4.0.
+ * The rep to compare the ones with faults against: judged, with no flags, no tip and no depth at the limit; of those, the one with the highest confidence, then the first. null when no rep qualifies. Absent before 0.4.0.
  */
 export type ReferenceRep2 = number | null;
 export type Lift2 = "bench";
@@ -204,8 +217,8 @@ export type Confidence2 = number;
  */
 export type ViewWidthRatio2 = number | null;
 export type Flags2 = ("low_confidence" | "wrong_view" | "short_range" | "hips_off_bench")[];
-export type Reps5 = BenchRep[];
-export type Reps6 = number;
+export type Reps6 = BenchRep[];
+export type Reps7 = number;
 export type LowConfidence2 = number;
 export type WrongView2 = number;
 /**
@@ -282,6 +295,7 @@ export interface DeadliftResult {
   reps: Reps3;
   summary: DeadliftSummary;
   feedback?: Feedback1;
+  tips?: Tips;
   no_lockout?: NoLockout;
 }
 export interface DeadliftRep {
@@ -304,6 +318,11 @@ export interface DeadliftSummary {
   low_confidence: LowConfidence1;
   wrong_view: WrongView1;
 }
+export interface TipItem {
+  tip: Tip;
+  reps: Reps5;
+  cue: Cue1;
+}
 export interface TimeSpan {
   start_s: StartS2;
   end_s: EndS2;
@@ -317,7 +336,7 @@ export interface BenchResult {
   side_used: SideUsed2;
   video: VideoInfo;
   rules: RulesInfo;
-  reps: Reps5;
+  reps: Reps6;
   summary: BenchSummary;
   feedback?: Feedback2;
   untracked?: Untracked;
@@ -338,7 +357,7 @@ export interface BenchRep {
   flags: Flags2;
 }
 export interface BenchSummary {
-  reps: Reps6;
+  reps: Reps7;
   low_confidence: LowConfidence2;
   wrong_view: WrongView2;
 }

@@ -13,6 +13,7 @@ SquatFault = Literal["shallow_depth", "torso_lean"]
 DeadliftFault = Literal["hips_rise_first", "bar_drift"]
 SquatFlag = Literal[GateFlag, SquatFault]
 DeadliftFlag = Literal[GateFlag, DeadliftFault]
+DeadliftTip = Literal["bar_farther"]
 BenchFault = Literal["short_range", "hips_off_bench"]
 BenchFlag = Literal[GateFlag, BenchFault]
 
@@ -105,6 +106,12 @@ class FeedbackItem(_Model):
     cue: str | None = Field(description="One cue from the rules file; null when it has none.")
 
 
+class TipItem(_Model):
+    tip: DeadliftTip
+    reps: list[int] = Field(description="Reps with this tip.")
+    cue: str | None = Field(description="One cue from the rules file; null when it has none.")
+
+
 class _ResultBase(_Model):
     model_config = ConfigDict(serialize_by_alias=True, validate_by_name=True)
 
@@ -113,9 +120,9 @@ class _ResultBase(_Model):
     reference_rep: int | None = Field(
         default=None,
         description=(
-            "The rep to compare the ones with faults against: judged, with no flags and no depth "
-            "at the limit; of those, the one with the highest confidence, then the first. null "
-            "when no rep qualifies. Absent before 0.4.0."
+            "The rep to compare the ones with faults against: judged, with no flags, no tip and "
+            "no depth at the limit; of those, the one with the highest confidence, then the "
+            "first. null when no rep qualifies. Absent before 0.4.0."
         ),
     )
 
@@ -198,6 +205,15 @@ class DeadliftResult(_ResultBase):
         description=(
             "One item per flag that fired, the flag on most reps first (ties: the lift's fixed "
             "order). The first item is the main fix. Absent before 0.2.0."
+        ),
+    )
+    tips: list[TipItem] = Field(
+        default=[],
+        description=(
+            "Something to improve on reps with no fault, not a flag. bar_farther: the bar moved "
+            "clearly farther than in the other judged reps of the set (two or more), compared by "
+            "`bar_drift`. How many times farther changes between copies of a clip, so it is not "
+            "given. Absent before 0.4.0."
         ),
     )
     no_lockout: list[TimeSpan] = Field(

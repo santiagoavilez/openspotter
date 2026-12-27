@@ -133,7 +133,7 @@
             }
           ],
           "default": null,
-          "description": "The rep to compare the ones with faults against: judged, with no flags and no depth at the limit; of those, the one with the highest confidence, then the first. null when no rep qualifies. Absent before 0.4.0.",
+          "description": "The rep to compare the ones with faults against: judged, with no flags, no tip and no depth at the limit; of those, the one with the highest confidence, then the first. null when no rep qualifies. Absent before 0.4.0.",
           "title": "Reference Rep"
         },
         "lift": {
@@ -350,7 +350,7 @@
             }
           ],
           "default": null,
-          "description": "The rep to compare the ones with faults against: judged, with no flags and no depth at the limit; of those, the one with the highest confidence, then the first. null when no rep qualifies. Absent before 0.4.0.",
+          "description": "The rep to compare the ones with faults against: judged, with no flags, no tip and no depth at the limit; of those, the one with the highest confidence, then the first. null when no rep qualifies. Absent before 0.4.0.",
           "title": "Reference Rep"
         },
         "lift": {
@@ -394,6 +394,15 @@
             "$ref": "#/$defs/FeedbackItem"
           },
           "title": "Feedback",
+          "type": "array"
+        },
+        "tips": {
+          "default": [],
+          "description": "Something to improve on reps with no fault, not a flag. bar_farther: the bar moved clearly farther than in the other judged reps of the set (two or more), compared by `bar_drift`. How many times farther changes between copies of a clip, so it is not given. Absent before 0.4.0.",
+          "items": {
+            "$ref": "#/$defs/TipItem"
+          },
+          "title": "Tips",
           "type": "array"
         },
         "no_lockout": {
@@ -702,7 +711,7 @@
             }
           ],
           "default": null,
-          "description": "The rep to compare the ones with faults against: judged, with no flags and no depth at the limit; of those, the one with the highest confidence, then the first. null when no rep qualifies. Absent before 0.4.0.",
+          "description": "The rep to compare the ones with faults against: judged, with no flags, no tip and no depth at the limit; of those, the one with the highest confidence, then the first. null when no rep qualifies. Absent before 0.4.0.",
           "title": "Reference Rep"
         },
         "lift": {
@@ -808,6 +817,43 @@
         "end_s"
       ],
       "title": "TimeSpan",
+      "type": "object"
+    },
+    "TipItem": {
+      "additionalProperties": false,
+      "properties": {
+        "tip": {
+          "const": "bar_farther",
+          "title": "Tip",
+          "type": "string"
+        },
+        "reps": {
+          "description": "Reps with this tip.",
+          "items": {
+            "type": "integer"
+          },
+          "title": "Reps",
+          "type": "array"
+        },
+        "cue": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "One cue from the rules file; null when it has none.",
+          "title": "Cue"
+        }
+      },
+      "required": [
+        "tip",
+        "reps",
+        "cue"
+      ],
+      "title": "TipItem",
       "type": "object"
     },
     "VideoInfo": {

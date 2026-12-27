@@ -309,6 +309,30 @@ it("says what the ghost is, or that no rep was clean enough, only when there is 
   expect(ghostOf({ ...squat([rep(1)]), reference_rep: 1 })).toEqual({ kind: "no-faults" });
 });
 
+it("gives a tip on its rep only, and the rep stays clean", () => {
+  const pull = (n: number): DeadliftRep => ({
+    n,
+    start_s: n,
+    lockout_s: n + 0.4,
+    end_s: n + 0.8,
+    pull_s: 0.4,
+    lower_s: 0.4,
+    torso_angle_liftoff_deg: 60,
+    torso_angle_change_early_deg: 0,
+    bar_drift: 0.1,
+    pull_slowdown_pct: 0,
+    confidence: 0.9,
+    view_width_ratio: 0.1,
+    flags: [],
+  });
+  const cue = "Keep the bar close.";
+  const reps = [pull(1), pull(2), pull(3)];
+  const page = text({ ...deadlift, reps, tips: [{ tip: "bar_farther", reps: [3], cue }] });
+  expect(page.split(COPY.en.review.tips.bar_farther)).toHaveLength(2);
+  expect(page.indexOf(cue)).toBeGreaterThan(page.lastIndexOf(COPY.en.review.noFaults));
+  expect(page.split(COPY.en.review.noFaults)).toHaveLength(5); // the headline and the three reps
+});
+
 it("has every cue of the rules in Spanish", () => {
   const files = import.meta.glob<string>("../../../rules/*.yaml", {
     query: "?raw",

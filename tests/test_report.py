@@ -1,5 +1,6 @@
 from openspotter.analysis import analyze
 from openspotter.models import DeadliftResult
+from openspotter.pose.base import PoseSequence
 from openspotter.report import text_report
 from openspotter.rules import default_rules_path, load_rules
 from tests.synthetic import deadlift_sequence, sequence, squat_depths
@@ -81,3 +82,16 @@ def test_a_set_with_only_a_failed_attempt_does_not_blame_the_recording() -> None
 
     assert lines[1].startswith("No lockout from ")
     assert len(lines) == 2
+
+
+def test_a_tip_goes_after_the_main_line_and_the_rep_stays_ok() -> None:
+    near, far = (deadlift_sequence(reps=1, drift=d) for d in (0.1, 0.2))
+    clip = PoseSequence(near.fps, [*near.frames, *near.frames, *far.frames])
+    assert text_report(analyze(clip, DEADLIFT)).splitlines()[1:] == [
+        "No flags on the judged reps: 3 reps judged.",
+        "Tip: the bar went farther from the legs than in the other reps on rep 3",
+        "  Cue: Keep the bar close, as if bending it around your legs, with your lats tight.",
+        "Rep 1  ok",
+        "Rep 2  ok",
+        "Rep 3  ok",
+    ]

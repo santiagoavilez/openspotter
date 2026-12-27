@@ -11,6 +11,7 @@ FAULTS = {
     "short_range": ("the bar stopped short of the set's usual depth", "range_pct"),
     "hips_off_bench": ("the hips came off the bench", "hip_rise"),
 }
+TIPS = {"bar_farther": "the bar went farther from the legs than in the other reps"}
 UNITS = {"deg": "deg", "thigh": "thigh lengths", "torso": "torso lengths", "pct": "%"}
 GATES = ("low_confidence", "wrong_view")
 
@@ -62,6 +63,10 @@ def text_report(result: Result) -> str:
         lines.append(f"No flags on the judged reps: {_count(len(judged), 'rep')} judged.")
     else:
         lines.append("No rep could be judged.")
+    for tip in result.tips if isinstance(result, DeadliftResult) else []:
+        lines.append(f"Tip: {TIPS[tip.tip]} on {_reps(tip.reps)}")
+        if tip.cue:
+            lines.append(f"  Cue: {tip.cue}")
     for rep in result.reps:
         gates = [f for f in rep.flags if f in GATES]
         if gates:

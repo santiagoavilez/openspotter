@@ -87,9 +87,9 @@ def test_clean_set_has_empty_feedback() -> None:
     assert analyze(sequence(squat_depths(2)), SQUAT).feedback == []
 
 
-def test_every_fault_of_the_shipped_rules_has_a_cue() -> None:
+def test_every_fault_and_tip_of_the_shipped_rules_has_a_cue() -> None:
     assert set(SQUAT.cues) == {"shallow_depth", "torso_lean"}
-    assert set(DEADLIFT.cues) == {"hips_rise_first", "bar_drift"}
+    assert set(DEADLIFT.cues) == {"hips_rise_first", "bar_drift", "bar_farther"}
 
 
 def test_rules_without_cues_still_load_and_unknown_cues_are_rejected() -> None:

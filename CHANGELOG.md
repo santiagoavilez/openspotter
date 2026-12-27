@@ -16,12 +16,16 @@
   At <https://santiagoavilez.github.io/openspotter/review/>.
 - `reference_rep` in every result (`openspotter.result.v1`, new field): the clean rep to compare the ones
   with faults against, or null.
+- `tips` in the deadlift result (`openspotter.result.v1`, new field) and its first tip, `bar_farther`: on a
+  rep with no fault, the bar moved clearly farther than in the other reps. It comes with a cue, is not a
+  flag, and is in the text report, the skill and the review page. Its thresholds and cue are in
+  `rules/deadlift.yaml` 0.3.0 (draft).
 
 ### Changed
 
 - `torso_angle_change_early_deg` (deadlift) is now the most the torso tilts forward past the posture the
   lifter had settled in, so it is never negative. The limit of `hips_rise_first` is 8 deg instead of 10
-  (`rules/deadlift.yaml` 0.2.0, draft).
+  (`rules/deadlift.yaml`, draft).
 
 ### Fixed
 

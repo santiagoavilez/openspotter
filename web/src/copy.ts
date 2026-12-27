@@ -1,5 +1,6 @@
 // Every text on the page, in both languages. A text missing in one of them is a type error.
 import type { FaultCopies, GateFlag, Lift } from "./labels";
+import type { TipItem } from "./types/result";
 
 const en = {
   title: "openspotter: judging table",
@@ -161,6 +162,9 @@ const en = {
     reps: (n: number) => `${n} ${n === 1 ? "rep" : "reps"}`,
     noFaults: "No faults",
     depthAtLimit: "Depth at the limit",
+    tips: {
+      bar_farther: "The bar went farther from your legs than in the other reps.",
+    } satisfies Record<TipItem["tip"], string>,
     limitMeans: "At the limit: so close that the same rep could pass or not.",
     gates: {
       low_confidence: "Not judged: the body is hard to see",
@@ -188,6 +192,8 @@ const SPANISH_CUES: Partial<Record<string, string>> = {
   "Chest and hips up together.": "Sube el pecho y la cadera a la vez.",
   "Keep the bar close to your legs all the way up.":
     "Mantén la barra pegada a las piernas durante toda la subida.",
+  "Keep the bar close, as if bending it around your legs, with your lats tight.":
+    "Mantén la barra cerca, como si quisieras doblarla alrededor de las piernas, y activa el dorsal.",
   "Bring the bar all the way down to your chest.": "Baja la barra hasta el pecho.",
   "Keep your hips on the bench as you press.": "Mantén la cadera en el banco al empujar.",
 };
@@ -366,6 +372,9 @@ const es: Copy = {
     reps: (n) => `${n} ${n === 1 ? "repetición" : "repeticiones"}`,
     noFaults: "Sin fallas",
     depthAtLimit: "Profundidad en el límite",
+    tips: {
+      bar_farther: "Alejaste la barra más que en las otras repeticiones.",
+    },
     limitMeans: "En el límite: tan cerca que la misma repetición podría pasar o no.",
     gates: {
       low_confidence: "Sin evaluar: el cuerpo se ve mal",

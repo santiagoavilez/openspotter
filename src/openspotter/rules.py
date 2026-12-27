@@ -6,7 +6,7 @@ from typing import Annotated, Literal
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter
 
-from openspotter.models import BenchFault, DeadliftFault, SquatFault
+from openspotter.models import BenchFault, DeadliftFault, DeadliftTip, SquatFault
 
 # shortcut: resolves the repo checkout (src layout, editable install); move rules into the
 # package as data files before publishing to PyPI (roadmap M5).
@@ -62,15 +62,21 @@ class HipsRules(_Model):
     max_torso_increase_deg: float = Field(gt=0)
 
 
+class BarTipRules(_Model):
+    min_ratio: float = Field(gt=1)
+    min_difference: float = Field(ge=0)
+
+
 class BarRules(_Model):
     max_drift: float = Field(gt=0)
+    tip: BarTipRules | None = None  # rules files written before 0.3.0 give no tip
 
 
 class DeadliftRules(BaseRules):
     lift: Literal["deadlift"]
     hips: HipsRules
     bar: BarRules
-    cues: dict[DeadliftFault, str] = {}  # see SquatRules.cues
+    cues: dict[DeadliftFault | DeadliftTip, str] = {}  # see SquatRules.cues
 
 
 class RangeRules(_Model):

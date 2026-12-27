@@ -56,6 +56,9 @@ The video never leaves the user's machine. Never upload it, never send it to any
      drops as the pull starts: 0 is steady, large means the hips rise before the bar),
      `bar_drift`, `pull_s`, `lower_s`, `pull_slowdown_pct`. The bar is tracked through the wrist, so bar numbers are approximate. If `no_lockout` is not empty, say when
      each attempt happened and that it did not reach lockout, so it is not counted as a rep.
+     If `tips` is not empty, give each one after the main correction, with its reps and its `cue`, as
+     something to improve and not as a fault. `bar_farther`: the bar moved farther than in the
+     other reps. Do not say how many times farther: that number is not reliable.
    - bench: `range_pct` (bar travel against the set's usual travel, 100 = a typical rep),
      `hip_rise` (in torso lengths), `bottom_pause_s` (time held on the chest, kept out of
      `descent_s` and `ascent_s`), `descent_s`, `ascent_s`, `ascent_slowdown_pct`. The bar is the

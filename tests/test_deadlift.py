@@ -106,6 +106,62 @@ def test_bar_drift_is_flagged():
     assert rep.flags == ["bar_drift"]
 
 
+def set_of(*drifts: float, last: PoseSequence | None = None) -> DeadliftResult:
+    """One rep per drift, then `last`."""
+    clips = [deadlift_sequence(reps=1, drift=d) for d in drifts] + ([last] if last else [])
+    frames = [f for clip in clips for f in clip.frames]
+    result = analyze(PoseSequence(clips[0].fps, frames), RULES)
+    assert isinstance(result, DeadliftResult)
+    return result
+
+
+def test_a_clean_rep_with_the_bar_farther_than_in_the_others_gets_a_tip_not_a_flag():
+    result = set_of(0.1, 0.1, 0.2)
+    assert [r.flags for r in result.reps] == [[], [], []]
+    assert result.feedback == []
+    tip = result.tips[0]
+    assert (tip.tip, tip.reps, tip.cue) == ("bar_farther", [3], RULES.cues["bar_farther"])
+    assert len(result.tips) == 1
+
+
+def test_a_rep_with_a_tip_is_not_the_one_to_compare_against():
+    assert set_of(0.2, 0.1, 0.1).reference_rep == 2  # the first one wins a tie in confidence
+
+
+@pytest.mark.parametrize(
+    "drifts",
+    [
+        (0.15, 0.15, 0.2),  # not enough times farther
+        (0.01, 0.01, 0.04),  # many times farther, but by less than the noise
+        (0.1, 0.2),  # one other rep is not a usual distance
+        (0.1, 0.1, 0.5),  # already a fault
+    ],
+)
+def test_no_tip_about_the_bar(drifts: tuple[float, ...]):
+    assert set_of(*drifts).tips == []
+
+
+def test_reps_not_judged_do_not_count_for_the_tip():
+    unseen = deadlift_sequence(reps=1, drift=0.1)
+    for f in unseen.frames:
+        assert f is not None
+        f.visibility[:] = 0.3
+    result = set_of(0.1, 0.2, last=unseen)
+    assert result.reps[2].flags == ["low_confidence"]
+    assert result.tips == []
+
+
+def test_rules_without_a_tip_still_load_and_give_none():
+    data = RULES.model_dump()
+    del data["bar"]["tip"]
+    seq = deadlift_sequence(reps=1, drift=0.1)
+    far = deadlift_sequence(reps=1, drift=0.2)
+    clip = PoseSequence(seq.fps, [*seq.frames, *seq.frames, *far.frames])
+    result = analyze(clip, DeadliftRules.model_validate(data))
+    assert isinstance(result, DeadliftResult)
+    assert result.tips == []
+
+
 def test_wrong_view_deadlift_is_not_judged():
     result = run(reps=1, hips_first=True, width=0.5)
     assert result.reps[0].flags == ["wrong_view"]
