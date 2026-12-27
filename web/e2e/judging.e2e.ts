@@ -351,3 +351,28 @@ test("two videos added at once both stay, even if the first is slow to read", as
   await expect(inList(page, "bench-2.webm")).toBeVisible();
   await expect(page.getByText("0 of 3 clips finished")).toBeVisible();
 });
+
+test("a video chosen by mistake can be taken off, unless it is finished", async ({ page }) => {
+  const takeOff = button(page, "Take this video off the list");
+  await open(page, { "bench-1.webm": 1, "squat-2.webm": 2 });
+  await canMark(page);
+  await page.keyboard.press("m");
+  await takeOff.click();
+  await expect(inList(page, "bench-1.webm")).toBeHidden();
+  await expect(inList(page, "squat-2.webm")).toHaveAttribute("aria-current", "true");
+
+  await canMark(page);
+  await page.keyboard.press("m");
+  await button(page, "Finish this clip").click();
+  await expect(takeOff).toBeHidden();
+  await expect(page.getByText("1 of 1 clips finished")).toBeVisible();
+
+  // Its calls come back with it, and taking off the last one goes back to the start.
+  await pick(page, { "bench-1.webm": 1 }, page.getByLabel("+ Add video"));
+  await expect(inList(page, "bench-1.webm")).toContainText("1 marked");
+  await inList(page, "squat-2.webm").click();
+  await button(page, "Reopen this clip").click();
+  await takeOff.click();
+  await takeOff.click();
+  await expect(page.getByRole("heading", { name: "You are the referee" })).toBeVisible();
+});

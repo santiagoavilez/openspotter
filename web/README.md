@@ -26,7 +26,8 @@ npm run types    # after a change in schemas/result.v1.json
    choose the clips you were sent. Keep the file names: on a phone, choose them from the Files app,
    because the gallery changes them.
 2. Mark each rep (the button, or `M`), then tap the faults you saw. No fault means a white light.
-3. **+ Add video** brings in another clip and keeps the ones you have.
+3. **+ Add video** brings in another clip and keeps the ones you have. One chosen by mistake can be
+   taken off the list while it is not finished; the file is not touched.
 4. Finish each clip, press **Hand in** and send both files back. They cover the open clips only.
 
 Keys: `space` play, `←` `→` one frame, `M` mark a rep, `1` to `3` faults of the selected rep.

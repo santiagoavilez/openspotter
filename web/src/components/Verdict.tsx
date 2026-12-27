@@ -20,11 +20,13 @@ export function Verdict({
   selected,
   onSelect,
   onChange,
+  onRemove,
 }: {
   clip: ClipLabels;
   selected: number | null;
   onSelect: (index: number | null) => void;
   onChange: (clip: ClipLabels) => void;
+  onRemove: () => void;
 }) {
   const { verdict: t, lifts, faults: names } = useCopy();
   const { lift, reps, done } = clip;
@@ -142,6 +144,15 @@ export function Verdict({
       >
         {done ? t.reopen : t.finish}
       </button>
+      {!done && (
+        <button
+          type="button"
+          className="self-center p-2 text-sm text-dust underline hover:text-chalk"
+          onClick={onRemove}
+        >
+          {t.removeClip}
+        </button>
+      )}
     </section>
   );
 }

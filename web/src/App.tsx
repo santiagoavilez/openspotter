@@ -98,6 +98,14 @@ export function App() {
       video.current.currentTime = rep.time;
     }
   };
+  /** Off the list only: its calls stay saved, so taking it off by mistake loses nothing. */
+  const remove = () => {
+    const index = clips.indexOf(clip);
+    setCurrent((clips[index + 1] ?? clips[index - 1])?.name ?? "");
+    setClips((list) => list.filter((c) => c.id !== clip.id));
+    setSelected(null);
+    setNotice((n) => (n?.kind === "notSaved" ? n : null));
+  };
   const mark = (time: number) => {
     const next = addRep(now, time);
     change(next);
@@ -143,7 +151,13 @@ export function App() {
           onMark={mark}
           onSelect={select}
         />
-        <Verdict clip={now} selected={selected} onSelect={select} onChange={change} />
+        <Verdict
+          clip={now}
+          selected={selected}
+          onSelect={select}
+          onChange={change}
+          onRemove={remove}
+        />
       </main>
       <Export
         dialog={dialog}
