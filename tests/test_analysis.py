@@ -139,3 +139,16 @@ def test_body_collapsed_for_the_whole_clip_is_not_analyzed():
     seq = degenerate(seq, [("hip", "knee")], range(len(seq.frames)))
     with pytest.raises(NoPersonDetectedError, match="collapsed"):
         analyze(seq, RULES)
+
+
+def test_slowdown_is_against_the_fastest_rep_that_can_be_judged():
+    # The first rep is twice as fast, but its landmarks are poor: counted, not judged.
+    depths = squat_depths(1)
+    unclear = sequence(depths[30:][::2], visibility=0.3).frames
+    slow = sequence(squat_depths(2)).frames
+    frames = [*sequence(depths[:30]).frames, *unclear, *slow]
+    result = analyze_any(PoseSequence(fps=30.0, frames=frames), RULES)
+    assert isinstance(result, SquatResult)
+    assert [r.flags for r in result.reps] == [["low_confidence"], [], []]
+    assert result.reps[0].ascent_s < result.reps[1].ascent_s
+    assert [r.ascent_slowdown_pct for r in result.reps[1:]] == [0.0, 0.0]

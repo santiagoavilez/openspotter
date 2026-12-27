@@ -10,6 +10,11 @@
   Made for phones first.
 - Optional `time_s` column in `evals/labels.csv`.
 
+### Fixed
+
+- Squat and deadlift slowdown is measured against the fastest rep that can be judged, as in the
+  bench. One badly tracked rep could turn the others into a 2700% slowdown.
+
 ## 0.2.0 - 2026-12-26
 
 ### Added

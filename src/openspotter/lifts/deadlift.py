@@ -5,6 +5,7 @@ import numpy as np
 from openspotter import __version__
 from openspotter.lifts.common import (
     Measure,
+    fastest_judged,
     feedback,
     finite,
     gate_flags,
@@ -28,7 +29,12 @@ from openspotter.models import (
     RulesInfo,
 )
 from openspotter.pose.base import CORE_JOINTS, PoseSequence
-from openspotter.reps import DetectionConfig, detect_reps, excursion_signal, moving_average
+from openspotter.reps import (
+    DetectionConfig,
+    detect_reps,
+    excursion_signal,
+    moving_average,
+)
 from openspotter.rules import DeadliftRules
 
 JOINTS = [*CORE_JOINTS, "wrist"]
@@ -68,24 +74,24 @@ def analyze(seq: PoseSequence, rules: DeadliftRules, cfg: DetectionConfig) -> De
         )
         for w, s in zip(windows, liftoffs, strict=True)
     ]
-    fastest_pull = min(
-        ((lock - s) / fps for lock, s in zip(lockouts, liftoffs, strict=True)), default=1.0
-    )
+    quality = [rep_quality(t, w.start, w.end) for w in windows]
+    gates = [gate_flags(confidence, ratio, rules) for confidence, ratio in quality]
+    pulls = [(lock - s) / fps for lock, s in zip(lockouts, liftoffs, strict=True)]
+    fastest_pull = fastest_judged(pulls, gates)
 
     reps: list[DeadliftRep] = []
-    for n, (w, s, lock) in enumerate(zip(windows, liftoffs, lockouts, strict=True), start=1):
-        confidence, ratio = rep_quality(t, w.start, w.end)
+    rows = zip(windows, liftoffs, lockouts, pulls, quality, gates, strict=True)
+    for n, (w, s, lock, pull_s, (confidence, ratio), gate) in enumerate(rows, start=1):
         early = first_index_reaching(bar_rise, s, lock, EARLY_PULL)
         torso_liftoff = torso_angle_deg(shoulder[s], hip[s])
         torso_change = torso_angle_deg(shoulder[early], hip[early]) - torso_liftoff
         drift = horizontal_drift(bar_x, s, lock, t.scale)
-        flags: list[DeadliftFlag] = [*gate_flags(confidence, ratio, rules)]
+        flags: list[DeadliftFlag] = [*gate]
         if not flags:
             if torso_change > rules.hips.max_torso_increase_deg:
                 flags.append("hips_rise_first")
             if drift > rules.bar.max_drift:
                 flags.append("bar_drift")
-        pull_s = (lock - s) / fps
         rep = DeadliftRep(
             n=n,
             start_s=round(s / fps, 2),
