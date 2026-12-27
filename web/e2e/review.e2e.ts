@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { CLIP } from "./clip";
+import { SQUAT } from "./squat";
 
 /** Hands the page a file, as its picker would. */
 const choose = (page: Page, base64: string) =>
@@ -44,6 +45,58 @@ test("a clip is analyzed in the browser, without other hosts", async ({
   // MediaPipe tries to report usage metrics to Google. Anything else blocked is a bug of ours.
   expect(blocked.filter((text) => !text.includes("https://odml.pa.googleapis.com/"))).toEqual([]);
 });
+
+// Videos with people are never committed: the gray clip plays, and a drawn squat takes the place of what
+// the pose model saw in it on the way to Python.
+for (const follows of [true, false])
+  test(`tapping a rep shows its bottom, ${follows ? "with" : "without"} frame callbacks`, async ({
+    page,
+    browserName,
+  }) => {
+    test.setTimeout(180_000);
+    await page.addInitScript(
+      ({ squat, follows }) => {
+        const stringify = JSON.stringify;
+        JSON.stringify = (value: unknown) =>
+          stringify(
+            typeof value === "object" && value && "frames" in value
+              ? { ...value, frames: squat }
+              : value,
+          );
+        // Firefox before 132 has no such method.
+        if (!follows)
+          Reflect.deleteProperty(HTMLVideoElement.prototype, "requestVideoFrameCallback");
+      },
+      { squat: SQUAT, follows },
+    );
+    await page.goto("/review/");
+    const webgl = await page.evaluate(() => !!new OffscreenCanvas(1, 1).getContext("webgl2"));
+    test.skip(browserName === "firefox" && !webgl, "Firefox without WebGL");
+    await page.getByRole("button", { name: "squat" }).click();
+    await choose(page, CLIP);
+
+    const rep = page.getByRole("listitem").getByRole("button");
+    const again = page.getByRole("button", { name: "Try another way" });
+    await expect(rep.or(again)).toBeVisible({ timeout: 80_000 });
+    if (await again.isVisible()) await again.click(); // a test machine may have no GPU
+    await expect(rep).toBeVisible({ timeout: 80_000 });
+    await page.getByRole("button", { name: "Play" }).click();
+    const video = page.locator("video");
+    await expect.poll(() => video.evaluate((el: HTMLVideoElement) => el.currentTime)).not.toBe(0);
+    await rep.click();
+
+    await expect
+      .poll(() =>
+        video.evaluate((el: HTMLVideoElement) => ({
+          stopped: el.paused && !el.seeking,
+          frame: Math.floor(el.currentTime * 10),
+        })),
+      )
+      .toEqual({ stopped: true, frame: 20 });
+    await expect(page.locator("polyline")).toBeVisible();
+    // From shoulder to ankle, with the hip at its lowest.
+    await expect(page.locator("polyline")).toHaveAttribute("points", /^30,23 26,36 32,34 30,44$/);
+  });
 
 test("a file that is not a video says so, and another one can be chosen", async ({ page }) => {
   await page.goto("/review/");

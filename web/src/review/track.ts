@@ -17,7 +17,9 @@ export interface PoseTrack {
 /** Browsers round times: asking for the exact start of a frame can show the one before it. */
 const ROUNDING_S = 0.001;
 
-/** The result says 3.2 s counting frames at a steady rate; this is where the video shows that frame. */
+/** The result says 3.2 s counting frames at a steady rate; this is where the video shows that frame.
+ * shortcut: the result rounds to 0.01 s, so above 100 fps this can be one frame off, under 10 ms; to be
+ * exact the core would have to give the frame's number. */
 export function videoTime({ fps, times }: PoseTrack, seconds: number): number {
   const frame = Math.min(Math.round(seconds * fps), times.length - 1);
   return (times[frame] ?? seconds) + ROUNDING_S;
