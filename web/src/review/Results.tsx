@@ -5,6 +5,7 @@ import { useCopy } from "../language";
 import type { ResultV1 } from "../types/result";
 import type { Analysis } from "./analyze";
 import { callFor, headline, keyMoment, type Rep, wasHardToSee } from "./calls";
+import { type Ghost, ghostOf } from "./ghost";
 import { HowToFilm } from "./HowToFilm";
 import { RepList } from "./RepList";
 import { Skeleton } from "./Skeleton";
@@ -19,7 +20,7 @@ interface Span {
 
 /** Draws an analysis next to its clip, wherever it was computed. `children` go under the headline. */
 export function Results({
-  analysis: { result, track },
+  analysis,
   file,
   children,
 }: {
@@ -27,6 +28,7 @@ export function Results({
   file: File;
   children?: ReactNode;
 }) {
+  const { result, track } = analysis;
   const { review: t, faults, verdict } = useCopy();
   const player = useRef<PlayerControls>(null);
   const [selected, setSelected] = useState<number | null>(null);
@@ -55,8 +57,9 @@ export function Results({
         marks={marks}
         selected={selected}
         onSelect={select}
-        overlay={(video) => <Skeleton video={video} track={track} />}
+        overlay={(video) => <Skeleton video={video} analysis={analysis} />}
       />
+      <GhostNote ghost={ghostOf(result)} />
       {reps.length > 0 && (
         <RepList reps={reps} texts={texts} span={span} selected={selected} onSelect={select} />
       )}
@@ -111,6 +114,16 @@ function Lead({ result, texts }: { result: ResultV1; texts: FaultTexts }) {
       );
     }
   }
+}
+
+function GhostNote({ ghost }: { ghost: Ghost }) {
+  const t = useCopy().review;
+  if (ghost.kind === "no-faults") return null;
+  return (
+    <p className="text-sm text-dust">
+      {ghost.kind === "rep" ? t.ghostMeans(ghost.rep.n) : t.noGhost}
+    </p>
+  );
 }
 
 /** The stretches the reps do not cover: never left out without a word. */

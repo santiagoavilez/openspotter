@@ -168,6 +168,10 @@ const en = {
     } satisfies Record<GateFlag, string>,
     draft: "The limits are a draft: no coach has reviewed them yet.",
     skeletonAlone: "Skeleton only",
+    ghost: (n: number) => `Ghost: rep ${n}`,
+    ghostMeans: (n: number) =>
+      `On the reps with faults, the dashed line is rep ${n}, which had none, at the same point of the lift. It compares positions, not speed.`,
+    noGhost: "No rep was clean enough to draw over the ones with faults.",
     another: "Review another video",
   },
 };
@@ -369,6 +373,11 @@ const es: Copy = {
     },
     draft: "Los límites son un borrador: todavía no los revisó ningún coach.",
     skeletonAlone: "Solo esqueleto",
+    ghost: (n) => `Fantasma: rep. ${n}`,
+    ghostMeans: (n) =>
+      `En las repeticiones con fallas, la línea punteada es la repetición ${n}, que no tuvo ninguna, en el mismo punto del movimiento. Compara posiciones, no velocidad.`,
+    noGhost:
+      "Ninguna repetición salió lo bastante limpia para dibujarla sobre las que tienen fallas.",
     another: "Revisar otro video",
   },
 };

@@ -1,6 +1,6 @@
 // The skeleton drawn over the video, frame by frame, and the clock of the frames. No React here.
 
-type Point = [x: number, y: number];
+export type Point = [x: number, y: number];
 
 export interface PoseTrack {
   /** The rate the core times frames with. A phone's real one varies: `times` has it. */
@@ -17,16 +17,24 @@ export interface PoseTrack {
 /** Browsers round times: asking for the exact start of a frame can show the one before it. */
 const ROUNDING_S = 0.001;
 
+/** The frame of a moment of the result. */
+export const frameOf = ({ fps, times }: PoseTrack, seconds: number) =>
+  Math.min(Math.round(seconds * fps), times.length - 1);
+
+/** The frame on screen at a moment of the video. */
+export const frameAt = ({ times }: PoseTrack, time: number) =>
+  Math.max(
+    times.findLastIndex((at) => at <= time + ROUNDING_S),
+    0,
+  );
+
 /** The result says 3.2 s counting frames at a steady rate; this is where the video shows that frame.
  * shortcut: the result rounds to 0.01 s, so above 100 fps this can be one frame off, under 10 ms; to be
  * exact the core would have to give the frame's number. */
-export function videoTime({ fps, times }: PoseTrack, seconds: number): number {
-  const frame = Math.min(Math.round(seconds * fps), times.length - 1);
-  return (times[frame] ?? seconds) + ROUNDING_S;
+export function videoTime(track: PoseTrack, seconds: number): number {
+  return (track.times[frameOf(track, seconds)] ?? seconds) + ROUNDING_S;
 }
 
 /** The line to draw at a moment of the video. */
-export function lineAt({ times, lines }: PoseTrack, time: number): Point[] | null {
-  const frame = times.findLastIndex((at) => at <= time + ROUNDING_S);
-  return lines[Math.max(frame, 0)] ?? null;
-}
+export const lineAt = (track: PoseTrack, time: number): Point[] | null =>
+  track.lines[frameAt(track, time)] ?? null;
