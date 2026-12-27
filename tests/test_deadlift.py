@@ -2,7 +2,7 @@ import pytest
 
 from openspotter.analysis import analyze
 from openspotter.models import DeadliftResult
-from openspotter.pose.base import FramePose
+from openspotter.pose.base import FramePose, PoseSequence
 from openspotter.rules import DeadliftRules, default_rules_path, load_rules
 from tests.synthetic import TORSO_LIFTOFF_DEG, deadlift_sequence
 
@@ -104,6 +104,45 @@ def test_failed_attempt_without_lockout_is_not_a_rep():
     result = run(reps=2, failed_at=0.4)
     assert result.summary.reps == 2
     assert [r.n for r in result.reps] == [1, 2]
+    # It is reported apart: it starts after the second pull and ends with the bar on the floor.
+    (attempt,) = result.no_lockout
+    assert result.reps[-1].end_s < attempt.start_s < attempt.end_s <= result.video.duration_s
+
+
+def test_completed_pulls_are_not_failed_attempts():
+    assert run(reps=2).no_lockout == []
+
+
+def test_attempt_that_cannot_be_judged_is_not_called_a_failure():
+    assert run(reps=2, failed_at=0.4, width=0.5).no_lockout == []
+
+
+def test_pull_not_seen_at_the_top_is_not_called_a_failure():
+    # Nobody is detected while the torso is upright, so the lockout may have happened unseen. The
+    # rest is slow enough (each frame 5 times) for the rep to pass the mean confidence.
+    fast = deadlift_sequence(reps=1).frames
+    upright = range(75, 121)  # torso within about 32 deg of vertical
+    frames: list[FramePose | None] = []
+    for i, f in enumerate(fast):
+        frames += [None] if i in upright else [f] * 5
+    result = analyze(PoseSequence(fps=30.0, frames=frames), RULES)
+    assert isinstance(result, DeadliftResult)
+    assert result.reps == []  # otherwise the gap did not hide the lockout
+    assert result.no_lockout == []
+
+
+def test_slowdown_is_against_the_fastest_pull_that_can_be_judged():
+    # The first pull is twice as fast, but its landmarks are poor: counted, not judged.
+    fast = deadlift_sequence(reps=1)
+    unclear = [FramePose(xy=f.xy, visibility=f.visibility * 0.4) for f in fast.frames[30::2] if f]
+    slow = deadlift_sequence(reps=2)
+    result = analyze(
+        PoseSequence(fps=30.0, frames=[*fast.frames[:30], *unclear, *slow.frames]), RULES
+    )
+    assert isinstance(result, DeadliftResult)
+    assert [r.flags for r in result.reps] == [["low_confidence"], [], []]
+    assert result.reps[0].pull_s < result.reps[1].pull_s
+    assert [r.pull_slowdown_pct for r in result.reps[1:]] == [0.0, 0.0]
 
 
 def test_slow_camera_drift_does_not_lose_the_first_pull():

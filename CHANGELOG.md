@@ -9,6 +9,13 @@
   In English and Spanish, at <https://santiagoavilez.github.io/openspotter/>.
   Made for phones first.
 - Optional `time_s` column in `evals/labels.csv`.
+- `no_lockout` in the deadlift result (`openspotter.result.v1`, new field): attempts where the bar
+  moved but the lifter never stood up with it. They were left out without a word. Still not reps.
+
+### Fixed
+
+- Squat and deadlift slowdown is measured against the fastest rep that can be judged, as in the
+  bench. One badly tracked rep could turn the others into a 2700% slowdown.
 
 ## 0.2.0 - 2026-12-26
 

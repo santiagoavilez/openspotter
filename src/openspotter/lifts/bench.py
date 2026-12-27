@@ -9,6 +9,7 @@ import numpy as np
 from openspotter import __version__
 from openspotter.lifts.common import (
     Measure,
+    fastest_judged,
     feedback,
     finite,
     gate_flags,
@@ -138,11 +139,8 @@ def analyze(seq: PoseSequence, rules: BenchRules, cfg: DetectionConfig) -> Bench
     # depth needs a view where the chest is measurable (the camera angle changes the travel).
     judged = [float(excursion[w.peak]) for w, g in zip(windows, gates, strict=True) if not g]
     median_travel = float(np.median(judged)) if judged else 0.0
-    # Against reps that can be judged: a rep seen flipped or through someone else can look fast.
-    # With none, against every rep, so the tempo is still reported.
     ascents = [(w.end - last) / fps for w, (_, last) in zip(windows, pauses, strict=True)]
-    judged_ascents = [a for a, g in zip(ascents, gates, strict=True) if not g]
-    fastest_ascent = min(judged_ascents or ascents, default=1.0)
+    fastest_ascent = fastest_judged(ascents, gates)
 
     reps: list[BenchRep] = []
     rows = zip(windows, pauses, quality, gates, strict=True)

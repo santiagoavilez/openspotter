@@ -3,6 +3,7 @@
 from openspotter import __version__
 from openspotter.lifts.common import (
     Measure,
+    fastest_judged,
     feedback,
     finite,
     gate_flags,
@@ -22,16 +23,21 @@ def analyze(seq: PoseSequence, rules: SquatRules, cfg: DetectionConfig) -> Squat
     shoulder, hip, knee, ankle = (t.joints[j] for j in CORE_JOINTS)
     fps = seq.fps
     windows = detect_reps(excursion_signal(hip[:, 1], t.scale, fps, cfg), fps, cfg)
-    fastest_ascent = min(((w.end - w.peak) / fps for w in windows), default=1.0)
+    quality = [rep_quality(t, w.start, w.end) for w in windows]
+    margins = [depth_margin(hip[w.peak], knee[w.peak], t.scale) for w in windows]
+    knee_angles = [angle_deg(hip[w.peak], knee[w.peak], ankle[w.peak]) for w in windows]
+    gates = [
+        gate_flags(*q, rules, (knee_angle, margin))
+        for q, knee_angle, margin in zip(quality, knee_angles, margins, strict=True)
+    ]
+    fastest_ascent = fastest_judged([(w.end - w.peak) / fps for w in windows], gates)
 
     reps: list[SquatRep] = []
-    for n, w in enumerate(windows, start=1):
+    rows = zip(windows, quality, margins, knee_angles, gates, strict=True)
+    for n, (w, (confidence, ratio), margin, knee_angle, gate) in enumerate(rows, start=1):
         b = w.peak
-        confidence, ratio = rep_quality(t, w.start, w.end)
-        margin = depth_margin(hip[b], knee[b], t.scale)
         torso = torso_angle_deg(shoulder[b], hip[b])
-        knee_angle = angle_deg(hip[b], knee[b], ankle[b])
-        flags: list[SquatFlag] = [*gate_flags(confidence, ratio, rules, (knee_angle, margin))]
+        flags: list[SquatFlag] = [*gate]
         depth_ok: bool | None = None
         if not flags:
             depth_ok = margin >= rules.depth.min_margin

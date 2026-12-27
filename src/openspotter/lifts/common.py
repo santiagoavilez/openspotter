@@ -129,3 +129,10 @@ def feedback(
             )
         )
     return sorted(items, key=lambda i: -len(i.reps))  # sorted() is stable: ties keep their order
+
+
+def fastest_judged(seconds: Sequence[float], gates: Sequence[Sequence[str]]) -> float:
+    """The set's fastest rep among those that can be judged: a badly tracked one can look fast.
+    With none, among every rep, so the tempo is still reported."""
+    judged = [s for s, g in zip(seconds, gates, strict=True) if not g]
+    return min(judged or seconds, default=1.0)

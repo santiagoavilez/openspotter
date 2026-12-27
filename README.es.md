@@ -74,8 +74,8 @@ curl -LO https://github.com/santiagoavilez/openspotter/releases/download/v0.1.0/
 ```
 
 O con la CLI, desde un clon: `uv run openspotter analyze deadlift-side.mp4 --lift deadlift --view side`.
-Debería encontrar 3 repeticiones, con despegue a los 0.8 s, 6.7 s y 13.0 s; el intento fallido no
-se cuenta.
+Debería encontrar 3 repeticiones, con despegue a los 0.8 s, 6.7 s y 13.0 s, y listar
+el intento fallido en `no_lockout`, no como repetición.
 
 ## Cómo funciona
 
@@ -147,7 +147,9 @@ piso; pico: bloqueo). El despegue es el primer cuadro en que la barra sube más 
 largos de muslo/s: el movimiento más lento es la preparación, cuando la muñeca sube un poco
 mientras se acomoda la cadera.
 Una repetición solo cuenta si en algún momento el torso queda a menos de 30° de la vertical
-(bloqueo): un intento fallido mueve la barra pero deja a la persona inclinada sobre ella. El
+(bloqueo): un intento fallido mueve la barra pero deja a la persona inclinada sobre ella, así que
+aparece en `no_lockout` con sus tiempos y no en `reps`. Si sus puntos se ven demasiado mal para
+evaluarlo, o no se ve a la persona en todos los cuadros, no se lista. El
 momento del bloqueo es el primer cuadro en que el torso queda a menos de 10° de su ángulo más
 vertical en la repetición, no el cuadro con la barra más alta: el punto de la muñeca salta hacia
 arriba cuando empieza la bajada, y cuánto salta cambia según el procesador.

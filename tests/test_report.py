@@ -61,3 +61,23 @@ def test_no_reps_detected() -> None:
 
     assert lines[0] == "Squat, side view: 0 reps (draft limits, not reviewed by coaches)"
     assert lines[1] == "No reps detected: record following protocol/squat-side.md."
+
+
+def test_attempts_without_lockout_are_in_the_report() -> None:
+    result = analyze(deadlift_sequence(reps=1, failed_at=0.4), DEADLIFT)
+    assert isinstance(result, DeadliftResult)
+    (attempt,) = result.no_lockout
+    lines = text_report(result).splitlines()
+
+    assert lines[0] == "Deadlift, side view: 1 rep (draft limits, not reviewed by coaches)"
+    assert lines[1] == (
+        f"No lockout from {attempt.start_s:g} to {attempt.end_s:g} s: not counted as a rep."
+    )
+
+
+def test_a_set_with_only_a_failed_attempt_does_not_blame_the_recording() -> None:
+    result = analyze(deadlift_sequence(reps=0, failed_at=0.4), DEADLIFT)
+    lines = text_report(result).splitlines()
+
+    assert lines[1].startswith("No lockout from ")
+    assert len(lines) == 2

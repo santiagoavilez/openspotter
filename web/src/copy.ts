@@ -128,6 +128,7 @@ const en = {
     found: (reps: number) => `Reps found: ${reps}`,
     untracked: (spans: string) =>
       `The lifter was out of sight at ${spans}. Reps in there may be missing.`,
+    noLockout: (spans: string) => `Attempt without lockout, not counted: ${spans}.`,
     noFaults: "no faults",
     gates: {
       low_confidence: "not judged, the body is hard to see",
@@ -278,6 +279,7 @@ const es: Copy = {
     found: (reps) => `Repeticiones encontradas: ${reps}`,
     untracked: (spans) =>
       `Se perdió de vista a la persona en ${spans}. Pueden faltar repeticiones de esos momentos.`,
+    noLockout: (spans) => `Intento sin bloqueo, no se cuenta: ${spans}.`,
     noFaults: "sin fallas",
     gates: {
       low_confidence: "sin juzgar, el cuerpo se ve mal",

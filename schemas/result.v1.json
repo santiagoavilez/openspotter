@@ -369,6 +369,15 @@
           },
           "title": "Feedback",
           "type": "array"
+        },
+        "no_lockout": {
+          "default": [],
+          "description": "Attempts where the bar moved but the lifter never stood up with it. They are not in `reps`. Absent before 0.3.0.",
+          "items": {
+            "$ref": "#/$defs/TimeSpan"
+          },
+          "title": "No Lockout",
+          "type": "array"
         }
       },
       "required": [

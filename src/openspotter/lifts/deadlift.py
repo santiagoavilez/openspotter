@@ -5,6 +5,7 @@ import numpy as np
 from openspotter import __version__
 from openspotter.lifts.common import (
     Measure,
+    fastest_judged,
     feedback,
     finite,
     gate_flags,
@@ -26,9 +27,16 @@ from openspotter.models import (
     DeadliftResult,
     DeadliftSummary,
     RulesInfo,
+    TimeSpan,
 )
 from openspotter.pose.base import CORE_JOINTS, PoseSequence
-from openspotter.reps import DetectionConfig, detect_reps, excursion_signal, moving_average
+from openspotter.reps import (
+    DetectionConfig,
+    RepWindow,
+    detect_reps,
+    excursion_signal,
+    moving_average,
+)
 from openspotter.rules import DeadliftRules
 
 JOINTS = [*CORE_JOINTS, "wrist"]
@@ -56,11 +64,18 @@ def analyze(seq: PoseSequence, rules: DeadliftRules, cfg: DetectionConfig) -> De
     bar_speed = np.gradient(bar_rise) * fps if len(bar_rise) > 1 else np.zeros_like(bar_rise)
     torso = [torso_angle_deg(a, b) for a, b in zip(shoulder, hip, strict=True)]
     torso_smooth = moving_average(np.array(torso), window)
-    windows = [
-        w
-        for w in detect_reps(bar_rise, fps, cfg)
-        if min(torso[w.start : w.end + 1]) <= LOCKOUT_MAX_TORSO_DEG
-    ]
+    windows: list[RepWindow] = []
+    no_lockout: list[TimeSpan] = []
+    for w in detect_reps(bar_rise, fps, cfg):
+        if min(torso[w.start : w.end + 1]) <= LOCKOUT_MAX_TORSO_DEG:
+            windows.append(w)
+        # Seen all along: in a gap, the lockout may have happened.
+        elif None not in seq.frames[w.start : w.end + 1] and not gate_flags(
+            *rep_quality(t, w.start, w.end), rules
+        ):
+            no_lockout.append(
+                TimeSpan(start_s=round(w.start / fps, 2), end_s=round(w.end / fps, 2))
+            )
     liftoffs = [first_index_above(bar_speed, w.start, w.peak, LIFTOFF_SPEED) for w in windows]
     lockouts = [
         first_index_above(
@@ -68,24 +83,24 @@ def analyze(seq: PoseSequence, rules: DeadliftRules, cfg: DetectionConfig) -> De
         )
         for w, s in zip(windows, liftoffs, strict=True)
     ]
-    fastest_pull = min(
-        ((lock - s) / fps for lock, s in zip(lockouts, liftoffs, strict=True)), default=1.0
-    )
+    quality = [rep_quality(t, w.start, w.end) for w in windows]
+    gates = [gate_flags(confidence, ratio, rules) for confidence, ratio in quality]
+    pulls = [(lock - s) / fps for lock, s in zip(lockouts, liftoffs, strict=True)]
+    fastest_pull = fastest_judged(pulls, gates)
 
     reps: list[DeadliftRep] = []
-    for n, (w, s, lock) in enumerate(zip(windows, liftoffs, lockouts, strict=True), start=1):
-        confidence, ratio = rep_quality(t, w.start, w.end)
+    rows = zip(windows, liftoffs, lockouts, pulls, quality, gates, strict=True)
+    for n, (w, s, lock, pull_s, (confidence, ratio), gate) in enumerate(rows, start=1):
         early = first_index_reaching(bar_rise, s, lock, EARLY_PULL)
         torso_liftoff = torso_angle_deg(shoulder[s], hip[s])
         torso_change = torso_angle_deg(shoulder[early], hip[early]) - torso_liftoff
         drift = horizontal_drift(bar_x, s, lock, t.scale)
-        flags: list[DeadliftFlag] = [*gate_flags(confidence, ratio, rules)]
+        flags: list[DeadliftFlag] = [*gate]
         if not flags:
             if torso_change > rules.hips.max_torso_increase_deg:
                 flags.append("hips_rise_first")
             if drift > rules.bar.max_drift:
                 flags.append("bar_drift")
-        pull_s = (lock - s) / fps
         rep = DeadliftRep(
             n=n,
             start_s=round(s / fps, 2),
@@ -131,4 +146,5 @@ def analyze(seq: PoseSequence, rules: DeadliftRules, cfg: DetectionConfig) -> De
             ],
             rules.cues,
         ),
+        no_lockout=no_lockout,
     )

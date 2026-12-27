@@ -116,6 +116,9 @@ export function Trial() {
   );
 }
 
+const spans = (list: { start_s: number; end_s: number }[]) =>
+  list.map(({ start_s, end_s }) => `${start_s.toFixed(1)}–${end_s.toFixed(1)} s`).join(", ");
+
 function Result({ analysis: { result, seconds } }: { analysis: Analysis }) {
   const copy = useCopy();
   const t = copy.trial;
@@ -129,13 +132,10 @@ function Result({ analysis: { result, seconds } }: { analysis: Analysis }) {
       </p>
       <p className="mt-2">{t.found(result.reps.length)}</p>
       {"untracked" in result && result.untracked.length > 0 && (
-        <p className="mt-2 text-plate">
-          {t.untracked(
-            result.untracked
-              .map((gap) => `${gap.start_s.toFixed(1)}–${gap.end_s.toFixed(1)} s`)
-              .join(", "),
-          )}
-        </p>
+        <p className="mt-2 text-plate">{t.untracked(spans(result.untracked))}</p>
+      )}
+      {"no_lockout" in result && result.no_lockout.length > 0 && (
+        <p className="mt-2 text-plate">{t.noLockout(spans(result.no_lockout))}</p>
       )}
       <ol className="mt-2 grid gap-1">
         {result.reps.map((rep) => (
