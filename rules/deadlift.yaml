@@ -6,7 +6,7 @@ reviewed_by: []          # coaches who validated these thresholds (see CONTRIBUT
 hips:
   max_torso_increase_deg: 8    # how far the chest drops as the pull starts (see torso_angle_change_early_deg); draft: steady pulls measured 0-4, a hip shoot done on purpose 10-12
 bar:
-  max_drift: 0.25        # horizontal bar (wrist) movement during the pull, thigh lengths; placeholder
+  max_drift: 0.25        # how far the bar (wrist) goes away from the lifter during the pull, thigh lengths; placeholder
 confidence:
   min: 0.6
 view:
