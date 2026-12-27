@@ -42,7 +42,7 @@ describe("reps", () => {
   });
 
   it("never offers the tool's own gate flags to a coach", () => {
-    expect(faultsFor("squat").map(([f]) => f)).toEqual(["shallow_depth", "torso_lean", "knees_in"]);
+    expect(faultsFor("squat")).toEqual(["shallow_depth", "torso_lean", "knees_in"]);
   });
 });
 

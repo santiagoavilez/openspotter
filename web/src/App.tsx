@@ -6,15 +6,18 @@ import { Export } from "./components/Export";
 import { Player } from "./components/Player";
 import { Verdict } from "./components/Verdict";
 import { Welcome } from "./components/Welcome";
+import type { Notice } from "./copy";
 import { addRep, type ClipLabels, EMPTY, repAt } from "./labels";
+import { LanguageButton, useCopy } from "./language";
 import { load, onOtherTabSave, type Saved, save } from "./storage";
 
 export function App() {
+  const t = useCopy();
   const [saved, setSaved] = useState(load);
   const [clips, setClips] = useState<Clip[]>([]);
   const [current, setCurrent] = useState("");
   const [selected, setSelected] = useState<number | null>(null);
-  const [notice, setNotice] = useState("");
+  const [notice, setNotice] = useState<{ kind: Notice; names?: string } | null>(null);
   const video = useRef<HTMLVideoElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
 
@@ -24,7 +27,7 @@ export function App() {
   const update = (next: Saved) => {
     setSaved(next);
     if (!save(next)) {
-      setNotice("This browser is not keeping your calls. Download them before closing the page.");
+      setNotice({ kind: "notSaved" });
     }
   };
   const labels = (clip: Clip): ClipLabels => saved.clips[clip.id] ?? { ...EMPTY, lift: clip.guess };
@@ -34,16 +37,16 @@ export function App() {
     try {
       picked = await pickClips(files);
     } catch {
-      setNotice("Some videos could not be read. If they are in the cloud, download them first.");
+      setNotice({ kind: "unreadable" });
       return;
     }
     const first = picked.clips[0];
     setNotice(
       picked.repeated.length > 0
-        ? `Left out, because the name is in more than one folder: ${picked.repeated.join(", ")}`
+        ? { kind: "repeated", names: picked.repeated.join(", ") }
         : first || files.length === 0
-          ? ""
-          : "No videos in there.",
+          ? null
+          : { kind: "noVideos" },
     );
     if (!first) return;
     setClips(picked.clips);
@@ -54,7 +57,7 @@ export function App() {
   const clip = clips.find((c) => c.name === current);
   const alert = notice && (
     <p role="alert" className="border-b border-plate/40 bg-plate/10 px-6 py-2 text-plate">
-      {notice}
+      {t.notices[notice.kind](notice.names ?? "")}
     </p>
   );
   if (!clip) {
@@ -90,17 +93,16 @@ export function App() {
       {alert}
       <header className="flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-rail px-4 py-3 lg:px-6">
         <h1 className="font-display text-2xl font-bold tracking-tight uppercase">
-          openspotter <span className="text-dust">judging table</span>
+          openspotter <span className="text-dust">{t.table}</span>
         </h1>
-        <p className="text-dust tabular-nums">
-          {finished} of {clips.length} clips finished
-        </p>
-        <div className="ml-auto flex gap-2">
+        <p className="text-dust tabular-nums">{t.finishedOf(finished, clips.length)}</p>
+        <div className="ml-auto flex flex-wrap gap-2">
+          <LanguageButton className="btn" />
           <ClipPicker folder className="btn" onPick={pick}>
-            Change folder
+            {t.changeFolder}
           </ClipPicker>
           <button type="button" className="btn-main" onClick={() => dialog.current?.showModal()}>
-            Hand in
+            {t.handIn}
           </button>
         </div>
       </header>

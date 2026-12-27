@@ -1,5 +1,6 @@
 import { type RefObject, useEffect, useState } from "react";
 import type { Rep } from "../labels";
+import { useCopy } from "../language";
 import { useShortcuts } from "../shortcuts";
 
 const SPEEDS = [0.25, 0.5, 1] as const;
@@ -23,6 +24,7 @@ export function Player({
   onMark: () => void;
   onSelect: (index: number) => void;
 }) {
+  const { player: t, verdict } = useCopy();
   const [time, setTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [playing, setPlaying] = useState(false);
@@ -77,7 +79,7 @@ export function Player({
   const percent = (t: number) => `${duration ? Math.min((t / duration) * 100, 100) : 0}%`;
 
   return (
-    <section aria-label="Video" className="min-w-0">
+    <section aria-label={t.label} className="min-w-0">
       <div className="relative overflow-hidden rounded-lg border border-rail bg-black">
         <video
           ref={video}
@@ -97,8 +99,7 @@ export function Player({
             role="alert"
             className="absolute inset-0 grid place-items-center bg-hall p-8 text-center"
           >
-            This browser cannot play this clip. Try Chrome or Edge, or ask for an H.264 MP4 copy
-            with the same file name.
+            {t.cannotPlay}
           </p>
         )}
       </div>
@@ -106,7 +107,7 @@ export function Player({
       <div className="relative mt-5 h-9">
         <input
           type="range"
-          aria-label="Position in the clip"
+          aria-label={t.position}
           aria-valuetext={clock(time)}
           min={0}
           max={duration || 1}
@@ -126,7 +127,7 @@ export function Player({
           <button
             key={`${rep.time}-${i}`}
             type="button"
-            aria-label={`Rep ${i + 1} at ${clock(rep.time)}, ${rep.faults.length ? "with faults" : "no faults"}`}
+            aria-label={verdict.repCall(i + 1, rep.faults.length > 0, clock(rep.time))}
             onClick={() => onSelect(i)}
             style={{ left: percent(rep.time) }}
             className={`absolute top-1/2 size-6 -translate-1/2 animate-light rounded-full text-sm font-semibold ${
@@ -140,21 +141,16 @@ export function Player({
 
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <button type="button" className="w-20 btn" onClick={toggle} disabled={!ready}>
-          {playing ? "Pause" : "Play"}
+          {playing ? t.pause : t.play}
         </button>
-        <button type="button" className="btn" aria-label="Back one frame" onClick={() => step(-1)}>
+        <button type="button" className="btn" aria-label={t.back} onClick={() => step(-1)}>
           ←
         </button>
-        <button
-          type="button"
-          className="btn"
-          aria-label="Forward one frame"
-          onClick={() => step(1)}
-        >
+        <button type="button" className="btn" aria-label={t.forward} onClick={() => step(1)}>
           →
         </button>
         <span className="px-2 font-display text-2xl font-semibold tabular-nums">{clock(time)}</span>
-        <div role="group" aria-label="Speed" className="flex gap-1">
+        <div role="group" aria-label={t.speed} className="flex gap-1">
           {SPEEDS.map((s) => (
             <button
               key={s}
@@ -171,7 +167,7 @@ export function Player({
           ))}
         </div>
         <button type="button" className="ml-auto btn-main" onClick={onMark} disabled={!ready}>
-          Mark a rep (M)
+          {t.mark}
         </button>
       </div>
     </section>

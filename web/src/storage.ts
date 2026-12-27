@@ -15,7 +15,7 @@ function isClip(v: unknown): v is ClipLabels {
   if (!isObject(v) || typeof v.done !== "boolean" || !Array.isArray(v.reps)) return false;
   const lift = LIFTS.find((l) => l === v.lift);
   if (!lift && v.lift !== null) return false;
-  const known: string[] = lift ? faultsFor(lift).map(([fault]) => fault) : [];
+  const known: string[] = lift ? faultsFor(lift) : [];
   return v.reps.every(
     (r: unknown) =>
       isObject(r) &&

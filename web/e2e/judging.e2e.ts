@@ -192,3 +192,25 @@ test("the browser blocks the page from sending anything", async ({ page }) => {
   );
   expect(result).toBe("connect-src");
 });
+
+test.describe("in a Spanish browser", () => {
+  test.use({ locale: "es-AR" });
+
+  test("the page is in Spanish, and switching language keeps the calls", async ({ page }) => {
+    await open(page, { "squat-1.webm": 1 });
+    await expect(page.locator("html")).toHaveAttribute("lang", "es");
+    await expect(page).toHaveTitle("openspotter: mesa de jueces");
+    await expect(button(page, "Marcar rep")).toBeEnabled();
+    await page.keyboard.press("m");
+    await button(page, "Poca profundidad").click();
+
+    await button(page, "English").click();
+    await expect(button(page, "Shallow")).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator("html")).toHaveAttribute("lang", "en");
+
+    await page.reload();
+    await expect(page.getByRole("heading", { name: "You are the referee" })).toBeVisible();
+    await pick(page, { "squat-1.webm": 1 });
+    await expect(reps(page)).toHaveAccessibleName("Rep 1, with faults");
+  });
+});

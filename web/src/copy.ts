@@ -1,0 +1,203 @@
+// Every text on the page, in both languages. A text missing in one of them is a type error.
+import type { FaultCopies, Lift } from "./labels";
+
+const en = {
+  title: "openspotter: judging table",
+  switchTo: { name: "Español", lang: "es" },
+  table: "judging table",
+  finishedOf: (done: number, all: number) => `${done} of ${all} clips finished`,
+  changeFolder: "Change folder",
+  handIn: "Hand in",
+  notices: {
+    notSaved: () =>
+      "This browser is not keeping your calls. Download them before closing the page.",
+    unreadable: () =>
+      "Some videos could not be read. If they are in the cloud, download them first.",
+    repeated: (names: string) => `Left out, because the name is in more than one folder: ${names}`,
+    noVideos: () => "No videos in there.",
+  },
+  lifts: { squat: "squat", deadlift: "deadlift", bench: "bench" } satisfies Record<Lift, string>,
+  faults: {
+    squat: {
+      shallow_depth: { name: "Shallow", hint: "Hips stay above knee height" },
+      torso_lean: { name: "Torso lean", hint: "Chest drops too far at the bottom" },
+      knees_in: { name: "Knees in", hint: "Knees cave toward each other" },
+    },
+    deadlift: {
+      hips_rise_first: { name: "Hips first", hint: "Hips rise before the bar does" },
+      bar_drift: { name: "Bar drift", hint: "Bar moves away from the legs" },
+    },
+    bench: {
+      short_range: { name: "Short range", hint: "Bar stops before the chest" },
+      hips_off_bench: { name: "Hips off bench", hint: "Hips leave the bench on the press" },
+    },
+  } satisfies FaultCopies,
+  welcome: {
+    headline: ["You are", "the referee"] as [string, string],
+    intro:
+      "openspotter checks lifting form from phone videos. Your calls tell us how often it agrees with a real coach.",
+    folder: "Choose the clips folder",
+    single: "Choose single videos",
+    privacy: "The videos stay on this computer. Your browser may say “upload”: nothing is sent.",
+    steps: [
+      ["Watch", "Play the clip at your own pace, down to one frame at a time."],
+      ["Mark", "Press M at the bottom of a squat or bench rep, or at the lockout of a deadlift."],
+      ["Judge", "Tap what you saw. No fault means a white light."],
+    ] as [string, string][],
+  },
+  list: {
+    label: "Clips",
+    chooseLift: "choose a lift",
+    finished: "finished",
+    marked: (reps: number) => `${reps} marked`,
+    toDo: "to do",
+  },
+  player: {
+    label: "Video",
+    cannotPlay:
+      "This browser cannot play this clip. Try Chrome or Edge, or ask for an H.264 MP4 copy with the same file name.",
+    position: "Position in the clip",
+    play: "Play",
+    pause: "Pause",
+    back: "Back one frame",
+    forward: "Forward one frame",
+    speed: "Speed",
+    mark: "Mark a rep (M)",
+  },
+  verdict: {
+    label: "Your calls",
+    lift: "Lift",
+    empty:
+      "Mark each rep with M: at the bottom of a squat or bench rep, at the lockout of a deadlift. Skip a rep already under way when the clip starts.",
+    reps: "Reps",
+    rep: (n: number) => `Rep ${n}`,
+    repCall: (n: number, faults: boolean, time?: string) =>
+      `Rep ${n}${time ? ` at ${time}` : ""}, ${faults ? "with faults" : "no faults"}`,
+    chooseLift: "Choose the lift above to see its faults.",
+    notes: "Anything else you saw (optional)",
+    remove: "Remove this rep",
+    finish: "Finish this clip",
+    reopen: "Reopen this clip",
+  },
+  handInDialog: {
+    title: "Hand in your calls",
+    finished: (n: number) => `${n} ${n === 1 ? "clip" : "clips"} finished.`,
+    open: (n: number) => `${n} still open and left out: finish them first to include them.`,
+    code: "Your code",
+    codeHint: "The one you were given. Not your name: the files may be published.",
+    download: "Download both files and send them back:",
+    labels: "1. Labels",
+    counts: "2. Rep counts",
+    close: "Close",
+  },
+};
+
+export type Copy = typeof en;
+export type Notice = keyof Copy["notices"];
+
+const es: Copy = {
+  title: "openspotter: mesa de jueces",
+  switchTo: { name: "English", lang: "en" },
+  table: "mesa de jueces",
+  finishedOf: (done, all) => `${done} de ${all} videos terminados`,
+  changeFolder: "Cambiar carpeta",
+  handIn: "Entregar",
+  notices: {
+    notSaved: () =>
+      "Este navegador no está guardando tus decisiones. Descárgalas antes de cerrar la página.",
+    unreadable: () =>
+      "Algunos videos no se pudieron leer. Si están en la nube, descárgalos primero.",
+    repeated: (names) => `Quedaron afuera porque el nombre está en más de una carpeta: ${names}`,
+    noVideos: () => "Ahí no hay videos.",
+  },
+  lifts: { squat: "sentadilla", deadlift: "peso muerto", bench: "banca" },
+  faults: {
+    squat: {
+      shallow_depth: {
+        name: "Poca profundidad",
+        hint: "La cadera queda por encima de las rodillas",
+      },
+      torso_lean: { name: "Torso inclinado", hint: "El pecho baja demasiado en el fondo" },
+      knees_in: { name: "Rodillas adentro", hint: "Las rodillas se juntan" },
+    },
+    deadlift: {
+      hips_rise_first: { name: "Cadera primero", hint: "La cadera sube antes que la barra" },
+      bar_drift: { name: "Barra lejos", hint: "La barra se separa de las piernas" },
+    },
+    bench: {
+      short_range: { name: "Recorrido corto", hint: "La barra frena antes del pecho" },
+      hips_off_bench: {
+        name: "Cadera en el aire",
+        hint: "La cadera se despega del banco al empujar",
+      },
+    },
+  },
+  welcome: {
+    headline: ["Tú eres", "el juez"],
+    intro:
+      "openspotter revisa la técnica de levantamiento en videos de celular. Tus decisiones nos dicen cuántas veces coincide con un coach de verdad.",
+    folder: "Elegir la carpeta de videos",
+    single: "Elegir videos sueltos",
+    privacy:
+      "Los videos se quedan en esta computadora. El navegador puede decir “subir”: no se envía nada.",
+    steps: [
+      ["Mira", "Reproduce el video a tu ritmo, hasta de a un cuadro por vez."],
+      [
+        "Marca",
+        "Pulsa M en el fondo de la sentadilla o del press de banca, o en el bloqueo del peso muerto.",
+      ],
+      ["Juzga", "Toca lo que viste. Sin fallas, la luz es blanca."],
+    ],
+  },
+  list: {
+    label: "Videos",
+    chooseLift: "elige el ejercicio",
+    finished: "terminado",
+    marked: (reps) => `${reps} ${reps === 1 ? "marcada" : "marcadas"}`,
+    toDo: "pendiente",
+  },
+  player: {
+    label: "Video",
+    cannotPlay:
+      "Este navegador no puede reproducir este video. Prueba con Chrome o Edge, o pide una copia en MP4 H.264 con el mismo nombre de archivo.",
+    position: "Posición en el video",
+    play: "Ver",
+    pause: "Pausa",
+    back: "Un cuadro atrás",
+    forward: "Un cuadro adelante",
+    speed: "Velocidad",
+    mark: "Marcar rep (M)",
+  },
+  verdict: {
+    label: "Tus decisiones",
+    lift: "Ejercicio",
+    empty:
+      "Marca cada repetición con M: en el fondo de la sentadilla o del press de banca, en el bloqueo del peso muerto. Saltea la que ya estaba en curso cuando empieza el video.",
+    reps: "Repeticiones",
+    rep: (n) => `Repetición ${n}`,
+    repCall: (n, faults, time) =>
+      `Repetición ${n}${time ? ` en ${time}` : ""}, ${faults ? "con fallas" : "sin fallas"}`,
+    chooseLift: "Elige el ejercicio arriba para ver sus fallas.",
+    notes: "Algo más que hayas visto (opcional)",
+    remove: "Quitar esta repetición",
+    finish: "Terminar este video",
+    reopen: "Reabrir este video",
+  },
+  handInDialog: {
+    title: "Entrega tus decisiones",
+    finished: (n) => `${n} ${n === 1 ? "video terminado" : "videos terminados"}.`,
+    open: (n) =>
+      n === 1
+        ? "1 sigue abierto y queda afuera: para incluirlo, termínalo primero."
+        : `${n} siguen abiertos y quedan afuera: para incluirlos, termínalos primero.`,
+    code: "Tu código",
+    codeHint: "El que te dieron. No tu nombre: los archivos pueden publicarse.",
+    download: "Descarga los dos archivos y envíalos de vuelta:",
+    labels: "1. Etiquetas",
+    counts: "2. Repeticiones",
+    close: "Cerrar",
+  },
+};
+
+export type Language = "en" | "es";
+export const COPY: Record<Language, Copy> = { en, es };

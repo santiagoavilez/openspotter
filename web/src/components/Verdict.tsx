@@ -1,5 +1,7 @@
 import {
   type ClipLabels,
+  type Fault,
+  type FaultCopy,
   faultsFor,
   type Lift,
   LIFTS,
@@ -8,6 +10,7 @@ import {
   toggleFault,
   updateRep,
 } from "../labels";
+import { useCopy } from "../language";
 import { useShortcuts } from "../shortcuts";
 import { clock } from "./Player";
 
@@ -23,45 +26,44 @@ export function Verdict({
   onSelect: (index: number | null) => void;
   onChange: (clip: ClipLabels) => void;
 }) {
+  const { verdict: t, lifts, faults: names } = useCopy();
   const { lift, reps, done } = clip;
   const rep = selected === null ? undefined : reps[selected];
   const faults = lift ? faultsFor(lift) : [];
+  const texts: Partial<Record<Fault, FaultCopy>> = lift ? names[lift] : {};
 
   useShortcuts((e) => {
     const fault = faults[Number(e.key) - 1];
     if (fault && rep && selected !== null && !e.repeat) {
-      onChange(toggleFault(clip, selected, fault[0]));
+      onChange(toggleFault(clip, selected, fault));
     }
   });
 
   return (
-    <section aria-label="Your calls" className="flex min-w-0 flex-col gap-5">
-      <div role="group" aria-label="Lift" className="grid grid-cols-3 gap-1">
+    <section aria-label={t.label} className="flex min-w-0 flex-col gap-5">
+      <div role="group" aria-label={t.lift} className="grid grid-cols-3 gap-1">
         {LIFTS.map((l: Lift) => (
           <button
             key={l}
             type="button"
             aria-pressed={lift === l}
             onClick={() => onChange(setLift(clip, l))}
-            className={`btn px-1 capitalize ${lift === l ? "border-plate text-plate" : "text-dust"}`}
+            className={`btn px-1 first-letter:uppercase ${lift === l ? "border-plate text-plate" : "text-dust"}`}
           >
-            {l}
+            {lifts[l]}
           </button>
         ))}
       </div>
 
       {reps.length === 0 ? (
-        <p className="rounded-lg border border-dashed border-rail p-6 text-dust">
-          Mark each rep with M: at the bottom of a squat or bench rep, at the lockout of a deadlift.
-          Skip a rep already under way when the clip starts.
-        </p>
+        <p className="rounded-lg border border-dashed border-rail p-6 text-dust">{t.empty}</p>
       ) : (
-        <ol className="flex flex-wrap gap-3" aria-label="Reps">
+        <ol className="flex flex-wrap gap-3" aria-label={t.reps}>
           {reps.map((r, i) => (
             <li key={`${r.time}-${i}`}>
               <button
                 type="button"
-                aria-label={`Rep ${i + 1}, ${r.faults.length ? "with faults" : "no faults"}`}
+                aria-label={t.repCall(i + 1, r.faults.length > 0)}
                 aria-pressed={selected === i}
                 onClick={() => onSelect(i)}
                 className={`size-11 rounded-full font-display text-xl font-bold ${
@@ -78,11 +80,11 @@ export function Verdict({
       {rep && selected !== null && (
         <div className="flex flex-col gap-3 border-t border-rail pt-4">
           <div className="flex items-baseline justify-between">
-            <h2 className="font-display text-3xl font-bold uppercase">Rep {selected + 1}</h2>
+            <h2 className="font-display text-3xl font-bold uppercase">{t.rep(selected + 1)}</h2>
             <span className="text-dust tabular-nums">{clock(rep.time)}</span>
           </div>
-          {!lift && <p className="text-plate">Choose the lift above to see its faults.</p>}
-          {faults.map(([fault, copy], i) => {
+          {!lift && <p className="text-plate">{t.chooseLift}</p>}
+          {faults.map((fault, i) => {
             const on = rep.faults.includes(fault);
             return (
               <button
@@ -100,16 +102,16 @@ export function Verdict({
                 />
                 <span className="min-w-0">
                   <span className="block font-display text-xl leading-tight font-semibold">
-                    {copy.name}
+                    {texts[fault]?.name}
                   </span>
-                  <span className="block text-sm text-dust">{copy.hint}</span>
+                  <span className="block text-sm text-dust">{texts[fault]?.hint}</span>
                 </span>
                 <kbd className="ml-auto font-sans text-sm text-dust">{i + 1}</kbd>
               </button>
             );
           })}
           <label className="text-sm text-dust">
-            Anything else you saw (optional)
+            {t.notes}
             <textarea
               rows={2}
               value={rep.notes}
@@ -125,7 +127,7 @@ export function Verdict({
               onChange(removeRep(clip, selected));
             }}
           >
-            Remove this rep
+            {t.remove}
           </button>
         </div>
       )}
@@ -136,7 +138,7 @@ export function Verdict({
         disabled={!lift || reps.length === 0}
         onClick={() => onChange({ ...clip, done: !done })}
       >
-        {done ? "Reopen this clip" : "Finish this clip"}
+        {done ? t.reopen : t.finish}
       </button>
     </section>
   );

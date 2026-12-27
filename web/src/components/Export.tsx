@@ -1,5 +1,6 @@
 import { type RefObject, useId } from "react";
 import { type ClipLabels, labelsCsv, repCountsCsv } from "../labels";
+import { useCopy } from "../language";
 
 function download(name: string, text: string) {
   const url = URL.createObjectURL(new Blob([text], { type: "text/csv" }));
@@ -22,6 +23,7 @@ export function Export({
   clips: Record<string, ClipLabels>;
   onCoachId: (id: string) => void;
 }) {
+  const t = useCopy().handInDialog;
   const id = useId();
   const all = Object.values(clips);
   const done = all.filter((c) => c.done).length;
@@ -34,14 +36,14 @@ export function Export({
       className="m-auto w-[min(32rem,calc(100vw-2rem))] rounded-xl border border-rail bg-stand p-6 text-chalk backdrop:bg-black/70"
     >
       <h2 id={`${id}-title`} className="font-display text-4xl font-bold uppercase">
-        Hand in your calls
+        {t.title}
       </h2>
       <p className="mt-2 text-dust">
-        {done} {done === 1 ? "clip" : "clips"} finished.
-        {open > 0 && ` ${open} still open and left out: finish them first to include them.`}
+        {t.finished(done)}
+        {open > 0 && ` ${t.open(open)}`}
       </p>
       <label className="mt-5 block font-semibold" htmlFor={`${id}-coach`}>
-        Your code
+        {t.code}
       </label>
       <input
         id={`${id}-coach`}
@@ -52,9 +54,9 @@ export function Export({
         className="mt-1 w-full rounded-md border border-rail bg-hall p-2"
       />
       <p id={`${id}-hint`} className="mt-1 text-sm text-dust">
-        The one you were given. Not your name: the files may be published.
+        {t.codeHint}
       </p>
-      <p className="mt-5">Download both files and send them back:</p>
+      <p className="mt-5">{t.download}</p>
       <div className="mt-2 flex flex-wrap gap-2">
         <button
           type="button"
@@ -62,7 +64,7 @@ export function Export({
           disabled={!ready}
           onClick={() => download(`labels-${coachId}.csv`, labelsCsv(clips, coachId))}
         >
-          1. Labels
+          {t.labels}
         </button>
         <button
           type="button"
@@ -70,10 +72,10 @@ export function Export({
           disabled={!ready}
           onClick={() => download(`rep_counts-${coachId}.csv`, repCountsCsv(clips))}
         >
-          2. Rep counts
+          {t.counts}
         </button>
         <button type="button" className="ml-auto btn" onClick={() => dialog.current?.close()}>
-          Close
+          {t.close}
         </button>
       </div>
     </dialog>

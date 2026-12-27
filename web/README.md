@@ -29,8 +29,9 @@ Your calls are kept in this browser if you close the page; choose the folder aga
 ## Where things are
 
 - `src/types/result.ts` is generated from the core's Pydantic models. Do not edit it.
-- `src/labels.ts`: faults per lift, reps and the CSV files. A new fault in the core fails the type
-  check until it has a button here.
+- `src/copy.ts`: every text, in both languages. A new fault in the core fails the type check until it
+  has a button here. `src/language.tsx` picks the language and remembers it.
+- `src/labels.ts`: reps, faults per lift and the CSV files, which are the same in both languages.
 - `src/storage.ts`, `src/clips.ts`: saved labels and picked files. `src/shortcuts.ts`: the keys.
 - `e2e/`: the browser tests. `clip.ts` is a synthetic clip kept as text.
 - `src/components/`: the interface. `Player.tsx` knows nothing about labels beyond the rep marks.
