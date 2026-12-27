@@ -57,9 +57,14 @@ TORSO_LIFTOFF_DEG = 60.0
 
 
 def deadlift_frame(
-    p: float, hips_first: bool = False, drift: float = 0.0, width: float = 0.0
+    p: float,
+    hips_first: bool = False,
+    drift: float = 0.0,
+    width: float = 0.0,
+    chest_drop: float = 0.0,
 ) -> FramePose:
-    """One frame of a side-view deadlift with the bar at progress `p` (0 floor, 1 lockout)."""
+    """One frame of a side-view deadlift with the bar at progress `p` (0 floor, 1 lockout).
+    `chest_drop`: degrees the torso is lower than usual there."""
     xy = np.zeros((NUM_LANDMARKS, 2))
     hip_y = KNEE[1] - THIGH * (0.5 + 0.5 * p)
     hip = np.array([KNEE[0] - np.sqrt(THIGH**2 - (KNEE[1] - hip_y) ** 2), hip_y])
@@ -67,7 +72,7 @@ def deadlift_frame(
     if hips_first:  # chest drops 30 deg relative to the hips during the first 30% of the pull
         peak = TORSO_LIFTOFF_DEG + 30.0
         torso = TORSO_LIFTOFF_DEG + 30.0 * p / 0.3 if p <= 0.3 else peak * (1 - p) / 0.7
-    a = np.radians(torso)
+    a = np.radians(torso + chest_drop)
     shoulder = hip + TORSO * np.array([np.sin(a), -np.cos(a)])
     wrist = np.array(
         [600.0 + drift * THIGH * np.sin(np.pi * p), FLOOR_WRIST_Y - p * BAR_TRAVEL * THIGH]
@@ -95,22 +100,36 @@ def deadlift_sequence(
     creep: float = 0.0,
     failed_at: float | None = None,
     camera_drift: float = 0.0,
+    hips_shoot: float = 0.0,
+    touch_and_go: bool = False,
 ) -> PoseSequence:
-    """`creep`: slow wrist rise (bar progress) during the setup, over 1 s, before liftoff.
+    """`hips_shoot`: degrees the torso drops in the last 0.3 s before the bar moves, recovered by
+    the first quarter of the pull. `touch_and_go`: no time on the floor between reps.
+    `creep`: slow wrist rise (bar progress) during the setup, over 1 s, before liftoff.
     `failed_at`: one more attempt that stalls at this bar progress and goes back down.
     `camera_drift`: the camera tilts so every point sinks this many thigh lengths, linearly over
     the clip."""
     pull = list(creep + (1 - creep) * (1 - np.cos(np.linspace(0, np.pi, int(fps)))) / 2)
     setup = list(np.linspace(0, creep, int(fps)))
+    pulls: list[int] = []
     progress = [0.0] * int(fps)
     for _ in range(reps):
-        progress += setup + pull + [1.0] * int(fps / 2) + pull[::-1] + [0.0] * int(fps)
+        progress += [] if touch_and_go else setup
+        pulls.append(len(progress))
+        progress += pull + [1.0] * int(fps / 2) + pull[::-1]
+        progress += [] if touch_and_go else [0.0] * int(fps)
     if failed_at is not None:
         stall = [failed_at * q for q in pull]
         progress += stall + [failed_at] * int(fps / 2) + stall[::-1] + [0.0] * int(fps)
+    chest_drop = np.zeros(len(progress))
+    if hips_shoot:
+        ramp = int(0.3 * fps)
+        for start in pulls:
+            chest_drop[start - ramp : start] = np.linspace(0, hips_shoot, ramp)
+            chest_drop[start : start + len(pull)] = [hips_shoot * max(0, 1 - 4 * p) for p in pull]
     frames: list[FramePose | None] = []
     for i, p in enumerate(progress):
-        f = deadlift_frame(p, hips_first, drift, width)
+        f = deadlift_frame(p, hips_first, drift, width, chest_drop[i])
         sink = camera_drift * THIGH * i / max(1, len(progress) - 1)
         frames.append(FramePose(xy=f.xy + np.array([0.0, sink]), visibility=f.visibility))
     return PoseSequence(fps=fps, frames=frames)

@@ -105,7 +105,7 @@ JSON, so both can come from one run:
 
 ```
 Deadlift, side view: 3 reps (draft limits, not reviewed by coaches)
-Main fix: hips rose first on reps 2 and 3 (worst 14 deg, limit 10)
+Main fix: hips rose first on reps 2 and 3 (worst 14 deg, limit 8)
   Cue: Chest and hips up together.
 Rep 1  ok
 Rep 2  hips_rise_first (14 deg)
@@ -157,12 +157,12 @@ landmark jumps up when the lowering starts, by an amount that changes with the C
 | Metric | Meaning |
 |---|---|
 | `torso_angle_liftoff_deg` | shoulder-hip line against the vertical, at liftoff |
-| `torso_angle_change_early_deg` | change during the first 30% of the bar rise; positive means the chest drops relative to the hips, i.e. the hips rise before the bar (`hips_rise_first` above 10°) |
+| `torso_angle_change_early_deg` | the most the torso tilts forward past the posture the lifter had settled in, from half a second before liftoff to the first 30% of the bar rise (smoothed over 0.2 s). 0 when it only comes up, large when the hips rise before the bar (`hips_rise_first` above 8°) |
 | `bar_drift` | largest horizontal wrist movement during the pull, in thigh lengths (`bar_drift` above 0.25) |
 | `pull_s`, `lower_s`, `pull_slowdown_pct` | tempo and a fatigue proxy |
 
-Both limits are drafts in `rules/deadlift.yaml`. Note that `hips_rise_first` only looks at the
-pull itself: hips that rise during the setup, before liftoff, are not flagged.
+Both limits are drafts in `rules/deadlift.yaml`. Dropping the hips and bringing them
+back to where they were as the pull starts is settling, not a fault.
 
 ### Bench press
 
@@ -251,7 +251,7 @@ injuries. If something hurts, see a qualified professional.
 - **M4:** optional openGym exporter (`exporters/opengym.py`, with a Workouts token). The core
   stays untouched. Log the session in openGym as usual, film a set, and later put its main fix
   on that set as its note, for example `openspotter: hips rose first on 2 of 3 reps (worst 14°,
-  draft limit 10°). Cue: Chest and hips up together.`; weights and reps stay as logged. The set
+  draft limit 8°). Cue: Chest and hips up together.`; weights and reps stay as logged. The set
   is `--set N` (working sets from 1, warm-ups skipped), else the only working set with a video,
   else the only done one with the detected reps; otherwise it lists the sets and asks. A note of
   your own is never overwritten: the line goes after it, with the cue shortened to fit in 140

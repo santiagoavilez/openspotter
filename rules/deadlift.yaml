@@ -1,10 +1,10 @@
 lift: deadlift
-version: 0.1.0
+version: 0.2.0
 status: draft            # not reviewed by coaches yet
 school: general
 reviewed_by: []          # coaches who validated these thresholds (see CONTRIBUTING.md)
 hips:
-  max_torso_increase_deg: 10   # torso angle gain early in the pull (see torso_angle_change_early_deg); placeholder
+  max_torso_increase_deg: 8    # how far the chest drops as the pull starts (see torso_angle_change_early_deg); draft: steady pulls measured 0-4, a hip shoot done on purpose 10-12
 bar:
   max_drift: 0.25        # horizontal bar (wrist) movement during the pull, thigh lengths; placeholder
 confidence:

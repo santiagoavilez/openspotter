@@ -19,10 +19,12 @@ from openspotter.metrics import (
     first_index_above,
     first_index_reaching,
     horizontal_drift,
+    largest_rise,
     torso_angle_deg,
 )
 from openspotter.models import (
     EARLY_PULL,
+    SETUP_S,
     DeadliftFlag,
     DeadliftRep,
     DeadliftResult,
@@ -44,6 +46,8 @@ JOINTS = [*CORE_JOINTS, "wrist"]
 # Liftoff = the bar rising faster than this (thigh lengths/s). Slower movement is setup creep:
 # the wrist drifts up while the hips set, before the bar leaves the floor.
 LIFTOFF_SPEED = 0.5
+SETTLED_S = 1.0  # the posture the lifter had settled in is the one held this long before the setup
+ON_BAR = 0.1  # thigh lengths over their lowest point: the hands are on the bar, on the floor
 # Lockout = the torso gets this close to vertical at some point of the rep. A failed attempt
 # moves the bar but leaves the lifter bent over it: real lockouts measured 0-10 deg, a failed
 # pull stayed above 60 deg.
@@ -52,6 +56,23 @@ LOCKOUT_MAX_TORSO_DEG = 30.0
 # most upright angle in the rep. Not the highest bar frame: the wrist landmark jumps up when the
 # lowering starts, and that jump differs between CPUs (it moved lockouts by over 1 s).
 LOCKOUT_TORSO_MARGIN_DEG = 10.0
+
+
+def _chest_drop(
+    torso: np.ndarray, bar_rise: np.ndarray, seen: np.ndarray, liftoff: int, early: int, fps: float
+) -> float:
+    """How far the torso tilts, as the pull starts, past the posture the lifter had settled in.
+    Dropping the hips and coming back to that posture is only settling."""
+    shoot = max(0, liftoff - round(SETUP_S * fps))
+    first = max(0, shoot - round(SETTLED_S * fps))
+    # Only with the hands on the bar: reaching for it, or lowering the rep before, tilts it too.
+    on_bar = bar_rise <= bar_rise[first : liftoff + 1].min() + ON_BAR
+    settled = torso[first:shoot][(seen & on_bar)[first:shoot]]
+    if not settled.size:  # no pause on the floor: only the pull itself can be compared
+        pull = torso[liftoff : early + 1][seen[liftoff : early + 1]]
+        return largest_rise(pull) if pull.size else 0.0
+    start = torso[shoot : early + 1][seen[shoot : early + 1]]
+    return max(0.0, float(start.max() - settled.max())) if start.size else 0.0
 
 
 def analyze(seq: PoseSequence, rules: DeadliftRules, cfg: DetectionConfig) -> DeadliftResult:
@@ -65,6 +86,8 @@ def analyze(seq: PoseSequence, rules: DeadliftRules, cfg: DetectionConfig) -> De
     bar_speed = np.gradient(bar_rise) * fps if len(bar_rise) > 1 else np.zeros_like(bar_rise)
     torso = [torso_angle_deg(a, b) for a, b in zip(shoulder, hip, strict=True)]
     torso_smooth = moving_average(np.array(torso), window)
+    # A smoothed value counts as seen when every frame it averages is.
+    seen = moving_average((t.visibility < rules.confidence.min).astype(float), window) < 1e-3
     windows: list[RepWindow] = []
     no_lockout: list[TimeSpan] = []
     for w in detect_reps(bar_rise, fps, cfg):
@@ -94,7 +117,7 @@ def analyze(seq: PoseSequence, rules: DeadliftRules, cfg: DetectionConfig) -> De
     for n, (w, s, lock, pull_s, (confidence, ratio), gate) in enumerate(rows, start=1):
         early = first_index_reaching(bar_rise, s, lock, EARLY_PULL)
         torso_liftoff = torso_angle_deg(shoulder[s], hip[s])
-        torso_change = torso_angle_deg(shoulder[early], hip[early]) - torso_liftoff
+        torso_change = _chest_drop(torso_smooth, bar_rise, seen, s, early, fps)
         drift = horizontal_drift(bar_x, s, lock, t.scale)
         flags: list[DeadliftFlag] = [*gate]
         if not flags:

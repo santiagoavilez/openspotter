@@ -121,7 +121,7 @@ export type LowerS = number;
  */
 export type TorsoAngleLiftoffDeg = number;
 /**
- * Torso angle change during the first 30% of the bar rise. Positive means the chest drops relative to the hips: the hips rise before the bar.
+ * The most the torso tilts forward, from 0.5 s before liftoff to the first 30% of the bar rise, past the posture the lifter had settled in. 0 when it only comes up; large when the hips rise before the bar. With no pause on the floor, the most it tilts during that part of the pull. Until 0.3.0: the change from liftoff to that point, often negative.
  */
 export type TorsoAngleChangeEarlyDeg = number;
 /**

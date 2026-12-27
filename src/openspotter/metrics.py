@@ -47,6 +47,11 @@ def horizontal_drift(x: np.ndarray, start: int, end: int, thigh: float) -> float
     return float(np.max(np.abs(x[start : end + 1] - x[start])) / thigh)
 
 
+def largest_rise(x: np.ndarray) -> float:
+    """The most `x` climbs from any point to a later one; 0 when it only goes down."""
+    return float(np.max(x - np.minimum.accumulate(x)))
+
+
 def first_index_reaching(progress: np.ndarray, start: int, end: int, fraction: float) -> int:
     """First index in [start, end] where `progress` has covered `fraction` of its change."""
     target = progress[start] + fraction * (progress[end] - progress[start])
