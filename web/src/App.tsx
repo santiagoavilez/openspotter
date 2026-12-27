@@ -3,7 +3,7 @@ import { type Clip, lostName, pickClips } from "./clips";
 import { ClipList } from "./components/ClipList";
 import { ClipPicker, TOUCH } from "./components/ClipPicker";
 import { Export } from "./components/Export";
-import { Player } from "./components/Player";
+import { clock, Player, stopAt } from "./components/Player";
 import { Verdict } from "./components/Verdict";
 import { Welcome } from "./components/Welcome";
 import type { Notice } from "./copy";
@@ -93,10 +93,7 @@ export function App() {
   const select = (index: number | null) => {
     setSelected(index);
     const rep = index === null ? undefined : now.reps[index];
-    if (rep && video.current) {
-      video.current.pause();
-      video.current.currentTime = rep.time;
-    }
+    if (rep) stopAt(video, rep.time);
   };
   /** Off the list only: its calls stay saved, so taking it off by mistake loses nothing. */
   const remove = () => {
@@ -146,7 +143,11 @@ export function App() {
           key={clip.id}
           file={clip.file}
           video={video}
-          reps={now.reps}
+          marks={now.reps.map(({ time, faults }, i) => ({
+            time,
+            light: faults.length > 0 ? "fault" : "clean",
+            label: t.verdict.repCall(i + 1, faults.length > 0, clock(time)),
+          }))}
           selected={selected}
           onMark={mark}
           onSelect={select}

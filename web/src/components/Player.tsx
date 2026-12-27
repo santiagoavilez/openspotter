@@ -1,7 +1,7 @@
-import { type RefObject, useEffect, useRef, useState } from "react";
-import type { Rep } from "../labels";
+import { type ReactNode, type RefObject, useEffect, useRef, useState } from "react";
 import { useCopy } from "../language";
 import { useShortcuts } from "../shortcuts";
+import { type Light, RepLight } from "./RepLight";
 
 const SPEEDS = [0.25, 0.5, 1] as const;
 const RETRIES = 3;
@@ -9,23 +9,41 @@ const FRAME_S = 1 / 30; // phone clips are 30 or 60 fps; the browser does not ex
 
 export const clock = (s: number) => `${Math.floor(s / 60)}:${(s % 60).toFixed(2).padStart(5, "0")}`;
 
+/** A rep on the timeline. */
+export interface Mark {
+  time: number;
+  light: Light;
+  label: string;
+}
+
+/** Stops the clip at a moment chosen outside the player. */
+export function stopAt(video: RefObject<HTMLVideoElement | null>, time: number) {
+  if (!video.current) return;
+  video.current.pause();
+  video.current.currentTime = time;
+}
+
 /** Plays one clip. Mount it with a `key` per clip, so nothing carries over between clips. */
 export function Player({
   file,
   video,
-  reps,
+  marks,
   selected,
+  overlay,
   onMark,
   onSelect,
 }: {
   file: File;
   video: RefObject<HTMLVideoElement | null>;
-  reps: Rep[];
+  marks: Mark[];
   selected: number | null;
-  onMark: (time: number) => void;
+  /** Drawn over the picture, which `object-contain` fits in the box. */
+  overlay?: ReactNode;
+  /** Marks a new rep. Without it the player only plays. */
+  onMark?: (time: number) => void;
   onSelect: (index: number) => void;
 }) {
-  const { player: t, verdict } = useCopy();
+  const { player: t } = useCopy();
   const [time, setTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [playing, setPlaying] = useState(false);
@@ -62,7 +80,7 @@ export function Player({
 
   /** Where the clip is or is about to be: what the clock shows. */
   const position = () => wanted.current ?? resume.current?.at ?? video.current?.currentTime ?? 0;
-  const mark = () => onMark(position());
+  const mark = () => onMark?.(position());
   const seek = (to: number) => {
     const el = video.current;
     if (!el) return;
@@ -106,7 +124,7 @@ export function Player({
     if (e.key === " " && !onButton) toggle();
     else if (e.key === "ArrowLeft") step(-1);
     else if (e.key === "ArrowRight") step(1);
-    else if (e.key.toLowerCase() === "m" && !e.repeat && ready) mark();
+    else if (onMark && e.key.toLowerCase() === "m" && !e.repeat && ready) mark();
     else return;
     e.preventDefault();
   });
@@ -148,6 +166,7 @@ export function Player({
           }}
           onError={(e) => recover(e.currentTarget)}
         />
+        {overlay}
         {broken !== null && (
           <div
             role="alert"
@@ -197,18 +216,18 @@ export function Player({
       </div>
       {/* Below the bar, not on it: a new mark lands where the finger drags from. */}
       <div className="relative h-8">
-        {reps.map((rep, i) => (
+        {marks.map((mark, i) => (
           <button
-            key={`${rep.time}-${i}`}
+            key={`${mark.time}-${i}`}
             type="button"
-            aria-label={verdict.repCall(i + 1, rep.faults.length > 0, clock(rep.time))}
+            aria-label={mark.label}
             onClick={() => onSelect(i)}
-            style={{ left: percent(rep.time) }}
-            className={`absolute top-1/2 size-7 -translate-1/2 animate-light rounded-full text-sm font-semibold ${
-              rep.faults.length ? "text-chalk light-red" : "text-hall light-white"
-            } ${selected === i ? "ring-2 ring-plate ring-offset-2 ring-offset-hall" : ""}`}
+            style={{ left: percent(mark.time) }}
+            className={`absolute top-1/2 -translate-1/2 animate-light rounded-full ${
+              selected === i ? "ring-2 ring-plate ring-offset-2 ring-offset-hall" : ""
+            }`}
           >
-            {i + 1}
+            <RepLight light={mark.light} n={i + 1} size="small" />
           </button>
         ))}
       </div>
@@ -242,9 +261,11 @@ export function Player({
             </button>
           ))}
         </div>
-        <button type="button" className="ml-auto btn-main" onClick={mark} disabled={!ready}>
-          {t.mark} <span className="pointer-coarse:hidden">(M)</span>
-        </button>
+        {onMark && (
+          <button type="button" className="ml-auto btn-main" onClick={mark} disabled={!ready}>
+            {t.mark} <span className="pointer-coarse:hidden">(M)</span>
+          </button>
+        )}
       </div>
     </section>
   );
