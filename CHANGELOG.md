@@ -13,13 +13,15 @@
 - Optional `time_s` column in `evals/labels.csv`.
 - `no_lockout` in the deadlift result (`openspotter.result.v1`, new field): attempts where the bar
   moved but the lifter never stood up with it. They were left out without a word. Still not reps.
+  Every deadlift result has the field, even when empty: a validator pinned to the 0.2.0 schema, which
+  allows no unknown fields, rejects it. Use the schema of this version.
 
 ### Fixed
 
 - openspotter no longer sends usage metrics to Google. MediaPipe 1.5.0, used until 0.2.0, sent them
   (never the video) and has no switch for it. It is now pinned to 0.10.33, the last release
-  without them, with identical landmarks on the two clips compared. No build for Linux or Windows on
-  ARM.
+  without them, with identical landmarks on the two clips compared.
+  **Linux and Windows on ARM lose native support:** 0.2.0 installed there, this version does not.
 - Squat and deadlift slowdown is measured against the fastest rep that can be judged, as in the
   bench. One badly tracked rep could turn the others into a 2700% slowdown.
 
