@@ -13,6 +13,8 @@ celular, como plugin de Claude Code.
 ## Instalación
 
 Requiere [uv](https://docs.astral.sh/uv/getting-started/installation/).
+Funciona en Windows y Linux (x86-64) y en Mac con Apple silicon. No funciona en Linux ni Windows en
+ARM: mira [Versión de MediaPipe](#versión-de-mediapipe).
 
 Desde el marketplace:
 
@@ -197,10 +199,15 @@ tiene alguna de las dos fallas.
 
 ### Versión de MediaPipe
 
-`mediapipe==1.5.0`, la versión más nueva cuando se escribió esto. Funciona con la Tasks API
-(`PoseLandmarker`, modo VIDEO) en Python 3.13, así que no hizo falta volver a la línea 0.10.x. Está
-fijada para que la salida sea determinista. MediaPipe depende de `opencv-contrib-python`, así que
-openspotter usa esa variante en lugar de `opencv-python` (las dos instalan `cv2` y chocan).
+`mediapipe==0.10.33`, la última versión que no envía métricas de uso a Google. Las siguientes las
+envían ([nunca el video](https://github.com/google-ai-edge/mediapipe/issues/6291)) y no dan forma de
+apagarlo. openspotter 0.2.0 y las anteriores usaban la 1.5.0, que sí las envía: actualiza para
+evitarlo. Los puntos del cuerpo fueron idénticos con las dos versiones en los dos videos comparados.
+Esta versión no está disponible para Linux ni Windows en ARM.
+
+También está fijada para que la salida sea determinista. MediaPipe depende de
+`opencv-contrib-python`, así que openspotter usa esa variante en lugar de `opencv-python` (las dos
+instalan `cv2` y chocan).
 
 El modelo `pose_landmarker_full` se descarga en el primer uso a `~/.cache/openspotter/models/` y se
 verifica contra un SHA-256 fijo. Nunca se commitea.
