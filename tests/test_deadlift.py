@@ -104,6 +104,31 @@ def test_failed_attempt_without_lockout_is_not_a_rep():
     result = run(reps=2, failed_at=0.4)
     assert result.summary.reps == 2
     assert [r.n for r in result.reps] == [1, 2]
+    # It is reported apart: it starts after the second pull and ends with the bar on the floor.
+    (attempt,) = result.no_lockout
+    assert result.reps[-1].end_s < attempt.start_s < attempt.end_s <= result.video.duration_s
+
+
+def test_completed_pulls_are_not_failed_attempts():
+    assert run(reps=2).no_lockout == []
+
+
+def test_attempt_that_cannot_be_judged_is_not_called_a_failure():
+    assert run(reps=2, failed_at=0.4, width=0.5).no_lockout == []
+
+
+def test_pull_not_seen_at_the_top_is_not_called_a_failure():
+    # Nobody is detected while the torso is upright, so the lockout may have happened unseen. The
+    # rest is slow enough (each frame 5 times) for the rep to pass the mean confidence.
+    fast = deadlift_sequence(reps=1).frames
+    upright = range(75, 121)  # torso within about 32 deg of vertical
+    frames: list[FramePose | None] = []
+    for i, f in enumerate(fast):
+        frames += [None] if i in upright else [f] * 5
+    result = analyze(PoseSequence(fps=30.0, frames=frames), RULES)
+    assert isinstance(result, DeadliftResult)
+    assert result.reps == []  # otherwise the gap did not hide the lockout
+    assert result.no_lockout == []
 
 
 def test_slowdown_is_against_the_fastest_pull_that_can_be_judged():

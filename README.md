@@ -68,7 +68,8 @@ curl -LO https://github.com/santiagoavilez/openspotter/releases/download/v0.1.0/
 ```
 
 Or with the CLI, from a clone: `uv run openspotter analyze deadlift-side.mp4 --lift deadlift --view side`.
-It should find 3 reps, lifting off at 0.8 s, 6.7 s and 13.0 s; the failed attempt is not counted.
+It should find 3 reps, lifting off at 0.8 s, 6.7 s and 13.0 s, and list the failed attempt as
+`no_lockout`, not as a rep.
 
 ## How it works
 
@@ -145,7 +146,9 @@ on the bar rising from the floor (rest position: bar on the floor; peak: lockout
 first frame where the bar rises faster than 0.5 thigh lengths/s: slower movement is setup, when
 the wrist creeps up while the hips set.
 A rep only counts if the torso gets within 30° of vertical at some point (lockout): a failed
-attempt moves the bar but leaves the lifter bent over it. Lockout time is the first frame where the
+attempt moves the bar but leaves the lifter bent over it, so it is listed in `no_lockout` with its
+times and not in `reps`. If its landmarks are too poor to judge, or the lifter was not seen in
+every frame, it is left out. Lockout time is the first frame where the
 torso is within 10° of its most upright angle in the rep, not the highest bar frame: the wrist
 landmark jumps up when the lowering starts, by an amount that changes with the CPU.
 

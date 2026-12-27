@@ -134,6 +134,12 @@ export type WrongView1 = number;
  * One item per flag that fired, the flag on most reps first (ties: the lift's fixed order). The first item is the main fix. Absent before 0.2.0.
  */
 export type Feedback1 = FeedbackItem[];
+export type StartS2 = number;
+export type EndS2 = number;
+/**
+ * Attempts where the bar moved but the lifter never stood up with it. They are not in `reps`. Absent before 0.3.0.
+ */
+export type NoLockout = TimeSpan[];
 export type Schema2 = "openspotter.result.v1";
 export type ToolVersion2 = string;
 export type Lift2 = "bench";
@@ -143,7 +149,7 @@ export type N2 = number;
 /**
  * Last frame at lockout before the bar comes down.
  */
-export type StartS2 = number;
+export type StartS3 = number;
 /**
  * Lowest bar position; the wrist approximates the bar.
  */
@@ -151,7 +157,7 @@ export type BottomS1 = number;
 /**
  * Back at lockout.
  */
-export type EndS2 = number;
+export type EndS3 = number;
 /**
  * Lockout to the start of the pause on the chest.
  */
@@ -190,8 +196,6 @@ export type WrongView2 = number;
  * See SquatResult.feedback.
  */
 export type Feedback2 = FeedbackItem[];
-export type StartS3 = number;
-export type EndS3 = number;
 /**
  * Stretches of a second or more where the lifter was not seen (nobody detected, or someone else tracked instead). Reps in there may be missing.
  */
@@ -259,6 +263,7 @@ export interface DeadliftResult {
   reps: Reps3;
   summary: DeadliftSummary;
   feedback?: Feedback1;
+  no_lockout?: NoLockout;
 }
 export interface DeadliftRep {
   n: N1;
@@ -280,6 +285,10 @@ export interface DeadliftSummary {
   low_confidence: LowConfidence1;
   wrong_view: WrongView1;
 }
+export interface TimeSpan {
+  start_s: StartS2;
+  end_s: EndS2;
+}
 export interface BenchResult {
   schema?: Schema2;
   tool_version: ToolVersion2;
@@ -295,9 +304,9 @@ export interface BenchResult {
 }
 export interface BenchRep {
   n: N2;
-  start_s: StartS2;
+  start_s: StartS3;
   bottom_s: BottomS1;
-  end_s: EndS2;
+  end_s: EndS3;
   descent_s: DescentS1;
   ascent_s: AscentS1;
   ascent_slowdown_pct: AscentSlowdownPct1;
@@ -312,8 +321,4 @@ export interface BenchSummary {
   reps: Reps6;
   low_confidence: LowConfidence2;
   wrong_view: WrongView2;
-}
-export interface TimeSpan {
-  start_s: StartS3;
-  end_s: EndS3;
 }

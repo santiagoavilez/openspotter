@@ -1,6 +1,6 @@
 """A plain-text report of a result, from templates: no model, no network."""
 
-from openspotter.models import BenchResult, Result
+from openspotter.models import BenchResult, DeadliftResult, Result, TimeSpan
 
 # What each fault means in words, and the rep field its value comes from.
 FAULTS = {
@@ -25,6 +25,10 @@ def _reps(ns: list[int]) -> str:
     return "reps " + ", ".join(map(str, ns[:-1])) + f" and {ns[-1]}"
 
 
+def _spans(spans: list[TimeSpan]) -> str:
+    return " and ".join(f"from {s.start_s:g} to {s.end_s:g} s" for s in spans)
+
+
 def text_report(result: Result) -> str:
     protocol = f"protocol/{result.lift}-{result.view}.md"
     limits = "draft limits, not reviewed by coaches"
@@ -33,9 +37,14 @@ def text_report(result: Result) -> str:
     n = len(result.reps)
     lines = [f"{result.lift.capitalize()}, {result.view} view: {_count(n, 'rep')} ({limits})"]
     if isinstance(result, BenchResult) and result.untracked:
-        spans = " and ".join(f"from {s.start_s:g} to {s.end_s:g} s" for s in result.untracked)
-        lines.append(f"Lifter not seen {spans}: reps in there may be missing.")
+        lines.append(f"Lifter not seen {_spans(result.untracked)}: reps in there may be missing.")
+    failed = result.no_lockout if isinstance(result, DeadliftResult) else []
+    if failed:
+        counted = "not counted as a rep" if len(failed) == 1 else "not counted as reps"
+        lines.append(f"No lockout {_spans(failed)}: {counted}.")
     if not result.reps:
+        if failed:
+            return "\n".join(lines)
         lines.append(f"No reps detected: record following {protocol}.")
         return "\n".join(lines)
     units = {f.flag: UNITS[f.unit] for f in result.feedback}

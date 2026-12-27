@@ -119,6 +119,11 @@ class SquatResult(_ResultBase):
     )
 
 
+class TimeSpan(_Model):
+    start_s: float
+    end_s: float
+
+
 class DeadliftRep(_Model):
     n: int = Field(ge=1)
     start_s: float = Field(description="Liftoff: the bar starts rising faster than setup movement.")
@@ -175,6 +180,13 @@ class DeadliftResult(_ResultBase):
             "order). The first item is the main fix. Absent before 0.2.0."
         ),
     )
+    no_lockout: list[TimeSpan] = Field(
+        default=[],
+        description=(
+            "Attempts where the bar moved but the lifter never stood up with it. They are not in "
+            "`reps`. Absent before 0.3.0."
+        ),
+    )
 
 
 class BenchRep(_Model):
@@ -214,11 +226,6 @@ class BenchSummary(_Model):
     reps: int
     low_confidence: int
     wrong_view: int
-
-
-class TimeSpan(_Model):
-    start_s: float
-    end_s: float
 
 
 class BenchResult(_ResultBase):
