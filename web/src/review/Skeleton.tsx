@@ -8,6 +8,14 @@ function useFrameTime(video: RefObject<HTMLVideoElement | null>): number {
   useEffect(() => {
     const el = video.current;
     if (!el) return;
+    // Firefox before 132 has no frame callbacks: there the line can run a little ahead while playing.
+    if (!("requestVideoFrameCallback" in HTMLVideoElement.prototype)) {
+      let id = requestAnimationFrame(function tick() {
+        setTime(el.currentTime);
+        id = requestAnimationFrame(tick);
+      });
+      return () => cancelAnimationFrame(id);
+    }
     let id = el.requestVideoFrameCallback(function onFrame(_now, { mediaTime }) {
       setTime(mediaTime);
       id = el.requestVideoFrameCallback(onFrame);
