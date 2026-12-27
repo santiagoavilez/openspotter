@@ -16,7 +16,7 @@ def test_report_leads_with_the_main_fix_and_lists_each_rep() -> None:
 
     assert lines[0] == "Deadlift, side view: 2 reps (draft limits, not reviewed by coaches)"
     assert lines[1] == (
-        f"Main fix: hips rose first on reps 1 and 2 (worst {max(change):g} deg, limit 10)"
+        f"Main fix: hips rose first on reps 1 and 2 (worst {max(change):g} deg, limit 8)"
     )
     assert lines[2] == "  Cue: Chest and hips up together."
     assert lines[3] == f"Rep 1  hips_rise_first ({change[0]:g} deg)"

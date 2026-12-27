@@ -1,10 +1,11 @@
+import numpy as np
 import pytest
 
 from openspotter.analysis import analyze
 from openspotter.models import DeadliftResult
 from openspotter.pose.base import FramePose, PoseSequence
 from openspotter.rules import DeadliftRules, default_rules_path, load_rules
-from tests.synthetic import TORSO_LIFTOFF_DEG, deadlift_sequence
+from tests.synthetic import TORSO_LIFTOFF_DEG, deadlift_frame, deadlift_sequence
 
 _rules = load_rules(default_rules_path("deadlift"))
 assert isinstance(_rules, DeadliftRules)
@@ -32,7 +33,7 @@ def test_good_pull_has_no_flags():
     rep = run(reps=1).reps[0]
     assert rep.flags == []
     assert rep.torso_angle_liftoff_deg == pytest.approx(TORSO_LIFTOFF_DEG, abs=3)
-    assert rep.torso_angle_change_early_deg < 0  # torso rises with the bar
+    assert rep.torso_angle_change_early_deg == pytest.approx(0.0, abs=1)  # it never drops
     assert rep.bar_drift == pytest.approx(0.0, abs=0.01)
     # The synthetic torso rises in step with the bar, so it is within 10 deg of upright at 83% of
     # the bar travel: about 0.6 s into the 1 s pull, counted from liftoff.
@@ -43,6 +44,60 @@ def test_hips_rising_first_is_flagged():
     rep = run(reps=1, hips_first=True).reps[0]
     assert rep.torso_angle_change_early_deg > RULES.hips.max_torso_increase_deg
     assert rep.flags == ["hips_rise_first"]
+
+
+def test_a_quick_hip_shoot_as_the_bar_moves_is_flagged():
+    # The chest is back up by 30% of the pull: comparing only that moment misses it.
+    rep = run(reps=1, hips_shoot=20.0).reps[0]
+    assert rep.torso_angle_change_early_deg > RULES.hips.max_torso_increase_deg
+    assert rep.flags == ["hips_rise_first"]
+
+
+def from_a_posture(settled: list[float]) -> PoseSequence:
+    """One rep whose setup holds these torso tilts, in degrees from the usual one, a frame each. The
+    torso is back at the usual one by the time the bar moves 0.1 of its travel."""
+    seq = deadlift_sequence(reps=1, touch_and_go=True)
+    setup = [deadlift_frame(0.0, chest_drop=d) for d in settled]
+    going_back = np.linspace(1, 0, 10)
+    start = [deadlift_frame(0.1 * (1 - k), chest_drop=settled[-1] * k) for k in going_back]
+    pull = [deadlift_frame(p) for p in np.linspace(0.1, 1, 20)]
+    top = seq.frames[int(1.5 * seq.fps) + 15 :]
+    return PoseSequence(seq.fps, [*setup, *start, *pull, *top, *[deadlift_frame(0.0)] * 30])
+
+
+def test_dropping_the_hips_and_bringing_them_back_to_settle_is_not_a_fault():
+    settling = [0.0] * 45 + [*np.linspace(0, -30, 10)]
+    assert analyze(from_a_posture(settling), RULES).reps[0].flags == []
+
+
+def test_hips_shooting_up_from_the_low_posture_the_lifter_held_are_flagged():
+    assert analyze(from_a_posture([-30.0] * 60), RULES).reps[0].flags == ["hips_rise_first"]
+
+
+def test_setup_frames_seen_badly_do_not_make_a_fault():
+    seq = deadlift_sequence(reps=1)
+    clean = analyze(seq, RULES).reps[0]
+    moved = round(clean.start_s * seq.fps) - 8
+    frames = list(seq.frames)
+    for i, f in enumerate(deadlift_sequence(reps=1, hips_shoot=90.0).frames[moved : moved + 4]):
+        assert f
+        frames[moved + i] = FramePose(xy=f.xy, visibility=f.visibility * 0)
+    assert analyze(PoseSequence(seq.fps, frames), RULES).reps[0].flags == []
+
+
+def test_reaching_down_for_the_bar_is_not_a_chest_drop():
+    # Hands and torso come down together, and the pull starts at once.
+    seq = deadlift_sequence(reps=1, touch_and_go=True)
+    pull = seq.frames[int(seq.fps) :]
+    reach = [deadlift_frame(p) for p in np.linspace(1, 0, 10)]
+    standing = [deadlift_frame(1.0)] * 30
+    result = analyze(PoseSequence(seq.fps, [*pull, *standing, *reach, *pull]), RULES)
+    assert [r.flags for r in result.reps] == [[] for _ in result.reps]
+
+
+def test_lowering_the_rep_before_is_not_a_chest_drop():
+    result = run(reps=3, touch_and_go=True)
+    assert [r.flags for r in result.reps] == [[], [], []]
 
 
 def test_bar_drift_is_flagged():

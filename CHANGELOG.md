@@ -17,8 +17,16 @@
 - `reference_rep` in every result (`openspotter.result.v1`, new field): the clean rep to compare the ones
   with faults against, or null.
 
+### Changed
+
+- `torso_angle_change_early_deg` (deadlift) is now the most the torso tilts forward past the posture the
+  lifter had settled in, so it is never negative. The limit of `hips_rise_first` is 8 deg instead of 10
+  (`rules/deadlift.yaml` 0.2.0, draft).
+
 ### Fixed
 
+- `hips_rise_first` missed a quick hip shoot: one that started just before the bar moved, or that was over
+  by 30% of the pull. The review page could then use that rep as the clean one.
 - Two bench reps are no longer counted as one when the bar stops a little short of the lockout between
   them. The merged rep could also get a false `hips_off_bench`.
 

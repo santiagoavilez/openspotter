@@ -159,12 +159,12 @@ arriba cuando empieza la bajada, y cuánto salta cambia según el procesador.
 | Métrica | Significado |
 |---|---|
 | `torso_angle_liftoff_deg` | línea hombro-cadera respecto de la vertical, en el despegue |
-| `torso_angle_change_early_deg` | cambio durante el primer 30% de la subida de la barra; positivo significa que el pecho baja respecto de la cadera, es decir, la cadera sube antes que la barra (`hips_rise_first` por encima de 10°) |
+| `torso_angle_change_early_deg` | lo máximo que se inclina el torso más allá de la postura que ya tenía, desde medio segundo antes del despegue hasta el primer 30% de la subida de la barra (suavizado en 0,2 s). 0 si solo sube, alto si la cadera sube antes que la barra (`hips_rise_first` por encima de 8°) |
 | `bar_drift` | mayor desplazamiento horizontal de la muñeca durante el tirón, en largos de muslo (`bar_drift` por encima de 0.25) |
 | `pull_s`, `lower_s`, `pull_slowdown_pct` | tempo y un indicador aproximado de fatiga |
 
-Los dos límites son borradores en `rules/deadlift.yaml`. `hips_rise_first` solo mira el tirón: si
-la cadera sube durante la preparación, antes del despegue, no se marca.
+Los dos límites son borradores en `rules/deadlift.yaml`. Bajar la cadera y volver a donde
+estaba al empezar el tirón es acomodarse, no una falla.
 
 ### Press de banca
 
@@ -262,7 +262,7 @@ Si algo te duele, consulta a un profesional.
 - **M4:** exportador opcional a openGym (`exporters/opengym.py`, con un token de Workouts). El
   núcleo no se toca. Registras la sesión en openGym como siempre, filmas una serie y después
   pones su corrección principal como nota de esa serie, por ejemplo `openspotter: hips rose first
-  on 2 of 3 reps (worst 14°, draft limit 10°). Cue: Chest and hips up together.` (la nota está en
+  on 2 of 3 reps (worst 14°, draft limit 8°). Cue: Chest and hips up together.` (la nota está en
   inglés por ahora); los pesos y las reps quedan como los registraste. La serie es `--set N`
   (series de trabajo desde 1, sin contar la entrada en calor), si no la única serie de trabajo con
   video, si no la única hecha con las reps detectadas; si no, lista las series y pregunta. Una

@@ -17,6 +17,7 @@ BenchFault = Literal["short_range", "hips_off_bench"]
 BenchFlag = Literal[GateFlag, BenchFault]
 
 EARLY_PULL = 0.3  # "early" in the deadlift = until the bar has covered this fraction of its rise
+SETUP_S = 0.5  # the hips can shoot up this long before the bar moves
 DEPTH_NOISE = 0.05  # thigh lengths: how far resizing a clip can move the depth of a rep
 
 
@@ -155,9 +156,11 @@ class DeadliftRep(_Model):
     )
     torso_angle_change_early_deg: float = Field(
         description=(
-            f"Torso angle change during the first {EARLY_PULL:.0%} of the bar rise. Positive means "
-            "the chest "
-            "drops relative to the hips: the hips rise before the bar."
+            f"The most the torso tilts forward, from {SETUP_S} s before liftoff to the first "
+            f"{EARLY_PULL:.0%} of the bar rise, past the posture the lifter had settled in. 0 when "
+            "it only comes up; large when the hips rise before the bar. With no pause on the "
+            "floor, the most it tilts during that part of the pull. Until 0.3.0: the change from "
+            "liftoff to that point, often negative."
         )
     )
     bar_drift: float = Field(
