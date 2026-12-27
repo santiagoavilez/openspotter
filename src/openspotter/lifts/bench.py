@@ -14,6 +14,7 @@ from openspotter.lifts.common import (
     finite,
     gate_flags,
     prepare,
+    reference_rep,
     rep_quality,
     video_info,
 )
@@ -176,6 +177,7 @@ def analyze(seq: PoseSequence, rules: BenchRules, cfg: DetectionConfig) -> Bench
 
     return BenchResult(
         tool_version=__version__,
+        reference_rep=reference_rep(reps),
         lift="bench",
         view="diagonal",
         side_used=t.side,

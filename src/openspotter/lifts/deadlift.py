@@ -10,6 +10,7 @@ from openspotter.lifts.common import (
     finite,
     gate_flags,
     prepare,
+    reference_rep,
     rep_quality,
     video_info,
 )
@@ -121,6 +122,7 @@ def analyze(seq: PoseSequence, rules: DeadliftRules, cfg: DetectionConfig) -> De
 
     return DeadliftResult(
         tool_version=__version__,
+        reference_rep=reference_rep(reps),
         lift="deadlift",
         view="side",
         side_used=t.side,

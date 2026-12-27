@@ -109,6 +109,14 @@ class _ResultBase(_Model):
 
     schema_id: Literal["openspotter.result.v1"] = Field(default=SCHEMA_ID, alias="schema")
     tool_version: str
+    reference_rep: int | None = Field(
+        default=None,
+        description=(
+            "The rep to compare the ones with faults against: judged, with no flags and no depth "
+            "at the limit; of those, the one with the highest confidence, then the first. null "
+            "when no rep qualifies. Absent before 0.4.0."
+        ),
+    )
 
 
 class SquatResult(_ResultBase):
