@@ -13,8 +13,14 @@ export default defineConfig({
   webServer: { command: "npm run build && npm run preview -- --port 4173 --strictPort", url },
   projects: [
     { name: "chromium", use: devices["Desktop Chrome"] },
+    { name: "android", use: devices["Pixel 7"] }, // most coaches use a phone
     { name: "firefox", use: devices["Desktop Firefox"] },
     // Playwright's WebKit for Windows plays no video.
-    ...(process.platform === "win32" ? [] : [{ name: "webkit", use: devices["Desktop Safari"] }]),
+    ...(process.platform === "win32"
+      ? []
+      : [
+          { name: "webkit", use: devices["Desktop Safari"] },
+          { name: "iphone", use: devices["iPhone 15"] },
+        ]),
   ],
 });

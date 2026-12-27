@@ -214,3 +214,97 @@ test.describe("in a Spanish browser", () => {
     await expect(reps(page)).toHaveAccessibleName("Rep 1, with faults");
   });
 });
+
+const slider = (page: Page) => page.getByRole("slider", { name: "Position in the clip" });
+const at = (page: Page) => slider(page).inputValue().then(Number);
+
+test("the bar drags from a mark just made, and the mark stays", async ({ page }) => {
+  await open(page, { "squat-1.webm": 1 });
+  await canMark(page);
+  await slider(page).fill("1");
+  await page.keyboard.press("m");
+
+  await slider(page).scrollIntoViewIfNeeded();
+  const bar = await slider(page).boundingBox();
+  if (!bar) throw new Error("no bar");
+  const y = bar.y + bar.height / 2;
+  await page.mouse.move(bar.x + bar.width / 4, y);
+  await page.mouse.down();
+  await page.mouse.move(bar.x + bar.width * 0.75, y, { steps: 20 });
+  await page.mouse.up();
+  await expect.poll(() => at(page)).toBeGreaterThan(2.8);
+  await expect
+    .poll(() => page.locator("video").evaluate((v: HTMLVideoElement) => v.currentTime))
+    .toBeCloseTo(await at(page), 1);
+  await expect(reps(page)).toHaveCount(1);
+});
+
+test("a clip that fails halfway goes on from there, and stops after a few tries", async ({
+  page,
+}) => {
+  const video = page.locator("video");
+  // Reloading takes a moment, and only then can it fail again.
+  const fail = async () => {
+    const reloaded = video.evaluate(
+      (v: HTMLVideoElement) =>
+        new Promise((done) => {
+          v.addEventListener("seeked", done, { once: true });
+          v.dispatchEvent(new Event("error"));
+          setTimeout(done, 1500);
+        }),
+    );
+    await reloaded;
+  };
+  await open(page, { "squat-1.webm": 1 });
+  await canMark(page);
+  await button(page, "0.25×").click();
+  await slider(page).fill("2");
+  await button(page, "Play").click();
+  await fail();
+  await expect(button(page, "Pause")).toBeVisible();
+  expect(await at(page)).toBeGreaterThanOrEqual(1.9);
+  expect(await video.evaluate((v: HTMLVideoElement) => v.playbackRate)).toBe(0.25);
+  await expect(page.getByRole("alert")).toBeHidden();
+
+  await button(page, "Pause").click();
+  for (let i = 0; i < 3; i++) await fail();
+  await expect(page.getByRole("alert")).toContainText("stopped playing");
+  await button(page, "Try again").click();
+  await canMark(page);
+  await expect.poll(() => at(page)).toBeGreaterThanOrEqual(1.9);
+});
+
+test("warns when the phone's gallery changed the name of a clip", async ({ page }) => {
+  await open(page, { "1000326545.webm": 1 });
+  await expect(page.getByRole("alert")).toContainText("Choose them from the Files app");
+  await pick(page, { "squat-1.webm": 1 });
+  await expect(page.getByRole("alert")).toBeHidden();
+});
+
+test("a mark takes the time on the clock, even before the video gets there", async ({ page }) => {
+  await open(page, { "squat-1.webm": 1 });
+  await canMark(page);
+  const video = page.locator("video");
+  // A slow phone: the first seek is still under way when the second is asked for.
+  await video.evaluate((v) =>
+    Object.defineProperty(v, "seeking", { value: true, configurable: true }),
+  );
+  await slider(page).fill("3");
+  await page.keyboard.press("m");
+  await expect(button(page, "Rep 1 at 0:03.00")).toBeVisible();
+  await video.evaluate((v) => {
+    Reflect.deleteProperty(v, "seeking");
+    v.dispatchEvent(new Event("seeked"));
+  });
+
+  await slider(page).fill("1");
+  await expect
+    .poll(() => video.evaluate((v: HTMLVideoElement) => !v.seeking && v.currentTime))
+    .toBeCloseTo(1, 1);
+  await video.evaluate((v) => {
+    v.dispatchEvent(new Event("error"));
+    document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "m", bubbles: true }));
+  });
+  await expect(button(page, "Rep 1 at 0:01.00")).toBeVisible();
+  await expect(reps(page)).toHaveCount(2);
+});

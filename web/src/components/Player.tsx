@@ -1,9 +1,10 @@
-import { type RefObject, useEffect, useState } from "react";
+import { type RefObject, useEffect, useRef, useState } from "react";
 import type { Rep } from "../labels";
 import { useCopy } from "../language";
 import { useShortcuts } from "../shortcuts";
 
 const SPEEDS = [0.25, 0.5, 1] as const;
+const RETRIES = 3;
 const FRAME_S = 1 / 30; // phone clips are 30 or 60 fps; the browser does not expose which
 
 export const clock = (s: number) => `${Math.floor(s / 60)}:${(s % 60).toFixed(2).padStart(5, "0")}`;
@@ -21,7 +22,7 @@ export function Player({
   video: RefObject<HTMLVideoElement | null>;
   reps: Rep[];
   selected: number | null;
-  onMark: () => void;
+  onMark: (time: number) => void;
   onSelect: (index: number) => void;
 }) {
   const { player: t, verdict } = useCopy();
@@ -29,8 +30,13 @@ export function Player({
   const [duration, setDuration] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState<number>(1);
-  const [broken, setBroken] = useState(false);
-  const ready = duration > 0 && !broken; // before that, a mark would land at 0:00
+  /** What the browser said when it gave up on the clip. */
+  const [broken, setBroken] = useState<string | null>(null);
+  /** Where to go once the current seek ends: a drag asks for many, and phones choke on a pile. */
+  const wanted = useRef<number | null>(null);
+  const failure = useRef({ at: 0, times: 0 });
+  const resume = useRef<{ at: number; play: boolean } | null>(null);
+  const ready = duration > 0 && broken === null; // before that, a mark would land at 0:00
 
   useEffect(() => {
     const el = video.current;
@@ -39,6 +45,7 @@ export function Player({
     el.src = url;
     return () => {
       el.removeAttribute("src");
+      el.load(); // frees the decoder now: phones have few
       URL.revokeObjectURL(url);
     };
   }, [file, video]);
@@ -47,14 +54,42 @@ export function Player({
   useEffect(() => {
     if (!playing) return;
     let id = requestAnimationFrame(function tick() {
-      setTime(video.current?.currentTime ?? 0);
+      if (wanted.current === null) setTime(video.current?.currentTime ?? 0);
       id = requestAnimationFrame(tick);
     });
     return () => cancelAnimationFrame(id);
   }, [playing, video]);
 
+  /** Where the clip is or is about to be: what the clock shows. */
+  const position = () => wanted.current ?? resume.current?.at ?? video.current?.currentTime ?? 0;
+  const mark = () => onMark(position());
   const seek = (to: number) => {
-    if (video.current) video.current.currentTime = Math.min(Math.max(to, 0), duration);
+    const el = video.current;
+    if (!el) return;
+    const at = Math.min(Math.max(to, 0), duration);
+    setTime(at);
+    if (resume.current) resume.current.at = at;
+    else if (el.seeking) wanted.current = at;
+    else el.currentTime = at;
+  };
+  const reload = (at: number, play: boolean) => {
+    resume.current = { at, play };
+    wanted.current = null;
+    setPlaying(false);
+    video.current?.load();
+  };
+  // A phone can lose the decoder in the middle of a good clip, so one error is not the end of it.
+  const recover = (el: HTMLVideoElement) => {
+    const at = position();
+    const play = resume.current?.play ?? !el.paused;
+    const sameSpot = Math.abs(at - failure.current.at) < 1;
+    failure.current = { at, times: sameSpot ? failure.current.times + 1 : 1 };
+    if (duration > 0 && failure.current.times <= RETRIES) reload(at, play);
+    else {
+      resume.current = { at, play: false };
+      setPlaying(false);
+      setBroken(el.error ? `${el.error.code} ${el.error.message}` : "");
+    }
   };
   const toggle = () => {
     const el = video.current;
@@ -64,14 +99,14 @@ export function Player({
   };
   const step = (frames: number) => {
     video.current?.pause();
-    seek((video.current?.currentTime ?? 0) + frames * FRAME_S);
+    seek(position() + frames * FRAME_S);
   };
 
   useShortcuts((e, onButton) => {
     if (e.key === " " && !onButton) toggle();
     else if (e.key === "ArrowLeft") step(-1);
     else if (e.key === "ArrowRight") step(1);
-    else if (e.key.toLowerCase() === "m" && !e.repeat && ready) onMark();
+    else if (e.key.toLowerCase() === "m" && !e.repeat && ready) mark();
     else return;
     e.preventDefault();
   });
@@ -79,32 +114,64 @@ export function Player({
   const percent = (t: number) => `${duration ? Math.min((t / duration) * 100, 100) : 0}%`;
 
   return (
-    <section aria-label={t.label} className="min-w-0">
+    // On an upright phone it stays in view while the coach taps the faults below.
+    <section
+      aria-label={t.label}
+      className="min-w-0 max-lg:portrait:sticky max-lg:portrait:top-0 max-lg:portrait:z-10 max-lg:portrait:-mx-4 max-lg:portrait:bg-hall max-lg:portrait:px-4 max-lg:portrait:pb-3"
+    >
       <div className="relative overflow-hidden rounded-lg border border-rail bg-black">
         <video
           ref={video}
           playsInline
           muted
           preload="auto"
-          className="h-[52dvh] w-full object-contain lg:h-[62dvh]"
+          className="h-[40dvh] w-full object-contain lg:h-[62dvh]"
           onClick={toggle}
-          onLoadedMetadata={(e) => setDuration(e.currentTarget.duration)}
+          onLoadedMetadata={(e) => {
+            const el = e.currentTarget;
+            setDuration(el.duration);
+            setBroken(null);
+            const back = resume.current;
+            resume.current = null;
+            if (back) el.currentTime = back.at;
+            if (back?.play) el.play().catch(() => undefined);
+          }}
+          onSeeked={(e) => {
+            const at = wanted.current;
+            wanted.current = null;
+            if (at !== null) e.currentTarget.currentTime = at;
+          }}
           onPlay={() => setPlaying(true)}
           onPause={() => setPlaying(false)}
-          onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)}
-          onError={() => setBroken(true)}
+          onTimeUpdate={(e) => {
+            if (wanted.current === null && !resume.current) setTime(e.currentTarget.currentTime);
+          }}
+          onError={(e) => recover(e.currentTarget)}
         />
-        {broken && (
-          <p
+        {broken !== null && (
+          <div
             role="alert"
-            className="absolute inset-0 grid place-items-center bg-hall p-8 text-center"
+            className="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-hall p-8 text-center"
           >
-            {t.cannotPlay}
-          </p>
+            <p>{duration > 0 ? t.stopped : t.cannotPlay}</p>
+            {duration > 0 && (
+              <button
+                type="button"
+                className="btn-main"
+                onClick={() => {
+                  failure.current.times = 0;
+                  reload(resume.current?.at ?? 0, false);
+                }}
+              >
+                {t.retry}
+              </button>
+            )}
+            <p className="text-sm break-words text-dust">{broken}</p>
+          </div>
         )}
       </div>
 
-      <div className="relative mt-5 h-9">
+      <div className="relative mt-3 h-11">
         <input
           type="range"
           aria-label={t.position}
@@ -113,16 +180,23 @@ export function Player({
           max={duration || 1}
           step={0.01}
           value={time}
-          onChange={(e) => seek(Number(e.target.value))}
-          className="peer absolute inset-x-0 top-1/2 m-0 h-9 w-full -translate-y-1/2 cursor-pointer opacity-0"
+          disabled={!ready}
+          onChange={(e) => {
+            video.current?.pause();
+            seek(Number(e.target.value));
+          }}
+          className="peer absolute inset-0 m-0 size-full cursor-pointer touch-none opacity-0"
         />
         <div className="pointer-events-none absolute inset-x-0 top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-rail outline-offset-4 outline-plate peer-focus-visible:outline-2">
           <div className="h-full rounded-full bg-dust" style={{ width: percent(time) }} />
         </div>
         <div
-          className="pointer-events-none absolute inset-y-0 w-0.5 bg-plate"
+          className="pointer-events-none absolute top-1/2 size-6 -translate-1/2 rounded-full border-4 border-hall bg-plate"
           style={{ left: percent(time) }}
         />
+      </div>
+      {/* Below the bar, not on it: a new mark lands where the finger drags from. */}
+      <div className="relative h-8">
         {reps.map((rep, i) => (
           <button
             key={`${rep.time}-${i}`}
@@ -130,7 +204,7 @@ export function Player({
             aria-label={verdict.repCall(i + 1, rep.faults.length > 0, clock(rep.time))}
             onClick={() => onSelect(i)}
             style={{ left: percent(rep.time) }}
-            className={`absolute top-1/2 size-6 -translate-1/2 animate-light rounded-full text-sm font-semibold ${
+            className={`absolute top-1/2 size-7 -translate-1/2 animate-light rounded-full text-sm font-semibold ${
               rep.faults.length ? "text-chalk light-red" : "text-hall light-white"
             } ${selected === i ? "ring-2 ring-plate ring-offset-2 ring-offset-hall" : ""}`}
           >
@@ -159,15 +233,17 @@ export function Player({
               className={`btn ${speed === s ? "border-plate text-plate" : "text-dust"}`}
               onClick={() => {
                 setSpeed(s);
-                if (video.current) video.current.playbackRate = s;
+                if (!video.current) return;
+                video.current.playbackRate = s;
+                video.current.defaultPlaybackRate = s; // what a reload goes back to
               }}
             >
               {s}×
             </button>
           ))}
         </div>
-        <button type="button" className="ml-auto btn-main" onClick={onMark} disabled={!ready}>
-          {t.mark}
+        <button type="button" className="ml-auto btn-main" onClick={mark} disabled={!ready}>
+          {t.mark} <span className="pointer-coarse:hidden">(M)</span>
         </button>
       </div>
     </section>

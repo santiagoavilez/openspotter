@@ -1,3 +1,6 @@
+/** Coaches on a phone pick loose videos; iPhones cannot pick a folder. */
+export const TOUCH = window.matchMedia("(pointer: coarse)").matches;
+
 /** The browser's own file dialog. A folder where the browser can pick one, or single files. */
 export function ClipPicker({
   folder,
@@ -17,7 +20,8 @@ export function ClipPicker({
         type="file"
         multiple
         className="sr-only"
-        {...(folder ? { webkitdirectory: "" } : { accept: "video/*" })}
+        // No `accept`: with video/* Android opens the gallery, which renames the files.
+        {...(folder ? { webkitdirectory: "" } : {})}
         onChange={(e) => {
           onPick([...(e.target.files ?? [])]);
           e.target.value = ""; // picking the same folder again must fire too
