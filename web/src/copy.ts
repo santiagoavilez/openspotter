@@ -7,6 +7,7 @@ const en = {
   table: "judging table",
   finishedOf: (done: number, all: number) => `${done} of ${all} clips finished`,
   changeFolder: "Change folder",
+  changeVideos: "Change videos",
   handIn: "Hand in",
   notices: {
     notSaved: () =>
@@ -15,6 +16,8 @@ const en = {
       "Some videos could not be read. If they are in the cloud, download them first.",
     repeated: (names: string) => `Left out, because the name is in more than one folder: ${names}`,
     noVideos: () => "No videos in there.",
+    renamed: () =>
+      "The gallery changed the names of these videos, and your calls could not be matched to them. Choose them from the Files app.",
   },
   lifts: { squat: "squat", deadlift: "deadlift", bench: "bench" } satisfies Record<Lift, string>,
   faults: {
@@ -37,11 +40,14 @@ const en = {
     intro:
       "openspotter checks lifting form from phone videos. Your calls tell us how often it agrees with a real coach.",
     folder: "Choose the clips folder",
-    single: "Choose single videos",
-    privacy: "The videos stay on this computer. Your browser may say “upload”: nothing is sent.",
+    single: "Choose videos",
+    privacy: "The videos stay on this device. Your browser may say “upload”: nothing is sent.",
     steps: [
       ["Watch", "Play the clip at your own pace, down to one frame at a time."],
-      ["Mark", "Press M at the bottom of a squat or bench rep, or at the lockout of a deadlift."],
+      [
+        "Mark",
+        "Tap the button or press M at the bottom of a squat or bench rep, or at the lockout of a deadlift.",
+      ],
       ["Judge", "Tap what you saw. No fault means a white light."],
     ] as [string, string][],
   },
@@ -56,19 +62,22 @@ const en = {
     label: "Video",
     cannotPlay:
       "This browser cannot play this clip. Try Chrome or Edge, or ask for an H.264 MP4 copy with the same file name.",
+    stopped:
+      "The browser stopped playing this clip. Your calls are kept. If trying again does not help, choose the video again.",
+    retry: "Try again",
     position: "Position in the clip",
     play: "Play",
     pause: "Pause",
     back: "Back one frame",
     forward: "Forward one frame",
     speed: "Speed",
-    mark: "Mark a rep (M)",
+    mark: "Mark a rep",
   },
   verdict: {
     label: "Your calls",
     lift: "Lift",
     empty:
-      "Mark each rep with M: at the bottom of a squat or bench rep, at the lockout of a deadlift. Skip a rep already under way when the clip starts.",
+      "Mark each rep with the button or M: at the bottom of a squat or bench rep, at the lockout of a deadlift. Skip a rep already under way when the clip starts.",
     reps: "Reps",
     rep: (n: number) => `Rep ${n}`,
     repCall: (n: number, faults: boolean, time?: string) =>
@@ -101,6 +110,7 @@ const es: Copy = {
   table: "mesa de jueces",
   finishedOf: (done, all) => `${done} de ${all} videos terminados`,
   changeFolder: "Cambiar carpeta",
+  changeVideos: "Cambiar videos",
   handIn: "Entregar",
   notices: {
     notSaved: () =>
@@ -109,6 +119,8 @@ const es: Copy = {
       "Algunos videos no se pudieron leer. Si están en la nube, descárgalos primero.",
     repeated: (names) => `Quedaron afuera porque el nombre está en más de una carpeta: ${names}`,
     noVideos: () => "Ahí no hay videos.",
+    renamed: () =>
+      "La galería cambió el nombre de estos videos y no se podría saber a cuál corresponde cada marca. Elígelos desde la app Archivos.",
   },
   lifts: { squat: "sentadilla", deadlift: "peso muerto", bench: "banca" },
   faults: {
@@ -137,14 +149,14 @@ const es: Copy = {
     intro:
       "openspotter revisa la técnica de levantamiento en videos de celular. Tus decisiones nos dicen cuántas veces coincide con un coach de verdad.",
     folder: "Elegir la carpeta de videos",
-    single: "Elegir videos sueltos",
+    single: "Elegir videos",
     privacy:
-      "Los videos se quedan en esta computadora. El navegador puede decir “subir”: no se envía nada.",
+      "Los videos se quedan en este dispositivo. El navegador puede decir “subir”: no se envía nada.",
     steps: [
       ["Mira", "Reproduce el video a tu ritmo, hasta de a un cuadro por vez."],
       [
         "Marca",
-        "Pulsa M en el fondo de la sentadilla o del press de banca, o en el bloqueo del peso muerto.",
+        "Toca el botón o pulsa M en el fondo de la sentadilla o del press de banca, o en el bloqueo del peso muerto.",
       ],
       ["Juzga", "Toca lo que viste. Sin fallas, la luz es blanca."],
     ],
@@ -160,19 +172,22 @@ const es: Copy = {
     label: "Video",
     cannotPlay:
       "Este navegador no puede reproducir este video. Prueba con Chrome o Edge, o pide una copia en MP4 H.264 con el mismo nombre de archivo.",
+    stopped:
+      "El navegador dejó de reproducir este video. Tus marcas están guardadas. Si no alcanza con intentar de nuevo, vuelve a elegir el video.",
+    retry: "Intentar de nuevo",
     position: "Posición en el video",
     play: "Ver",
     pause: "Pausa",
     back: "Un cuadro atrás",
     forward: "Un cuadro adelante",
     speed: "Velocidad",
-    mark: "Marcar rep (M)",
+    mark: "Marcar rep",
   },
   verdict: {
     label: "Tus decisiones",
     lift: "Ejercicio",
     empty:
-      "Marca cada repetición con M: en el fondo de la sentadilla o del press de banca, en el bloqueo del peso muerto. Saltea la que ya estaba en curso cuando empieza el video.",
+      "Marca cada repetición con el botón o con M: en el fondo de la sentadilla o del press de banca, en el bloqueo del peso muerto. Saltea la que ya estaba en curso cuando empieza el video.",
     reps: "Repeticiones",
     rep: (n) => `Repetición ${n}`,
     repCall: (n, faults, time) =>

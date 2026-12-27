@@ -1,5 +1,5 @@
 import { LanguageButton, useCopy } from "../language";
-import { ClipPicker } from "./ClipPicker";
+import { ClipPicker, TOUCH } from "./ClipPicker";
 
 export function Welcome({ onPick }: { onPick: (files: File[]) => void }) {
   const t = useCopy().welcome;
@@ -22,12 +22,16 @@ export function Welcome({ onPick }: { onPick: (files: File[]) => void }) {
       </h1>
       <p className="mt-6 max-w-xl text-lg text-dust">{t.intro}</p>
       <div className="mt-8 flex flex-wrap items-center gap-3">
-        <ClipPicker folder className="btn-main text-lg" onPick={onPick}>
-          {t.folder}
-        </ClipPicker>
-        <ClipPicker folder={false} className="btn text-lg" onPick={onPick}>
-          {t.single}
-        </ClipPicker>
+        {[!TOUCH, TOUCH].map((folder, i) => (
+          <ClipPicker
+            key={i}
+            folder={folder}
+            className={`text-lg ${i === 0 ? "btn-main" : "btn"}`}
+            onPick={onPick}
+          >
+            {folder ? t.folder : t.single}
+          </ClipPicker>
+        ))}
       </div>
       <p className="mt-4 text-dust">{t.privacy}</p>
       <ol className="mt-14 grid gap-6 border-t border-rail pt-8 sm:grid-cols-3">

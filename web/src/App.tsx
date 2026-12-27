@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { type Clip, pickClips } from "./clips";
+import { type Clip, lostName, pickClips } from "./clips";
 import { ClipList } from "./components/ClipList";
-import { ClipPicker } from "./components/ClipPicker";
+import { ClipPicker, TOUCH } from "./components/ClipPicker";
 import { Export } from "./components/Export";
 import { Player } from "./components/Player";
 import { Verdict } from "./components/Verdict";
@@ -44,9 +44,11 @@ export function App() {
     setNotice(
       picked.repeated.length > 0
         ? { kind: "repeated", names: picked.repeated.join(", ") }
-        : first || files.length === 0
-          ? null
-          : { kind: "noVideos" },
+        : picked.clips.some(lostName)
+          ? { kind: "renamed" }
+          : first || files.length === 0
+            ? null
+            : { kind: "noVideos" },
     );
     if (!first) return;
     setClips(picked.clips);
@@ -98,15 +100,15 @@ export function App() {
         <p className="text-dust tabular-nums">{t.finishedOf(finished, clips.length)}</p>
         <div className="ml-auto flex flex-wrap gap-2">
           <LanguageButton className="btn" />
-          <ClipPicker folder className="btn" onPick={pick}>
-            {t.changeFolder}
+          <ClipPicker folder={!TOUCH} className="btn" onPick={pick}>
+            {TOUCH ? t.changeVideos : t.changeFolder}
           </ClipPicker>
           <button type="button" className="btn-main" onClick={() => dialog.current?.showModal()}>
             {t.handIn}
           </button>
         </div>
       </header>
-      <main className="grid gap-6 p-4 lg:grid-cols-[15rem_minmax(0,1fr)_20rem] lg:p-6">
+      <main className="flex flex-col gap-4 p-4 lg:grid lg:grid-cols-[15rem_minmax(0,1fr)_20rem] lg:gap-6 lg:p-6">
         <ClipList
           clips={clips}
           labels={labels}

@@ -106,7 +106,9 @@ export function Verdict({
                   </span>
                   <span className="block text-sm text-dust">{texts[fault]?.hint}</span>
                 </span>
-                <kbd className="ml-auto font-sans text-sm text-dust">{i + 1}</kbd>
+                <kbd className="ml-auto font-sans text-sm text-dust pointer-coarse:hidden">
+                  {i + 1}
+                </kbd>
               </button>
             );
           })}

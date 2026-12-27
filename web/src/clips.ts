@@ -36,6 +36,9 @@ async function fingerprint(file: File): Promise<string> {
   return (hash >>> 0).toString(16);
 }
 
+/** 1000326545.mp4: the number Android's gallery gives instead of the name, which the CSV needs. */
+export const lostName = (clip: Clip) => /^1\d{9}\.\w+$/.test(clip.name);
+
 const VIDEO = /\.(mp4|mov|m4v|webm|mkv|avi)$/i;
 
 export async function pickClips(
