@@ -18,6 +18,9 @@
   "dependencies": {
     "@fontsource/barlow": "^6.0.0",
     "@fontsource/barlow-condensed": "^6.0.0",
+    "@mediapipe/tasks-vision": "1.5.0",
+    "mediabunny": "1.66.8",
+    "pyodide": "314.0.8",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
