@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { type Clip, pickClips } from "./clips";
 import { ClipList } from "./components/ClipList";
 import { ClipPicker } from "./components/ClipPicker";
@@ -7,7 +7,7 @@ import { Player } from "./components/Player";
 import { Verdict } from "./components/Verdict";
 import { Welcome } from "./components/Welcome";
 import { addRep, type ClipLabels, EMPTY, repAt } from "./labels";
-import { load, type Saved, save } from "./storage";
+import { load, onOtherTabSave, type Saved, save } from "./storage";
 
 export function App() {
   const [saved, setSaved] = useState(load);
@@ -17,6 +17,9 @@ export function App() {
   const [notice, setNotice] = useState("");
   const video = useRef<HTMLVideoElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
+
+  // Every save writes all the labels, so a tab with an old copy would erase another tab's work.
+  useEffect(() => onOtherTabSave(() => setSaved(load())), []);
 
   const update = (next: Saved) => {
     setSaved(next);
@@ -107,7 +110,7 @@ export function App() {
           }}
         />
         <Player
-          key={clip.name}
+          key={clip.id}
           file={clip.file}
           video={video}
           reps={now.reps}

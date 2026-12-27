@@ -61,3 +61,12 @@ export function save(saved: Saved): boolean {
     return false;
   }
 }
+
+/** Calls back when another tab of this page saves. Returns how to stop. */
+export function onOtherTabSave(callback: () => void): () => void {
+  const listen = (e: StorageEvent) => {
+    if (e.key === KEY && e.newValue !== null) callback();
+  };
+  window.addEventListener("storage", listen);
+  return () => window.removeEventListener("storage", listen);
+}
