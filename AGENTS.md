@@ -16,6 +16,27 @@
 6. **Language:** talk about "form", never "safe" or "dangerous". No diagnoses, no medical or
    injury promises.
 
+## Code quality
+
+Passing tests is the floor. The code has to be easy to read, change and extend by someone who did not
+write it.
+
+- **Reuse first.** Look for what already exists before writing. If it almost fits, improve it and use it
+  in both places instead of adding a second version.
+- **KISS and YAGNI.** The simplest code that does the job. No options, layers or "for later" code that
+  nothing uses today.
+- **DRY.** One place for each rule, number and text. Generate or derive a copy, or test that it matches.
+- **SOLID, in practice.** One reason to change per module and function. Logic apart from the interface and
+  from input and output. Depend on small, explicit types.
+- **No filler.** No comments that repeat the code, no error handling for what cannot happen, no wrappers
+  that only forward, no dead code. A comment says why, in one line when it can.
+- **Names say what things are** in the project's words (rep, fault, lift, clip), with no abbreviations.
+- **Leave it better.** Fix what you touch if it breaks these rules. A larger cleanup goes in its own commit.
+- **Test behavior**, not implementation. Before calling a change done, reread the whole diff as a
+  reviewer and cut what is not needed.
+
+`web/` adds its own rules in `web/AGENTS.md`.
+
 ## Layout
 
 - `src/openspotter/pose/mediapipe_backend.py` is the only module that imports `mediapipe`.
