@@ -10,6 +10,8 @@ React, Vite, Tailwind and strict TypeScript.
 npm ci
 npm run dev      # http://localhost:5173
 npm test
+npx playwright install chromium firefox webkit   # once, before the first test:e2e
+npm run test:e2e # uses the built page in the three browsers (no WebKit on Windows: it plays no video)
 npm run format:fix && npm run lint && npm run typecheck   # what CI checks
 npm run build    # static files in dist/, for any static host
 npm run types    # after a change in schemas/result.v1.json
@@ -30,4 +32,5 @@ Your calls are kept in this browser if you close the page; choose the folder aga
 - `src/labels.ts`: faults per lift, reps and the CSV files. A new fault in the core fails the type
   check until it has a button here.
 - `src/storage.ts`, `src/clips.ts`: saved labels and picked files. `src/shortcuts.ts`: the keys.
+- `e2e/`: the browser tests. `clip.ts` is a synthetic clip kept as text.
 - `src/components/`: the interface. `Player.tsx` knows nothing about labels beyond the rep marks.

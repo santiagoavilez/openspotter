@@ -25,3 +25,4 @@ tmp/
 
 # Web app (web/)
 node_modules/
+test-results/

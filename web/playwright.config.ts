@@ -1,0 +1,20 @@
+import { defineConfig, devices } from "@playwright/test";
+
+declare const process: { platform: string }; // the project has no Node types
+
+const url = "http://localhost:4173";
+
+export default defineConfig({
+  testDir: "e2e",
+  testMatch: "*.e2e.ts", // not *.test.ts: those are Vitest's
+  forbidOnly: true,
+  use: { baseURL: url },
+  // The built page, because the policy that blocks the network only exists there.
+  webServer: { command: "npm run build && npm run preview -- --port 4173 --strictPort", url },
+  projects: [
+    { name: "chromium", use: devices["Desktop Chrome"] },
+    { name: "firefox", use: devices["Desktop Firefox"] },
+    // Playwright's WebKit for Windows plays no video.
+    ...(process.platform === "win32" ? [] : [{ name: "webkit", use: devices["Desktop Safari"] }]),
+  ],
+});
