@@ -15,8 +15,22 @@ Goal: measure how well openspotter agrees with real coaches (roadmap M3).
   | `depth_ok` | `true` / `false` |
   | `faults` | `;`-separated fault codes, empty if none |
   | `notes` | free text |
+  | `time_s` | optional: when the coach marked the rep, in seconds |
 
-See `labels.example.csv`.
+See `labels.example.csv`. `depth_ok` is only for squats; leave it empty for other lifts.
+
+### Labeling with buttons
+
+[`web/`](../web/README.md) is a page that plays the clips and writes these files, so a coach does
+not touch a CSV. Send the coach the clips (same file names, with the consent of who appears in
+them) and a code such as `coach-a`. They send back two files, which work as they are:
+
+```bash
+uv run python -m evals.faults path/to/videos labels-coach-a.csv rep_counts-coach-a.csv
+```
+
+It also offers `knees_in` for squats, which openspotter does not measure yet: the script ignores
+it, and it stays in the CSV for when it does.
 
 ## Rep counting
 

@@ -13,3 +13,4 @@ Product decisions behind openspotter: what was decided, why, and what it costs.
 | [0007](0007-form-language.md) | Talk about form, never safety or injuries |
 | [0008](0008-integrations-outside-the-core.md) | Integrations live outside the core |
 | [0009](0009-feedback-main-fix.md) | The core picks the main fix: the flag on most reps |
+| [0010](0010-local-web-app.md) | A web app that runs on the user's machine |

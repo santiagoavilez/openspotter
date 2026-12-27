@@ -248,7 +248,7 @@ Si algo te duele, consulta a un profesional.
 - **M2:** ~~peso muerto de costado (ángulo de la espalda en el despegue, desplazamiento de la
   barra, cadera que sube antes que la barra)~~ (hecho) y ~~press de banca en diagonal~~ (hecho).
   Sentadilla de frente (rodillas hacia adentro, desplazamiento de la cadera).
-- **M3, evaluaciones con coaches:** acuerdo entre coaches, precisión y recall por falla, y una
+- **M3, evaluaciones con coaches:** ~~una página para etiquetar clips con botones~~ (hecho: [`web/`](web/README.md)), acuerdo entre coaches, precisión y recall por falla, y una
   comparación con Claude Code solo, sin el plugin. Los números van en este README.
 - **M4:** exportador opcional a openGym (`exporters/opengym.py`, con un token de Workouts). El
   núcleo no se toca. Registras la sesión en openGym como siempre, filmas una serie y después

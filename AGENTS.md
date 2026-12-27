@@ -22,6 +22,8 @@
 - `video.py`, `keyframes.py` and `overlay.py` are the only modules that import `cv2`.
 - `reps.py` and `metrics.py` are pure functions. `lifts/<lift>.py` assembles each lift's result,
   `lifts/common.py` holds what lifts share, and `analysis.py` dispatches by lift.
+- `web/` is the React app (ADR 0010), outside the core. `web/src/types/result.ts` is generated from
+  the schema: `npm run types` in `web/` after regenerating it.
 - `schemas/result.v1.json` is generated: `uv run openspotter schema > schemas/result.v1.json`.
 
 ## Commands
@@ -31,6 +33,7 @@ uv run pytest
 uv run ruff check . && uv run ruff format --check .
 uv run pyright
 claude plugin validate .
+cd web && npm run format && npm run lint && npm run typecheck && npm test && npm run build
 ```
 
 Code, comments, docs and `SKILL.md` are in English.

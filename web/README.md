@@ -1,0 +1,33 @@
+# Judging table
+
+A page where coaches label clips with buttons instead of writing a CSV. It runs entirely in the
+browser: the videos are read from the computer and never sent. The built page carries a policy
+(`vite.config.ts`) that makes the browser block any connection.
+
+React, Vite, Tailwind and strict TypeScript.
+
+```bash
+npm ci
+npm run dev      # http://localhost:5173
+npm test
+npm run format:fix && npm run lint && npm run typecheck   # what CI checks
+npm run build    # static files in dist/, for any static host
+npm run types    # after a change in schemas/result.v1.json
+```
+
+## For coaches
+
+1. Open the page and choose the folder with the clips you were sent. Keep the file names.
+2. Mark each rep (`M`), then tap the faults you saw. No fault means a white light.
+3. Finish each clip, press **Hand in** and send both files back. They cover the open folder only.
+
+Keys: `space` play, `←` `→` one frame, `M` mark a rep, `1` to `3` faults of the selected rep.
+Your calls are kept in this browser if you close the page; choose the folder again to go on.
+
+## Where things are
+
+- `src/types/result.ts` is generated from the core's Pydantic models. Do not edit it.
+- `src/labels.ts`: faults per lift, reps and the CSV files. A new fault in the core fails the type
+  check until it has a button here.
+- `src/storage.ts`, `src/clips.ts`: saved labels and picked files. `src/shortcuts.ts`: the keys.
+- `src/components/`: the interface. `Player.tsx` knows nothing about labels beyond the rep marks.

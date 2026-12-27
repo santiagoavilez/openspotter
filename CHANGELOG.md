@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- Judging table (`web/`): a page where coaches label clips with buttons and download the CSV files
+  `evals/faults.py` reads. The videos stay in the browser (ADR 0010).
+- Optional `time_s` column in `evals/labels.csv`.
+
 ## 0.2.0 - 2026-12-26
 
 ### Added
