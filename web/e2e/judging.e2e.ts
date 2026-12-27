@@ -280,3 +280,31 @@ test("warns when the phone's gallery changed the name of a clip", async ({ page 
   await pick(page, { "squat-1.webm": 1 });
   await expect(page.getByRole("alert")).toBeHidden();
 });
+
+test("a mark takes the time on the clock, even before the video gets there", async ({ page }) => {
+  await open(page, { "squat-1.webm": 1 });
+  await canMark(page);
+  const video = page.locator("video");
+  // A slow phone: the first seek is still under way when the second is asked for.
+  await video.evaluate((v) =>
+    Object.defineProperty(v, "seeking", { value: true, configurable: true }),
+  );
+  await slider(page).fill("3");
+  await page.keyboard.press("m");
+  await expect(button(page, "Rep 1 at 0:03.00")).toBeVisible();
+  await video.evaluate((v) => {
+    Reflect.deleteProperty(v, "seeking");
+    v.dispatchEvent(new Event("seeked"));
+  });
+
+  await slider(page).fill("1");
+  await expect
+    .poll(() => video.evaluate((v: HTMLVideoElement) => !v.seeking && v.currentTime))
+    .toBeCloseTo(1, 1);
+  await video.evaluate((v) => {
+    v.dispatchEvent(new Event("error"));
+    document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "m", bubbles: true }));
+  });
+  await expect(button(page, "Rep 1 at 0:01.00")).toBeVisible();
+  await expect(reps(page)).toHaveCount(2);
+});

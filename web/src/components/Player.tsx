@@ -22,7 +22,7 @@ export function Player({
   video: RefObject<HTMLVideoElement | null>;
   reps: Rep[];
   selected: number | null;
-  onMark: () => void;
+  onMark: (time: number) => void;
   onSelect: (index: number) => void;
 }) {
   const { player: t, verdict } = useCopy();
@@ -60,12 +60,16 @@ export function Player({
     return () => cancelAnimationFrame(id);
   }, [playing, video]);
 
+  /** Where the clip is or is about to be: what the clock shows. */
+  const position = () => wanted.current ?? resume.current?.at ?? video.current?.currentTime ?? 0;
+  const mark = () => onMark(position());
   const seek = (to: number) => {
     const el = video.current;
     if (!el) return;
     const at = Math.min(Math.max(to, 0), duration);
     setTime(at);
-    if (el.seeking) wanted.current = at;
+    if (resume.current) resume.current.at = at;
+    else if (el.seeking) wanted.current = at;
     else el.currentTime = at;
   };
   const reload = (at: number, play: boolean) => {
@@ -76,10 +80,8 @@ export function Player({
   };
   // A phone can lose the decoder in the middle of a good clip, so one error is not the end of it.
   const recover = (el: HTMLVideoElement) => {
-    const { at, play } = resume.current ?? {
-      at: wanted.current ?? el.currentTime,
-      play: !el.paused,
-    };
+    const at = position();
+    const play = resume.current?.play ?? !el.paused;
     const sameSpot = Math.abs(at - failure.current.at) < 1;
     failure.current = { at, times: sameSpot ? failure.current.times + 1 : 1 };
     if (duration > 0 && failure.current.times <= RETRIES) reload(at, play);
@@ -97,14 +99,14 @@ export function Player({
   };
   const step = (frames: number) => {
     video.current?.pause();
-    seek((wanted.current ?? video.current?.currentTime ?? 0) + frames * FRAME_S);
+    seek(position() + frames * FRAME_S);
   };
 
   useShortcuts((e, onButton) => {
     if (e.key === " " && !onButton) toggle();
     else if (e.key === "ArrowLeft") step(-1);
     else if (e.key === "ArrowRight") step(1);
-    else if (e.key.toLowerCase() === "m" && !e.repeat && ready) onMark();
+    else if (e.key.toLowerCase() === "m" && !e.repeat && ready) mark();
     else return;
     e.preventDefault();
   });
@@ -240,7 +242,7 @@ export function Player({
             </button>
           ))}
         </div>
-        <button type="button" className="ml-auto btn-main" onClick={onMark} disabled={!ready}>
+        <button type="button" className="ml-auto btn-main" onClick={mark} disabled={!ready}>
           {t.mark} <span className="pointer-coarse:hidden">(M)</span>
         </button>
       </div>

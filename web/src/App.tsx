@@ -82,8 +82,7 @@ export function App() {
       video.current.currentTime = rep.time;
     }
   };
-  const mark = () => {
-    const time = video.current?.currentTime ?? 0;
+  const mark = (time: number) => {
     const next = addRep(now, time);
     change(next);
     setSelected(repAt(next, time));
