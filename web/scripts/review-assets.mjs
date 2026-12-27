@@ -1,10 +1,10 @@
-// Puts what the trial page loads (MediaPipe, the pose model, Python) next to it, so the page only
+// Puts what the review page loads (MediaPipe, the pose model, Python) next to it, so the page only
 // ever talks to its own host. Downloads are checked by hash and kept between builds.
 import { createHash } from "node:crypto";
 import { copyFile, mkdir, readFile, writeFile } from "node:fs/promises";
 
 const web = new URL("../", import.meta.url);
-const out = new URL("public/trial/", web);
+const out = new URL("public/review/", web);
 const mediapipe = new URL("node_modules/@mediapipe/tasks-vision/wasm/", web);
 const pyodide = new URL("node_modules/pyodide/", web);
 

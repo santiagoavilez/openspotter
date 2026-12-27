@@ -1,0 +1,58 @@
+// What the review says about a result: which light each rep gets and what goes first. No React here.
+import type { Light } from "../components/RepLight";
+import type { Fault, GateFlag } from "../labels";
+import type { FeedbackItem, ResultV1 } from "../types/result";
+
+export type Rep = ResultV1["reps"][number];
+
+export interface Call {
+  light: Light;
+  /** Why the rep cannot be judged. Empty when it can. */
+  gates: GateFlag[];
+  faults: Fault[];
+}
+
+const isGate = (flag: Fault | GateFlag): flag is GateFlag =>
+  flag === "low_confidence" || flag === "wrong_view";
+
+/** The depth is too close to its limit for a firm call, whichever side it landed on. */
+export const depthAtLimit = (rep: Rep) => "depth_at_limit" in rep && rep.depth_at_limit === true;
+
+/** Whether the rep's fault could be on the other side of its limit. */
+const isDoubtful = (rep: Rep, fault: Fault) => fault === "shallow_depth" && depthAtLimit(rep);
+
+export function callFor(rep: Rep): Call {
+  const flags: (Fault | GateFlag)[] = rep.flags;
+  const gates = flags.filter(isGate);
+  const faults = flags.filter((flag) => !isGate(flag));
+  if (gates.length > 0) return { light: "unjudged", gates, faults };
+  if (faults.some((fault) => !isDoubtful(rep, fault))) return { light: "fault", gates, faults };
+  return { light: depthAtLimit(rep) ? "limit" : "clean", gates, faults };
+}
+
+export type Headline =
+  | { kind: "fix"; item: FeedbackItem; doubtful: boolean }
+  | { kind: "limit" | "clean"; judged: number }
+  | { kind: "unjudged" }
+  | { kind: "empty" };
+
+/** The first thing to say. The core already picked the main fix (ADR 0009): this only reads it. */
+export function headline(result: ResultV1): Headline {
+  const reps: Rep[] = result.reps;
+  const item = result.feedback?.[0];
+  if (item) {
+    const hit = reps.filter((rep) => item.reps.includes(rep.n));
+    return { kind: "fix", item, doubtful: hit.every((rep) => isDoubtful(rep, item.flag)) };
+  }
+  if (reps.length === 0) return { kind: "empty" };
+  const judged = reps.filter((rep) => callFor(rep).light !== "unjudged").length;
+  if (judged === 0) return { kind: "unjudged" };
+  return { kind: reps.some(depthAtLimit) ? "limit" : "clean", judged };
+}
+
+/** Something was not seen well. An attempt without lockout was seen: filming it again fixes nothing. */
+export function shouldFilmAgain(result: ResultV1): boolean {
+  const reps: Rep[] = result.reps;
+  if (reps.length > 0) return reps.some((rep) => callFor(rep).light === "unjudged");
+  return !("no_lockout" in result && result.no_lockout.length > 0);
+}

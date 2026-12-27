@@ -1,5 +1,5 @@
 dist
-public/trial
+public/review
 package-lock.json
 src/types/result.ts
 test-results
