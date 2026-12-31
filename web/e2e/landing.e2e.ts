@@ -30,9 +30,11 @@ test("the demo has its result ready and its clip, from the page's own host", asy
   page.on("console", (message) => {
     if (message.text().includes("Content Security Policy")) blocked.push(message.text());
   });
-  const clip = page.waitForResponse(DEMO);
+  const clip = page.waitForRequest(DEMO);
   await page.goto("/");
-  expect((await clip).headers()["content-type"]).toBe("video/mp4");
+  // Asked for apart: WebKit does not tell the headers of what a video loads.
+  const file = await page.request.get((await clip).url());
+  expect(file.headers()["content-type"]).toBe("video/mp4");
 
   const demo = page.getByRole("region", { name: "Example with a real deadlift" });
   await expect(demo.getByRole("heading", { name: "Hips first" })).toBeVisible();
