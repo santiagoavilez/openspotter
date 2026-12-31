@@ -35,6 +35,12 @@ export function videoTime(track: PoseTrack, seconds: number): number {
   return (track.times[frameOf(track, seconds)] ?? seconds) + ROUNDING_S;
 }
 
+/** A stretch of the result on the video's clock, so it matches the times of the player. */
+export const spanText = (
+  track: PoseTrack,
+  { start_s, end_s }: { start_s: number; end_s: number },
+) => `${videoTime(track, start_s).toFixed(1)}–${videoTime(track, end_s).toFixed(1)} s`;
+
 /** The line to draw at a moment of the video. */
 export const lineAt = (track: PoseTrack, time: number): Point[] | null =>
   track.lines[frameAt(track, time)] ?? null;

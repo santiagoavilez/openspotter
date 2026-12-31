@@ -33,19 +33,23 @@ export interface PlayerControls {
 /** Plays one clip. Mount it with a `key` per clip, so nothing carries over between clips. */
 export function Player({
   ref,
-  file,
+  source,
   marks,
   selected,
   overlay,
+  shortcuts = true,
   onMark,
   onSelect,
 }: {
   ref: Ref<PlayerControls>;
-  file: File;
+  /** The clip someone picked, or the address of one that comes with the page. */
+  source: File | string;
   marks: Mark[];
   selected: number | null;
   /** Drawn over the picture, which `object-contain` fits in the box. */
   overlay?: (video: RefObject<HTMLVideoElement | null>) => ReactNode;
+  /** Off where the keys belong to the page: space scrolls a long one. */
+  shortcuts?: boolean;
   /** Marks a new rep. Without it the player only plays. */
   onMark?: (time: number) => void;
   onSelect: (index: number) => void;
@@ -67,14 +71,14 @@ export function Player({
   useEffect(() => {
     const el = video.current;
     if (!el) return;
-    const url = URL.createObjectURL(file);
+    const url = typeof source === "string" ? source : URL.createObjectURL(source);
     el.src = url;
     return () => {
       el.removeAttribute("src");
       el.load(); // frees the decoder now: phones have few
-      URL.revokeObjectURL(url);
+      if (url !== source) URL.revokeObjectURL(url);
     };
-  }, [file, video]);
+  }, [source, video]);
 
   // timeupdate fires about 4 times a second: too coarse to follow a rep.
   useEffect(() => {
@@ -134,6 +138,7 @@ export function Player({
   };
 
   useShortcuts((e, onButton) => {
+    if (!shortcuts) return;
     if (e.key === " " && !onButton) toggle();
     else if (e.key === "ArrowLeft") step(-1);
     else if (e.key === "ArrowRight") step(1);

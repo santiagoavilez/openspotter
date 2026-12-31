@@ -141,7 +141,7 @@ export function App() {
         />
         <Player
           key={clip.id}
-          file={clip.file}
+          source={clip.file}
           ref={player}
           marks={now.reps.map(({ time, faults }, i) => ({
             time,
