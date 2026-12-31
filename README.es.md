@@ -10,6 +10,9 @@ celular, como plugin de Claude Code.
 
 ![Revisión de peso muerto: esqueleto, recorrido de la barra y contador de repeticiones](docs/demo.gif)
 
+Pruébalo en el celular, sin instalar nada: <https://santiagoavilez.github.io/openspotter/>. El video se
+analiza en el navegador y no se sube.
+
 ## Instalación
 
 Requiere [uv](https://docs.astral.sh/uv/getting-started/installation/).

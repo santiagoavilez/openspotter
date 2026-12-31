@@ -66,6 +66,8 @@ export function Player({
   const wanted = useRef<number | null>(null);
   const failure = useRef({ at: 0, times: 0 });
   const resume = useRef<{ at: number; play: boolean } | null>(null);
+  /** A clip that played once, or that has to be downloaded, may come back. */
+  const canRetry = duration > 0 || typeof source === "string";
   const ready = duration > 0 && broken === null; // before that, a mark would land at 0:00
 
   useEffect(() => {
@@ -190,8 +192,8 @@ export function Player({
             role="alert"
             className="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-hall p-8 text-center"
           >
-            <p>{duration > 0 ? t.stopped : t.cannotPlay}</p>
-            {duration > 0 && (
+            <p>{canRetry ? t.stopped : t.cannotPlay}</p>
+            {canRetry && (
               <button
                 type="button"
                 className="btn-main"

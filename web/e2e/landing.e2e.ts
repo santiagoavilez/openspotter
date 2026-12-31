@@ -1,0 +1,89 @@
+import { expect, test } from "@playwright/test";
+import { CLIP } from "./clip";
+
+// The project has no Node types.
+declare const Buffer: { from(text: string, encoding: "base64"): never };
+
+const DEMO = "**/demo/deadlift.mp4";
+
+test("the first screen of a phone says what it does and leads to the analysis", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1 })).toBeInViewport({ ratio: 1 });
+  const analyze = page.getByRole("link", { name: "Analyze a video" });
+  await expect(analyze).toBeInViewport({ ratio: 1 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+  await analyze.click();
+  await expect(page).toHaveURL(/\/review\/$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Review your lift");
+});
+
+test("the demo has its result ready and its clip, from the page's own host", async ({
+  page,
+  baseURL,
+}) => {
+  const requests: string[] = [];
+  page.on("request", (request) => requests.push(request.url()));
+  const blocked: string[] = [];
+  page.on("console", (message) => {
+    if (message.text().includes("Content Security Policy")) blocked.push(message.text());
+  });
+  const clip = page.waitForResponse(DEMO);
+  await page.goto("/");
+  expect((await clip).headers()["content-type"]).toBe("video/mp4");
+
+  const demo = page.getByRole("region", { name: "Example with a real deadlift" });
+  await expect(demo.getByRole("heading", { name: "Hips first" })).toBeVisible();
+  await expect(demo.getByRole("listitem")).toHaveCount(2);
+  await expect(demo.locator("polyline")).not.toHaveCount(0);
+  expect(requests.filter((url) => !url.startsWith(baseURL ?? ""))).toEqual([]);
+  expect(requests.filter((url) => /\.(wasm|task|whl)$/.test(url))).toEqual([]);
+  expect(blocked).toEqual([]);
+});
+
+// Playwright's Chromium has no H.264, so the gray clip stands in for the demo's.
+test("tapping a rep of the demo takes the video there, and space still scrolls", async ({
+  page,
+}) => {
+  await page.route(DEMO, (route) =>
+    route.fulfill({
+      contentType: "video/webm",
+      headers: { "accept-ranges": "bytes" },
+      body: Buffer.from(CLIP, "base64"),
+    }),
+  );
+  await page.goto("/");
+  await expect(page.getByRole("button", { name: "Play" })).toBeEnabled();
+  await page.getByRole("listitem").getByRole("button").first().click();
+  await expect
+    .poll(() => page.locator("video").evaluate((el: HTMLVideoElement) => el.currentTime))
+    .toBeCloseTo(2.91, 1);
+  await page.locator("body").press("Space");
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+  await expect(page.getByRole("button", { name: "Play" })).toBeVisible();
+});
+
+test("a demo that did not download can be tried again", async ({ page }) => {
+  let down = true;
+  await page.route(DEMO, (route) =>
+    down
+      ? route.abort()
+      : route.fulfill({ contentType: "video/webm", body: Buffer.from(CLIP, "base64") }),
+  );
+  await page.goto("/");
+  const again = page.getByRole("button", { name: "Try again" });
+  await expect(again).toBeVisible();
+  down = false;
+  await again.click();
+  await expect(page.getByRole("button", { name: "Play" })).toBeEnabled();
+  await expect(again).toBeHidden();
+});
+
+test("the judging table is one tap away", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: "judge clips" }).click();
+  await expect(page).toHaveURL(/\/judge\/$/);
+  await expect(page).toHaveTitle("openspotter: judging table");
+});

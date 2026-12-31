@@ -1,6 +1,7 @@
 # Web app
 
-Two pages: the judging table, described first, and [the review of a clip](#reviewing-a-clip).
+Three pages: the [landing page](#landing-page) at the root, the judging table (`judge/`), described first,
+and [the review of a clip](#reviewing-a-clip) (`review/`).
 
 ## Judging table
 
@@ -8,7 +9,7 @@ A page where coaches label clips with buttons instead of writing a CSV. It runs 
 browser: the videos are read from the computer and never sent. The built page carries a policy
 (`vite.config.ts`) that makes the browser block any connection.
 
-Live at <https://santiagoavilez.github.io/openspotter/>, in English and Spanish. CI publishes it from
+Live at <https://santiagoavilez.github.io/openspotter/judge/>, in English and Spanish. CI publishes it from
 `main` once the web jobs pass.
 
 React, Vite, Tailwind and strict TypeScript.
@@ -26,7 +27,7 @@ npm run types    # after a change in schemas/result.v1.json
 
 ## For coaches
 
-1. Open [the page](https://santiagoavilez.github.io/openspotter/), on a phone or a computer, and
+1. Open [the page](https://santiagoavilez.github.io/openspotter/judge/), on a phone or a computer, and
    choose the clips you were sent. Keep the file names: on a phone, choose them from the Files app,
    because the gallery changes them.
 2. Mark each rep (the button, or `M`), then tap the faults you saw. No fault means a white light.
@@ -39,17 +40,25 @@ Your calls are kept in this browser if you close the page; choose the clips agai
 
 ## Reviewing a clip
 
-`review/` is a second page, at <https://santiagoavilez.github.io/openspotter/review/>, for someone who
+`review/` is the page at <https://santiagoavilez.github.io/openspotter/review/>, for someone who
 lifts: choose the lift and a video, and it shows the main fix, its cue and the call on each rep. It
 analyzes the clip on the device, phones included, which takes several times the length of the clip
 (ADR 0011). The judging table does not link to it, because labels must not be influenced by what
 openspotter detects.
 
 It runs the core's own Python (`src/openspotter/`, `rules/`) in the browser with Pyodide, and MediaPipe's
-web version for the pose. `scripts/review-assets.mjs` puts them next to the page before `dev` and `build`,
+web version for the pose. `scripts/page-assets.mjs` puts them next to the page before `dev` and `build`,
 about 40 MB checked by hash, so the page only talks to the host that serves it. MediaPipe also tries to
 send usage metrics to Google (never the video) and has no switch for it: the page's policy blocks that in
 the build, but not under `npm run dev`.
+
+## Landing page
+
+`index.html` and `src/landing/`: what openspotter does, its limits and a demo, at
+<https://santiagoavilez.github.io/openspotter/>. The demo draws a saved result (`demo.json`) with the review
+page's own components, so nothing is analyzed there. Its clip is never committed: `scripts/page-assets.mjs`
+downloads it from a release, checked by hash. To change it, analyze the new clip on the review page, save the
+result and the track, upload the clip and update the hash.
 
 ## Where things are
 

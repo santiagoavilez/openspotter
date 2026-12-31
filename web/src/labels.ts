@@ -31,6 +31,10 @@ export function faultsFor(lift: Lift): Fault[] {
   return Object.keys(COPY.en.faults[lift]) as Fault[];
 }
 
+/** The ones the core can flag today. */
+export const measuredFaults = (lift: Lift) =>
+  faultsFor(lift).filter((fault) => fault !== "knees_in");
+
 export interface Rep {
   /** Where the coach marked it, in seconds. Reps are numbered by this time. */
   time: number;

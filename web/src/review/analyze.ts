@@ -53,7 +53,7 @@ json.dumps({
 })
 `;
 
-/** The model, MediaPipe and Python sit next to the page: scripts/review-assets.mjs puts them there. */
+/** The model, MediaPipe and Python sit next to the page: scripts/page-assets.mjs puts them there. */
 const ASSETS = new URL("./", document.baseURI).href;
 
 /** The long side the pose model sees. Bigger clips are shrunk: reading 4K pixels back is slow. */

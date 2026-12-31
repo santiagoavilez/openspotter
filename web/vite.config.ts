@@ -15,6 +15,12 @@ const REVIEW_CSP = CSP.replace("script-src 'self'", "script-src 'self' 'wasm-uns
   "connect-src 'self'",
 );
 
+// The landing page plays a clip of its own, and nobody picks one there.
+const LANDING_CSP = CSP.replace("media-src blob:", "media-src 'self'");
+
+const policyOf = (path: string) =>
+  path.startsWith("/review/") ? REVIEW_CSP : path.startsWith("/judge/") ? CSP : LANDING_CSP;
+
 const noNetwork: Plugin = {
   name: "openspotter-no-network",
   apply: "build",
@@ -23,7 +29,7 @@ const noNetwork: Plugin = {
       tag: "meta",
       attrs: {
         "http-equiv": "Content-Security-Policy",
-        content: path.startsWith("/review/") ? REVIEW_CSP : CSP,
+        content: policyOf(path),
       },
       injectTo: "head-prepend",
     },
@@ -34,7 +40,7 @@ export default defineConfig({
   base: "./", // works from any folder of a static host
   build: {
     assetsInlineLimit: 0, // the policy above has no data: sources
-    rolldownOptions: { input: ["index.html", "review/index.html"] },
+    rolldownOptions: { input: ["index.html", "review/index.html", "judge/index.html"] },
   },
   optimizeDeps: { exclude: ["pyodide"] },
   server: { fs: { allow: [".."] } }, // the review page bundles the core's Python

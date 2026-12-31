@@ -34,7 +34,7 @@ const inList = (page: Page, clip: string) =>
 const canMark = (page: Page) => expect(button(page, "Mark a rep")).toBeEnabled();
 
 async function open(page: Page, folder: Folder) {
-  await page.goto("/");
+  await page.goto("/judge/");
   await pick(page, folder);
 }
 
@@ -175,7 +175,7 @@ test("the files hold only the finished clips of the open folder", async ({ page,
 });
 
 test("the browser blocks the page from sending anything", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/judge/");
   // The page's own address answers, so only the policy can stop this.
   const result = await page.evaluate(
     () =>

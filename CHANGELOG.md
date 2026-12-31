@@ -14,6 +14,9 @@
   On the reps with faults, a clean rep of the same set is drawn over the lifter as a ghost, at the same
   point of the lift.
   At <https://santiagoavilez.github.io/openspotter/review/>.
+- Landing page at <https://santiagoavilez.github.io/openspotter/>, in English and Spanish: what openspotter
+  checks and what it cannot do, with a deadlift already analyzed to play. The judging table moved to
+  <https://santiagoavilez.github.io/openspotter/judge/>; the calls saved in the browser stay.
 - `reference_rep` in every result (`openspotter.result.v1`, new field): the clean rep to compare the ones
   with faults against, or null.
 
