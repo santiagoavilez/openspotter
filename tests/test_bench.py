@@ -203,3 +203,18 @@ def test_a_press_cut_by_the_end_of_the_video_does_not_make_the_others_look_slow(
     assert len(result.reps) == 3
     assert result.reps[2].ascent_s < result.reps[0].ascent_s
     assert [r.ascent_slowdown_pct for r in result.reps[:2]] == [0.0, 0.0]
+
+
+def test_an_arm_moving_while_still_sitting_up_is_not_a_rep():
+    """Before lying down the torso is at about 45 degrees from where it stays for the set."""
+    lying = bench_sequence(3)
+    turn = np.radians(45)
+    rotate = np.array([[np.cos(turn), -np.sin(turn)], [np.sin(turn), np.cos(turn)]])
+    sitting: list[FramePose | None] = []
+    for f in bench_sequence(1).frames:
+        assert f
+        hip = f.xy[[23, 24]].mean(axis=0)
+        sitting.append(FramePose(xy=(f.xy - hip) @ rotate.T + hip, visibility=f.visibility))
+    result = run(PoseSequence(fps=lying.fps, frames=[*sitting, *lying.frames]))
+    assert result.summary.reps == 3
+    assert all(r.flags == [] for r in result.reps)
