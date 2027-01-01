@@ -193,6 +193,30 @@ test("a browser that refuses storage shows the result and says it is not kept", 
   await expect(page.getByText("does not let the page save analyses")).toBeVisible();
 });
 
+test("Analyze stays in place when the clip loads, so a tap on it is not lost", async ({ page }) => {
+  await page.addInitScript(() => {
+    const top = () =>
+      [...document.querySelectorAll("button")]
+        .find((button) => button.textContent === "Analyze")
+        ?.getBoundingClientRect().top;
+    // On its way down to the video: before the page knows how long the clip is.
+    document.addEventListener(
+      "loadedmetadata",
+      () => {
+        document.documentElement.dataset.before = String(top());
+        setTimeout(() => (document.documentElement.dataset.after = String(top())), 200);
+      },
+      true,
+    );
+  });
+  await page.goto("/review/");
+  await page.getByRole("button", { name: "squat" }).click();
+  await choose(page, CLIP);
+  const html = page.locator("html");
+  await expect(html).toHaveAttribute("data-after", /\d/);
+  expect(await html.getAttribute("data-after")).toBe(await html.getAttribute("data-before"));
+});
+
 test("a file that is not a video says so, and another one can be chosen", async ({ page }) => {
   await page.goto("/review/");
   await expect(page.getByText("Choose the video")).toBeHidden(); // the lift goes first
