@@ -1,0 +1,146 @@
+[
+  {
+    "why": "the main fix, with its numbers and cue",
+    "result": {
+      "schema": "openspotter.result.v1",
+      "lift": "deadlift",
+      "view": "side",
+      "rules": {
+        "status": "draft"
+      },
+      "reps": [
+        {
+          "flags": []
+        },
+        {
+          "flags": [
+            "hips_rise_first",
+            "bar_drift"
+          ]
+        },
+        {
+          "flags": [
+            "wrong_view"
+          ]
+        }
+      ],
+      "feedback": [
+        {
+          "flag": "hips_rise_first",
+          "reps": [
+            2
+          ],
+          "worst": 10.2,
+          "limit": 8.0,
+          "unit": "deg",
+          "cue": "Chest and hips up together."
+        },
+        {
+          "flag": "bar_drift",
+          "reps": [
+            2
+          ],
+          "worst": 0.303,
+          "limit": 0.25,
+          "unit": "thigh",
+          "cue": "Keep the bar close to your legs all the way up."
+        }
+      ]
+    },
+    "note": "openspotter: hips rose first on 1 of 2 reps (worst 10.2°, draft limit 8°). Cue: Chest and hips up together."
+  },
+  {
+    "why": "a cue that does not fit is cut at a word",
+    "result": {
+      "schema": "openspotter.result.v1",
+      "lift": "deadlift",
+      "view": "side",
+      "rules": {
+        "status": "draft"
+      },
+      "reps": [
+        {
+          "flags": [
+            "bar_drift"
+          ]
+        },
+        {
+          "flags": [
+            "bar_drift"
+          ]
+        }
+      ],
+      "feedback": [
+        {
+          "flag": "bar_drift",
+          "reps": [
+            1,
+            2
+          ],
+          "worst": 0.303,
+          "limit": 0.25,
+          "unit": "thigh",
+          "cue": "Keep the bar close to your legs all the way up."
+        }
+      ]
+    },
+    "note": "openspotter: the bar drifted away from the legs on 2 of 2 reps (worst 0.303 thigh, draft limit 0.25 thigh). Cue: Keep the bar close to your…"
+  },
+  {
+    "why": "each lift's unit, and no cue",
+    "result": {
+      "schema": "openspotter.result.v1",
+      "lift": "bench",
+      "view": "diagonal",
+      "rules": {
+        "status": "reviewed"
+      },
+      "reps": [
+        {
+          "flags": [
+            "short_range"
+          ]
+        },
+        {
+          "flags": []
+        }
+      ],
+      "feedback": [
+        {
+          "flag": "short_range",
+          "reps": [
+            1
+          ],
+          "worst": 61.3,
+          "limit": 75.0,
+          "unit": "pct",
+          "cue": null
+        }
+      ]
+    },
+    "note": "openspotter: the bar stopped short of the set's usual depth on 1 of 2 reps (worst 61.3%, limit 75%)."
+  },
+  {
+    "why": "no faults",
+    "result": {
+      "schema": "openspotter.result.v1",
+      "lift": "squat",
+      "view": "side",
+      "rules": {
+        "status": "draft"
+      },
+      "reps": [
+        {
+          "flags": []
+        },
+        {
+          "flags": [
+            "low_confidence"
+          ]
+        }
+      ],
+      "feedback": []
+    },
+    "note": "openspotter: 1 of 2 reps judged, no flags (draft limits)."
+  }
+]

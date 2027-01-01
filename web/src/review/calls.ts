@@ -44,7 +44,7 @@ export type Headline =
   | { kind: "unjudged" }
   | { kind: "empty" };
 
-const judgedReps = (result: ResultV1) => {
+export const judgedReps = (result: ResultV1) => {
   const reps: Rep[] = result.reps;
   return reps.filter((rep) => callFor(rep).light !== "unjudged").length;
 };

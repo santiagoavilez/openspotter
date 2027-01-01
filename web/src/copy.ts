@@ -1,5 +1,6 @@
 // Every text on the page, in both languages. A text missing in one of them is a type error.
-import type { FaultCopies, GateFlag, Lift } from "./labels";
+import type { FaultCopies, GateFlag, Lift, MeasuredFault } from "./labels";
+import type { FeedbackItem } from "./types/result";
 
 const en = {
   title: "openspotter: judging table",
@@ -172,6 +173,44 @@ const en = {
     ghostMeans: (n: number) =>
       `On the reps with faults, the dashed line is rep ${n}, which had none, at the same point of the lift. It compares positions, not speed.`,
     noGhost: "No rep was clean enough to draw over the ones with faults.",
+    note: {
+      // In English, the words of exporters/opengym.py: tests/opengym_notes.json pins both.
+      faults: {
+        shallow_depth: "hips stayed above the knee",
+        torso_lean: "the torso leaned forward at the bottom",
+        hips_rise_first: "hips rose first",
+        bar_drift: "the bar drifted away from the legs",
+        short_range: "the bar stopped short of the set's usual depth",
+        hips_off_bench: "the hips came off the bench",
+      } satisfies Record<MeasuredFault, string>,
+      units: { deg: "°", thigh: " thigh", torso: " torso", pct: "%" } satisfies Record<
+        FeedbackItem["unit"],
+        string
+      >,
+      fault: (
+        fault: string,
+        hit: number,
+        judged: number,
+        worst: string,
+        limit: string,
+        draft: boolean,
+      ) =>
+        `${fault} on ${hit} of ${judged} reps (worst ${worst}, ${draft ? "draft " : ""}limit ${limit}).`,
+      clean: (judged: number, all: number, draft: boolean) =>
+        `${judged} of ${all} reps judged, no flags (${draft ? "draft" : "reviewed"} limits).`,
+      cue: "Cue:",
+    },
+    copyResult: {
+      heading: "Take it with you",
+      openGym: "Copy the note for openGym",
+      openGymHow:
+        "In openGym, open the menu of the set, tap Note and paste it. If it already has a note, paste this one after it.",
+      claude: "Copy for Claude",
+      claudeHow:
+        "Paste it in Claude to go over the set rep by rep. It carries the measured numbers and instructions, with no pictures.",
+      copied: "Copied",
+      failed: "This browser did not let the page copy. Copy it from here:",
+    },
     another: "Review another video",
   },
   landing: {
@@ -200,13 +239,13 @@ const en = {
       "The browser analyzes the video on your device and the page sends it nowhere: its own policy blocks connections to any other site. No account and no ads.",
     openGym: "With openGym",
     openGymMeans:
-      "If you log your training in openGym, an optional exporter writes the main fix as a note on a set you logged. Weights and reps stay as you logged them.",
+      "If you log your training in openGym, keep the main fix as a note on the set: copy it from your result and paste it from the menu of the set.",
     openGymNeeds:
-      "Today it needs a computer with Python and an openGym access token. It cannot be used from this page yet.",
+      "An optional exporter writes it for you, and leaves weights and reps as you logged them. Today it needs a computer with Python and an openGym access token.",
     openGymHow: "How to use the exporter",
-    plugin: "With Claude Code",
+    plugin: "With Claude",
     pluginMeans:
-      "On a computer, the plugin analyzes the video there and Claude explains the numbers of each rep. Claude receives the numbers, and pictures only if you ask it to look at them.",
+      "On your phone, copy your result and paste it in Claude. On a computer, the Claude Code plugin analyzes the video there and Claude explains the numbers of each rep. Claude receives the numbers, and pictures only if you ask it to look at them.",
     pluginHow: "Installation guide",
     support: "Support the project",
     supportMeans:
@@ -420,6 +459,33 @@ const es: Copy = {
       `En las repeticiones con fallas, la línea punteada es la repetición ${n}, que no tuvo ninguna, en el mismo punto del movimiento. Compara posiciones, no velocidad.`,
     noGhost:
       "Ninguna repetición salió lo bastante limpia para dibujarla sobre las que tienen fallas.",
+    note: {
+      faults: {
+        shallow_depth: "la cadera quedó encima de la rodilla",
+        torso_lean: "el torso se inclinó en el fondo",
+        hips_rise_first: "la cadera subió primero",
+        bar_drift: "la barra se alejó de las piernas",
+        short_range: "la barra bajó menos que en el resto",
+        hips_off_bench: "la cadera se despegó del banco",
+      },
+      units: { deg: "°", thigh: " muslos", torso: " torsos", pct: "%" },
+      fault: (fault, hit, judged, worst, limit, draft) =>
+        `${fault} en ${hit} de ${judged} reps (peor ${worst}, límite ${draft ? "borrador " : ""}${limit}).`,
+      clean: (judged, all, draft) =>
+        `${judged} de ${all} reps juzgadas, sin fallas (límites ${draft ? "borrador" : "revisados"}).`,
+      cue: "Clave:",
+    },
+    copyResult: {
+      heading: "Llévatelo",
+      openGym: "Copiar la nota para openGym",
+      openGymHow:
+        "En openGym, abre el menú de la serie, toca Nota y pégala. Si ya tiene una, pégala a continuación.",
+      claude: "Copiar para Claude",
+      claudeHow:
+        "Pégalo en Claude para repasar la serie repetición por repetición. Lleva los números medidos e instrucciones, sin imágenes.",
+      copied: "Copiado",
+      failed: "Este navegador no dejó copiar. Cópialo desde aquí:",
+    },
     another: "Revisar otro video",
   },
   landing: {
@@ -448,13 +514,13 @@ const es: Copy = {
       "El navegador analiza el video en tu dispositivo y la página no lo envía a ningún lado: su propia política bloquea las conexiones a cualquier otro sitio. Sin cuenta y sin anuncios.",
     openGym: "Con openGym",
     openGymMeans:
-      "Si registras tus entrenamientos en openGym, un exportador opcional escribe la corrección principal como nota en una serie que registraste. Los pesos y las repeticiones quedan como los registraste.",
+      "Si registras tus entrenamientos en openGym, guarda la corrección principal como nota de la serie: cópiala de tu resultado y pégala desde el menú de la serie.",
     openGymNeeds:
-      "Hoy requiere una computadora con Python y un token de acceso de openGym. Todavía no se puede usar desde esta página.",
+      "Un exportador opcional la escribe por ti, sin tocar los pesos ni las repeticiones. Hoy requiere una computadora con Python y un token de acceso de openGym.",
     openGymHow: "Cómo usar el exportador",
-    plugin: "Con Claude Code",
+    plugin: "Con Claude",
     pluginMeans:
-      "En una computadora, el plugin analiza el video ahí mismo y Claude explica los números de cada repetición. Claude recibe los números, y las imágenes solo si le pides que las mire.",
+      "En el celular, copia tu resultado y pégalo en Claude. En una computadora, el plugin de Claude Code analiza el video ahí mismo y Claude explica los números de cada repetición. Claude recibe los números, y las imágenes solo si le pides que las mire.",
     pluginHow: "Guía de instalación",
     support: "Apoya el proyecto",
     supportMeans:

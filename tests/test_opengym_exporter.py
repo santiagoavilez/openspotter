@@ -125,6 +125,15 @@ def test_the_note_names_the_main_fix_with_its_numbers_and_cue():
     assert opengym.note_line(result(status="reviewed")).endswith("no flags (reviewed limits).")
 
 
+NOTES = json.loads(Path(__file__).with_name("opengym_notes.json").read_text(encoding="utf-8"))
+
+
+@pytest.mark.parametrize("case", NOTES, ids=lambda case: case["why"])
+def test_the_note_is_the_one_the_review_page_copies(case):
+    # web/src/review/copy-result.test.ts reads the same file.
+    assert opengym.note_line(case["result"]) == case["note"]
+
+
 def test_a_long_cue_is_shortened_first_and_numbers_stay_whole():
     long_cue = {**HIPS, "flag": "short_range", "unit": "pct", "worst": 61.25, "limit": 80}
     long_cue["cue"] = "Touch the chest " + "and keep going all the way down " * 5

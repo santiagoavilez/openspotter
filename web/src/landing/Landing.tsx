@@ -3,6 +3,7 @@ import { LIFTS, measuredFaults, type Fault, type FaultCopy } from "../labels";
 import { LanguageButton, useCopy } from "../language";
 import { headline } from "../review/calls";
 import { ClipReview } from "../review/ClipReview";
+import { CopyResult } from "../review/CopyResult";
 import { MainFix } from "../review/MainFix";
 import { DEMO, DEMO_CLIP } from "./demo";
 
@@ -100,6 +101,7 @@ function Demo() {
       <p className="text-dust">{t.demo}</p>
       {lead.kind === "fix" && <MainFix {...lead} lift={DEMO.result.lift} Title={DemoTitle} />}
       <ClipReview analysis={DEMO} source={DEMO_CLIP} shortcuts={false} />
+      <CopyResult result={DEMO.result} />
       <p className="text-sm text-dust">{t.demoMeans}</p>
     </section>
   );

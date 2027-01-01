@@ -14,12 +14,14 @@ function initial(): Language {
   return navigator.language.toLowerCase().startsWith("es") ? "es" : "en";
 }
 
-const Context = createContext<{ copy: Copy; onSwitch: () => void }>({
+const Context = createContext<{ language: Language; copy: Copy; onSwitch: () => void }>({
+  language: "en",
   copy: COPY.en,
   onSwitch: () => undefined,
 });
 
 export const useCopy = () => useContext(Context).copy;
+export const useLanguage = () => useContext(Context).language;
 
 export function LanguageProvider({
   title = (copy) => copy.title,
@@ -45,7 +47,7 @@ export function LanguageProvider({
       // Not kept for the next visit; it still changes now.
     }
   };
-  return <Context value={{ copy, onSwitch }}>{children}</Context>;
+  return <Context value={{ language, copy, onSwitch }}>{children}</Context>;
 }
 
 export function LanguageButton({ className }: { className: string }) {

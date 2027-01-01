@@ -17,6 +17,8 @@
 - Landing page at <https://santiagoavilez.github.io/openspotter/>, in English and Spanish: what openspotter
   checks and what it cannot do, with a deadlift already analyzed to play. The judging table moved to
   <https://santiagoavilez.github.io/openspotter/judge/>; the calls saved in the browser stay.
+- The review page copies the result: a note of up to 140 characters to paste on the set in openGym, the same
+  one the exporter writes, and a prompt for Claude with the measured numbers and no pictures.
 - `reference_rep` in every result (`openspotter.result.v1`, new field): the clean rep to compare the ones
   with faults against, or null.
 

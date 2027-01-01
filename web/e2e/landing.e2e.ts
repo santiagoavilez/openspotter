@@ -83,6 +83,36 @@ test("a demo that did not download can be tried again", async ({ page }) => {
   await expect(again).toBeHidden();
 });
 
+test("the note and the prompt are copied, and shown when the browser refuses", async ({ page }) => {
+  await page.addInitScript(() => {
+    const copied: string[] = [];
+    Object.assign(window, { copied });
+    Object.defineProperty(navigator, "clipboard", {
+      value: {
+        writeText: (text: string) =>
+          copied.length < 2 ? Promise.resolve(copied.push(text)) : Promise.reject(new Error("no")),
+      },
+    });
+  });
+  await page.goto("/");
+  const openGym = page.getByRole("button", { name: "Copy the note for openGym" });
+  await openGym.click();
+  await expect(page.getByText("✓ Copied")).toHaveCount(1);
+  await page.getByRole("button", { name: "Copy for Claude" }).click();
+  await expect(page.getByText("✓ Copied")).toHaveCount(1); // the clipboard holds one thing
+  await expect
+    .poll(() => page.evaluate(() => Reflect.get(window, "copied") as string[]))
+    .toHaveLength(2);
+  const [note, prompt] = await page.evaluate(() => Reflect.get(window, "copied") as string[]);
+  expect(note).toMatch(/^openspotter: hips rose first on 1 of 2 reps/);
+  expect(prompt).toContain('"schema":"openspotter.result.v1"');
+
+  await openGym.click();
+  await expect(page.getByRole("textbox", { name: "Copy the note for openGym" })).toHaveValue(
+    note ?? "",
+  );
+});
+
 test("the judging table is one tap away", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("link", { name: "judge clips" }).click();
