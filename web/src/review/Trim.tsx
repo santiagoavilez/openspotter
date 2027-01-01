@@ -35,9 +35,10 @@ export function Trim({
         onSelect={() => undefined}
         onDuration={setDuration}
       />
-      {/* Some browsers' own recordings do not say how long they are. */}
-      {duration > 0 && Number.isFinite(duration) && (
-        <div className="grid gap-2">
+      {/* Some browsers' own recordings do not say how long they are. Until the clip loads, the bar only
+          takes its place: appearing later, it would move the button from under a finger. */}
+      {Number.isFinite(duration) && (
+        <div className={`grid gap-2 ${duration > 0 ? "" : "invisible"}`}>
           <TrimBar kept={kept} duration={duration} onMove={move} />
           <p className="flex justify-between font-display text-xl font-semibold tabular-nums">
             <span>
@@ -83,7 +84,8 @@ function TrimBar({
     />
   );
   // A handle's middle stops half a handle (1.375rem) before each end of the track.
-  const along = (time: number) => `calc(1.375rem + (100% - 2.75rem) * ${time / duration})`;
+  const share = (time: number) => (duration > 0 ? time / duration : 0);
+  const along = (time: number) => `calc(1.375rem + (100% - 2.75rem) * ${share(time)})`;
   return (
     <div className="relative h-11">
       <div className="absolute inset-x-0 top-1/2 h-3 -translate-y-1/2 rounded-full bg-rail" />
@@ -91,7 +93,7 @@ function TrimBar({
         className="absolute top-1/2 h-3 -translate-y-1/2 bg-plate"
         style={{
           left: along(kept.start_s),
-          width: `calc((100% - 2.75rem) * ${(kept.end_s - kept.start_s) / duration})`,
+          width: `calc((100% - 2.75rem) * ${share(kept.end_s - kept.start_s)})`,
         }}
       />
       {handle(t.start, "start_s", withStart)}
