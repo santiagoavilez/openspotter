@@ -19,6 +19,9 @@ implementation. The page draws a `result.v1`, so it does not depend on where it 
   (ADR 0002).
 - **A server on the user's own computer** (`docker compose`): faster, but it needs the computer on and
   on the same network. Planned as a second way to run it.
+- **Every second frame, to halve the wait:** the pose model follows the lifter from frame to frame and
+  does it worse with fewer. On 16 real clips, three changed their number of reps, and a deadlift rep got
+  a bar drift fault it did not have (0.21 to 0.28, with the limit at 0.25).
 
 ## Consequences
 

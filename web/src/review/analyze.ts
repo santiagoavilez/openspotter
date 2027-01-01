@@ -111,10 +111,11 @@ async function analyzeInput(
 ): Promise<Analysis> {
   const track = (await input.canRead()) ? await input.getPrimaryVideoTrack() : null;
   if (!track || !(await track.canDecode())) throw new ClipError("unreadable");
-  const { frames, ...clock } = await readPoses(track, processor, onProgress);
-
-  onProgress("python", 1);
-  const python = await loadCore();
+  // Python loads while the frames are read. Together, so that either one failing stops the wait.
+  const [{ frames, ...clock }, python] = await Promise.all([
+    readPoses(track, processor, onProgress),
+    loadCore(),
+  ]);
   onProgress("analysis", 1);
   (python as unknown as PythonInside).globals.set(
     "payload",
@@ -172,6 +173,7 @@ async function readPoses(
         await new Promise((resolve) => setTimeout(resolve)); // lets the page paint
       }
     }
+    onProgress("python", 1); // it may still be loading
     return { fps, times, frames, width, height };
   } finally {
     landmarker.close();
