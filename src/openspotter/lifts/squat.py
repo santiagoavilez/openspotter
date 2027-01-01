@@ -28,6 +28,10 @@ from openspotter.pose.base import CORE_JOINTS, PoseSequence
 from openspotter.reps import DetectionConfig, detect_reps, excursion_signal
 from openspotter.rules import SquatRules
 
+# Between reps the hip can stay short of full standing: in one set it turned back at 0.16 to 0.23
+# and merged two reps.
+DETECTION = DetectionConfig(turn_band=0.3)
+
 
 def follow(seq: PoseSequence, cfg: DetectionConfig) -> tuple[Tracks, np.ndarray]:
     """The joints, and how far the hip has come down in each frame."""

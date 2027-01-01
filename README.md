@@ -136,6 +136,7 @@ reps. A hysteresis state machine goes up → descending → bottom → ascending
 |---|---|
 | Rep starts when the hip drops below standing by | 0.25 |
 | Rep ends when the hip is back within | 0.10 |
+| or turns back down, or the video ends, after coming back within (not in the deadlift) | 0.30 |
 | Descending switches to ascending after rising from the bottom by | 0.10 |
 | Minimum travel to count as a rep | 0.5 |
 | Minimum rep duration | 0.6 s |

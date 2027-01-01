@@ -24,7 +24,7 @@ class DetectionConfig:
     top_band: float = 0.10  # back within this band of the rest position: the rep ends
     reverse: float = 0.10  # return from the running peak that switches out -> back
     # Turning back this close to the rest position also ends the rep, once the bar has gone out
-    # min_travel again: a wobble is not a new rep. 0: only top_band ends one.
+    # min_travel again or the video is over: a wobble is not a new rep. 0: only top_band ends one.
     turn_band: float = 0.0
     min_travel: float = 0.5  # shorter excursions are noise or unracking, not reps
     min_duration_s: float = 0.6
@@ -134,4 +134,6 @@ def detect_reps(
             state, start, peak = "out", nearest, i
         elif d > excursion[peak]:  # on the way back, then went farther out again
             state, peak = "out", i
+    if state == "back" and excursion[nearest] <= cfg.turn_band:  # the video ends before full rest
+        close(nearest)
     return reps
