@@ -1,10 +1,11 @@
-// Puts what the review page loads (MediaPipe, the pose model, Python) next to it, so the page only
-// ever talks to its own host. Downloads are checked by hash and kept between builds.
+// Puts what the pages load (MediaPipe, the pose model, Python, the demo clip) next to them, so they only
+// ever talk to their own host. Downloads are checked by hash and kept between builds.
 import { createHash } from "node:crypto";
 import { copyFile, mkdir, readFile, writeFile } from "node:fs/promises";
 
 const web = new URL("../", import.meta.url);
 const out = new URL("public/review/", web);
+const demo = new URL("public/demo/", web);
 const mediapipe = new URL("node_modules/@mediapipe/tasks-vision/wasm/", web);
 const pyodide = new URL("node_modules/pyodide/", web);
 
@@ -12,10 +13,14 @@ const MODEL_URL =
   "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task";
 const MODEL_SHA256 = "5134a3aad27a58b93da0088d431f366da362b44e3ccfbe3462b3827a839011b1";
 
+// Videos are never committed: the clip is a file of a release. Change it together with src/landing/demo.json.
+const DEMO_URL =
+  "https://github.com/santiagoavilez/openspotter/releases/download/v0.3.0/demo-deadlift.mp4";
+const DEMO_SHA256 = "9d8aed3cf715f4dccb5deee93db1b9eba9d354d265d0152805798776d1068351";
+
 const sha256 = (data) => createHash("sha256").update(data).digest("hex");
 
-async function download(url, name, hash) {
-  const path = new URL(name, out);
+async function download(url, path, hash) {
   const kept = await readFile(path).catch(() => null);
   if (kept && sha256(kept) === hash) return;
   const response = await fetch(url, { signal: AbortSignal.timeout(120_000) });
@@ -29,7 +34,7 @@ const backend = new URL("../src/openspotter/pose/mediapipe_backend.py", web);
 if (!(await readFile(backend, "utf8")).includes(MODEL_SHA256))
   throw new Error("The core uses another pose model: update MODEL_URL and MODEL_SHA256 here.");
 
-await mkdir(out, { recursive: true });
+for (const folder of [out, demo]) await mkdir(folder, { recursive: true });
 for (const name of ["vision_wasm_internal.js", "vision_wasm_internal.wasm"])
   await copyFile(new URL(name, mediapipe), new URL(name, out));
 for (const name of [
@@ -48,8 +53,9 @@ for (const name of wheels) {
   for (const dependency of wheel.depends) wheels.add(dependency); // a Set visits what is added
   await download(
     `https://cdn.jsdelivr.net/pyodide/v${version}/full/${wheel.file_name}`,
-    wheel.file_name,
+    new URL(wheel.file_name, out),
     wheel.sha256,
   );
 }
-await download(MODEL_URL, "pose_landmarker_full.task", MODEL_SHA256);
+await download(MODEL_URL, new URL("pose_landmarker_full.task", out), MODEL_SHA256);
+await download(DEMO_URL, new URL("deadlift.mp4", demo), DEMO_SHA256);

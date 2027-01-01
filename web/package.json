@@ -4,7 +4,7 @@
   "type": "module",
   "license": "MIT",
   "scripts": {
-    "assets": "node scripts/review-assets.mjs",
+    "assets": "node scripts/page-assets.mjs",
     "dev": "npm run assets && vite",
     "build": "npm run assets && vite build",
     "preview": "vite preview",

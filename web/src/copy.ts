@@ -174,6 +174,48 @@ const en = {
     noGhost: "No rep was clean enough to draw over the ones with faults.",
     another: "Review another video",
   },
+  landing: {
+    title: "openspotter: check your lifting form from a video",
+    headline: ["Film a set.", "Fix one thing."] as [string, string],
+    intro:
+      "openspotter checks your squat, deadlift or bench press from a phone video and tells you the main thing to correct. Free, open source, and the video never leaves your device.",
+    analyze: "Analyze a video",
+    demo: "Example with a real deadlift",
+    demoMeans:
+      "Two reps of a longer set. In rep 2 the hips go up first on purpose, to show the fault. The clip was analyzed on the review page before its background was blurred: here nothing is uploaded or analyzed.",
+    lifts: "What it checks",
+    limits: "What it cannot do",
+    limitList: [
+      "It follows one person: with someone else in frame it can pick the wrong one.",
+      "It does not judge a rep it cannot see well, and it can miss one that is mostly hidden.",
+      "In the deadlift and the bench the bar is followed through the wrist, so its path is approximate.",
+      "In the bench it compares each rep with the rest of the set: if all of them are short, it does not notice.",
+      "It does not see whether your back rounds.",
+      "It measures in proportion to your body: no centimeters or m/s yet.",
+      "The analysis takes several times the length of the video, and the first time it downloads about 40 MB.",
+      "It talks about form. It is not medical advice.",
+    ],
+    privacy: "Your video stays with you",
+    privacyMeans:
+      "The browser analyzes the video on your device and the page sends it nowhere: its own policy blocks connections to any other site. No account and no ads.",
+    openGym: "With openGym",
+    openGymMeans:
+      "If you log your training in openGym, an optional exporter writes the main fix as a note on a set you logged. Weights and reps stay as you logged them.",
+    openGymNeeds:
+      "Today it needs a computer with Python and an openGym access token. It cannot be used from this page yet.",
+    openGymHow: "How to use the exporter",
+    plugin: "With Claude Code",
+    pluginMeans:
+      "On a computer, the plugin analyzes the video there and Claude explains the numbers of each rep. Claude receives the numbers, and pictures only if you ask it to look at them.",
+    pluginHow: "Installation guide",
+    support: "Support the project",
+    supportMeans:
+      "openspotter is free and its code is open. A star helps others find it, and the calls of coaches tell us how often it is right.",
+    star: "Give it a star",
+    watch: "Watch for news",
+    contribute: "Contribute",
+    judge: "I am a coach: judge clips",
+  },
 };
 
 export type Copy = typeof en;
@@ -379,6 +421,48 @@ const es: Copy = {
     noGhost:
       "Ninguna repetición salió lo bastante limpia para dibujarla sobre las que tienen fallas.",
     another: "Revisar otro video",
+  },
+  landing: {
+    title: "openspotter: revisa tu técnica a partir de un video",
+    headline: ["Filma una serie.", "Corrige una cosa."],
+    intro:
+      "openspotter revisa tu sentadilla, peso muerto o press de banca en un video del celular y te dice lo principal que debes corregir. Gratis, de código abierto, y el video nunca sale de tu dispositivo.",
+    analyze: "Analizar un video",
+    demo: "Ejemplo con un peso muerto real",
+    demoMeans:
+      "Dos repeticiones de una serie más larga. En la rep 2 la cadera sube primero a propósito, para mostrar la falla. El video se analizó en la página de revisión antes de difuminar el fondo: aquí no se sube ni se analiza nada.",
+    lifts: "Qué revisa",
+    limits: "Qué no puede hacer",
+    limitList: [
+      "Sigue a una sola persona: si hay alguien más en cuadro, puede confundirse.",
+      "No juzga una repetición que no ve bien, y puede no contar una que quedó muy tapada.",
+      "En el peso muerto y la banca sigue la barra a través de la muñeca, así que su recorrido es aproximado.",
+      "En la banca compara cada repetición con el resto de la serie: si todas quedan cortas, no lo nota.",
+      "No ve si se te redondea la espalda.",
+      "Mide en proporción a tu cuerpo: todavía no da centímetros ni m/s.",
+      "El análisis tarda varias veces lo que dura el video, y la primera vez descarga unos 40 MB.",
+      "Habla de técnica. No es un consejo médico.",
+    ],
+    privacy: "Tu video se queda contigo",
+    privacyMeans:
+      "El navegador analiza el video en tu dispositivo y la página no lo envía a ningún lado: su propia política bloquea las conexiones a cualquier otro sitio. Sin cuenta y sin anuncios.",
+    openGym: "Con openGym",
+    openGymMeans:
+      "Si registras tus entrenamientos en openGym, un exportador opcional escribe la corrección principal como nota en una serie que registraste. Los pesos y las repeticiones quedan como los registraste.",
+    openGymNeeds:
+      "Hoy requiere una computadora con Python y un token de acceso de openGym. Todavía no se puede usar desde esta página.",
+    openGymHow: "Cómo usar el exportador",
+    plugin: "Con Claude Code",
+    pluginMeans:
+      "En una computadora, el plugin analiza el video ahí mismo y Claude explica los números de cada repetición. Claude recibe los números, y las imágenes solo si le pides que las mire.",
+    pluginHow: "Guía de instalación",
+    support: "Apoya el proyecto",
+    supportMeans:
+      "openspotter es gratis y su código es abierto. Una estrella ayuda a que otros lo encuentren, y las decisiones de los coaches nos dicen cuántas veces acierta.",
+    star: "Dale una estrella",
+    watch: "Seguir las novedades",
+    contribute: "Contribuir",
+    judge: "Soy coach: juzgar videos",
   },
 };
 

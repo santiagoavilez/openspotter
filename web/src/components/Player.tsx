@@ -33,19 +33,23 @@ export interface PlayerControls {
 /** Plays one clip. Mount it with a `key` per clip, so nothing carries over between clips. */
 export function Player({
   ref,
-  file,
+  source,
   marks,
   selected,
   overlay,
+  shortcuts = true,
   onMark,
   onSelect,
 }: {
   ref: Ref<PlayerControls>;
-  file: File;
+  /** The clip someone picked, or the address of one that comes with the page. */
+  source: File | string;
   marks: Mark[];
   selected: number | null;
   /** Drawn over the picture, which `object-contain` fits in the box. */
   overlay?: (video: RefObject<HTMLVideoElement | null>) => ReactNode;
+  /** Off where the keys belong to the page: space scrolls a long one. */
+  shortcuts?: boolean;
   /** Marks a new rep. Without it the player only plays. */
   onMark?: (time: number) => void;
   onSelect: (index: number) => void;
@@ -62,19 +66,21 @@ export function Player({
   const wanted = useRef<number | null>(null);
   const failure = useRef({ at: 0, times: 0 });
   const resume = useRef<{ at: number; play: boolean } | null>(null);
+  /** A clip that played once, or that has to be downloaded, may come back. */
+  const canRetry = duration > 0 || typeof source === "string";
   const ready = duration > 0 && broken === null; // before that, a mark would land at 0:00
 
   useEffect(() => {
     const el = video.current;
     if (!el) return;
-    const url = URL.createObjectURL(file);
+    const url = typeof source === "string" ? source : URL.createObjectURL(source);
     el.src = url;
     return () => {
       el.removeAttribute("src");
       el.load(); // frees the decoder now: phones have few
-      URL.revokeObjectURL(url);
+      if (url !== source) URL.revokeObjectURL(url);
     };
-  }, [file, video]);
+  }, [source, video]);
 
   // timeupdate fires about 4 times a second: too coarse to follow a rep.
   useEffect(() => {
@@ -134,6 +140,7 @@ export function Player({
   };
 
   useShortcuts((e, onButton) => {
+    if (!shortcuts) return;
     if (e.key === " " && !onButton) toggle();
     else if (e.key === "ArrowLeft") step(-1);
     else if (e.key === "ArrowRight") step(1);
@@ -185,8 +192,8 @@ export function Player({
             role="alert"
             className="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-hall p-8 text-center"
           >
-            <p>{duration > 0 ? t.stopped : t.cannotPlay}</p>
-            {duration > 0 && (
+            <p>{canRetry ? t.stopped : t.cannotPlay}</p>
+            {canRetry && (
               <button
                 type="button"
                 className="btn-main"

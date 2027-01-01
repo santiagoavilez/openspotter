@@ -6,6 +6,9 @@ Open-source AI spotter: rep-by-rep lifting form checks from a phone video, as a 
 
 ![Deadlift form check: skeleton, bar path and rep counter](docs/demo.gif)
 
+Try it on your phone, with nothing to install: <https://santiagoavilez.github.io/openspotter/>. The
+video is analyzed in the browser and is not uploaded.
+
 ## Install
 
 Requires [uv](https://docs.astral.sh/uv/getting-started/installation/).
