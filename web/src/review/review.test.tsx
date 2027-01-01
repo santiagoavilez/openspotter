@@ -12,7 +12,7 @@ import type {
 import { better, callFor, headline, keyMoment } from "./calls";
 import { ghostAt, ghostOf } from "./ghost";
 import { Results } from "./Results";
-import { lineAt, type PoseTrack, videoTime } from "./track";
+import { lineAt, type PoseTrack, steadied, videoTime } from "./track";
 
 const video = { fps: 30, frames: 300, duration_s: 10 };
 const rules = { version: "0.1.0", status: "draft" } as const;
@@ -197,6 +197,30 @@ it("draws the frame on screen, and nothing where the lifter was not seen", () =>
   expect(lineAt(seen, 0.05)).toBe(first);
   expect(lineAt(seen, 0.1)).toBeNull();
   expect(lineAt(seen, 0.1999)).toBe(last); // the browser rounds
+});
+
+it("steadies the drawn line: one bad frame does not show, and nobody is made up", () => {
+  const still: PoseTrack["lines"] = Array.from({ length: 9 }, () => [[10, 20]]);
+  const jumps = { ...track, fps: 30, lines: still.with(4, [[10, 90]]) };
+  expect(steadied(jumps).lines).toEqual(still);
+  const unseen = { ...track, fps: 30, lines: still.with(4, null) };
+  expect(steadied(unseen).lines).toEqual(unseen.lines);
+});
+
+it("steadies by the video's clock, and a bad frame does not spread among few", () => {
+  const few: PoseTrack = {
+    ...track,
+    times: [0, 0.1, 0.2],
+    lines: [[[10, 20]], [[10, 90]], [[10, 20]]],
+  };
+  expect(steadied(few).lines[1]).toEqual([[10, 20]]);
+  const gap: PoseTrack = { ...track, times: [0, 0.5], lines: [[[10, 20]], [[30, 40]]] };
+  expect(steadied(gap).lines).toEqual(gap.lines);
+});
+
+it("does not run late when it steadies a steady movement", () => {
+  const lines = Array.from({ length: 9 }, (_, i): PoseTrack["lines"][number] => [[i, 2 * i]]);
+  expect(steadied({ ...track, fps: 30, lines }).lines[4]).toEqual([[4, 8]]);
 });
 
 // Reps of 2 s at 10 frames a second. The clean one stands 5 to the right and goes down 3 times as far.

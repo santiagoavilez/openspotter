@@ -221,7 +221,7 @@ const en = {
     analyze: "Analyze a video",
     demo: "Example with a real deadlift",
     demoMeans:
-      "Two reps of a longer set. In rep 2 the hips go up first on purpose, to show the fault. The clip was analyzed on the review page before its background was blurred: here nothing is uploaded or analyzed.",
+      "Two reps of a longer set. In rep 2 the hips go up first on purpose, to show the fault. The clip was already analyzed on the review page: here nothing is uploaded or analyzed.",
     lifts: "What it checks",
     limits: "What it cannot do",
     limitList: [
@@ -496,7 +496,7 @@ const es: Copy = {
     analyze: "Analizar un video",
     demo: "Ejemplo con un peso muerto real",
     demoMeans:
-      "Dos repeticiones de una serie más larga. En la rep 2 la cadera sube primero a propósito, para mostrar la falla. El video se analizó en la página de revisión antes de difuminar el fondo: aquí no se sube ni se analiza nada.",
+      "Dos repeticiones de una serie más larga. En la rep 2 la cadera sube primero a propósito, para mostrar la falla. El video ya se analizó en la página de revisión: aquí no se sube ni se analiza nada.",
     lifts: "Qué revisa",
     limits: "Qué no puede hacer",
     limitList: [

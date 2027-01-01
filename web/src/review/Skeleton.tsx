@@ -1,8 +1,8 @@
-import { type ReactNode, type RefObject, useEffect, useState } from "react";
+import { type ReactNode, type RefObject, useEffect, useMemo, useState } from "react";
 import { useCopy } from "../language";
 import type { Analysis } from "./analyze";
 import { ghostAt, ghostOf } from "./ghost";
-import { lineAt } from "./track";
+import { lineAt, steadied } from "./track";
 
 /** The time of the frame on screen. `currentTime` runs ahead of it, and the line would too. */
 function useFrameTime(video: RefObject<HTMLVideoElement | null>): number {
@@ -46,11 +46,12 @@ export function Skeleton({
   const [alone, setAlone] = useState(false);
   const [haunted, setHaunted] = useState(true);
   const time = useFrameTime(video);
-  const line = lineAt(analysis.track, time);
+  const drawn = useMemo(() => ({ ...analysis, track: steadied(analysis.track) }), [analysis]);
+  const line = lineAt(drawn.track, time);
   const ghost = ghostOf(analysis.result);
-  const ghostLine = haunted ? ghostAt(analysis, time) : null;
+  const ghostLine = haunted ? ghostAt(drawn, time) : null;
   const { width, height } = analysis.track;
-  const size = Math.max(width, height) / 100;
+  const size = Math.max(width, height) / 300;
   return (
     <>
       <svg
@@ -61,20 +62,36 @@ export function Skeleton({
         {ghostLine && (
           <polyline
             points={ghostLine.join(" ")}
-            strokeWidth={size * 0.7}
-            strokeDasharray={size}
-            className="fill-none stroke-chalk"
+            strokeWidth={size}
+            strokeDasharray={size * 2.5}
+            strokeLinejoin="round"
+            className="fill-none stroke-plate"
           />
         )}
         {line && (
           <>
+            {/* The dark edge keeps the line visible over light clothes and walls. */}
+            <polyline
+              points={line.join(" ")}
+              strokeWidth={size * 2}
+              strokeLinejoin="round"
+              className="fill-none stroke-hall/60"
+            />
             <polyline
               points={line.join(" ")}
               strokeWidth={size}
-              className="fill-none stroke-plate"
+              strokeLinejoin="round"
+              className="fill-none stroke-chalk"
             />
             {line.map(([x, y], i) => (
-              <circle key={i} cx={x} cy={y} r={size} className="fill-chalk" />
+              <circle
+                key={i}
+                cx={x}
+                cy={y}
+                r={size * 1.4}
+                strokeWidth={size * 0.7}
+                className="fill-hall stroke-chalk"
+              />
             ))}
           </>
         )}

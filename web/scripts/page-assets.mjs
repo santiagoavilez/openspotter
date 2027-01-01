@@ -15,8 +15,8 @@ const MODEL_SHA256 = "5134a3aad27a58b93da0088d431f366da362b44e3ccfbe3462b3827a83
 
 // Videos are never committed: the clip is a file of a release. Change it together with src/landing/demo.json.
 const DEMO_URL =
-  "https://github.com/santiagoavilez/openspotter/releases/download/v0.3.0/demo-deadlift.mp4";
-const DEMO_SHA256 = "9d8aed3cf715f4dccb5deee93db1b9eba9d354d265d0152805798776d1068351";
+  "https://github.com/santiagoavilez/openspotter/releases/download/v0.3.0/demo-deadlift-2.mp4";
+const DEMO_SHA256 = "6e3ce97b9ab0382268bc808b4f6bb29e26c8075040a7495f9c66479eda75d74d";
 
 const sha256 = (data) => createHash("sha256").update(data).digest("hex");
 

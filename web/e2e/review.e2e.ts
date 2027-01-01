@@ -95,10 +95,10 @@ for (const follows of [true, false])
       .toEqual({ stopped: true, frame: 28 });
     // From shoulder to ankle, each with the hip at its lowest: the clean rep where the shallow one stands.
     const [ghost, lifter] = [page.locator("polyline").first(), page.locator("polyline").last()];
-    await expect(lifter).toHaveAttribute("points", /^34.8,18.2 32.4,31.2 36,34 34,44$/);
-    await expect(ghost).toHaveAttribute("points", /^34,23 30,36 36,34 34,44$/);
+    await expect(lifter).toHaveAttribute("points", /^34.8,17.9 32.5,30.9 36,34 34,44$/);
+    await expect(ghost).toHaveAttribute("points", /^34.09\d*,22.5 30.2\d*,35.5 36,34 34,44$/);
     await page.getByRole("button", { name: "Ghost: rep 1" }).click();
-    await expect(page.locator("polyline")).toHaveCount(1);
+    await expect(page.locator("polyline")).toHaveCount(2); // the line and its dark edge
   });
 
 test("a file that is not a video says so, and another one can be chosen", async ({ page }) => {
