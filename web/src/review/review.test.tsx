@@ -15,6 +15,7 @@ import { curve, phases } from "./phases";
 import { ghostAt, ghostOf } from "./ghost";
 import { Results } from "./Results";
 import { lineAt, type PoseTrack, steadied, videoTime } from "./track";
+import { withEnd, withStart } from "./part";
 
 const video = { fps: 30, frames: 300, duration_s: 10 };
 const rules = { version: "0.1.0", status: "draft" } as const;
@@ -202,6 +203,22 @@ it("draws the frame on screen, and nothing where the lifter was not seen", () =>
   expect(lineAt(seen, 0.05)).toBe(first);
   expect(lineAt(seen, 0.1)).toBeNull();
   expect(lineAt(seen, 0.1999)).toBe(last); // the browser rounds
+});
+
+it("draws nobody on the parts of the video that were cut off", () => {
+  const line: PoseTrack["lines"][number] = [[1, 1]];
+  const middle = { ...track, times: [5, 5.1, 5.2], lines: [line, line, line] };
+  expect([0, 4.8, 5.4, 9].map((time) => lineAt(middle, time))).toEqual([null, null, null, null]);
+  expect(lineAt(middle, 4.95)).toBe(line); // some clips show their first frame a little late
+  expect(lineAt(middle, 5.25)).toBe(line); // the last frame stays on screen for a moment
+});
+
+it("keeps the two ends of the part to analyze in order and apart", () => {
+  const whole = { start_s: 0, end_s: 30 };
+  expect(withStart(whole, 5)).toEqual({ start_s: 5, end_s: 30 });
+  expect(withStart(whole, 30)).toEqual({ start_s: 29, end_s: 30 });
+  expect(withEnd({ start_s: 5, end_s: 30 }, 2)).toEqual({ start_s: 5, end_s: 6 });
+  expect(withStart({ start_s: 0, end_s: 0.5 }, 0.3)).toEqual({ start_s: 0, end_s: 0.5 });
 });
 
 it("steadies the drawn line: one bad frame does not show, and nobody is made up", () => {

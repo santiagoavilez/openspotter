@@ -48,6 +48,8 @@ it("the prompt carries the whole result, what its numbers mean and the language 
   expect(prompt).toContain("do not give the set a score");
   expect(prompt).toContain("- torso_angle_change_early_deg: The most the torso tilts forward");
   expect(prompt).toContain("If no_lockout is not empty");
+  expect(prompt).not.toContain("I cut the video");
+  expect(claudePrompt(DEMO.result, "es", 5.24)).toContain("counts from second 5.2 of the video");
   expect(prompt).not.toContain("depth_margin");
   expect(JSON.parse(prompt.slice(prompt.indexOf("Result:\n") + 8))).toEqual(DEMO.result);
 });

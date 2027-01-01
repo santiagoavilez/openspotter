@@ -7,7 +7,14 @@ import { claudePrompt } from "./prompt";
 type Target = "openGym" | "claude";
 
 /** The result as text, to paste in openGym or in Claude. */
-export function CopyResult({ result }: { result: ResultV1 }) {
+export function CopyResult({
+  result,
+  from,
+}: {
+  result: ResultV1;
+  /** The second of the video where the analyzed part starts. */
+  from?: number;
+}) {
   const { review } = useCopy();
   const language = useLanguage();
   const t = review.copyResult;
@@ -35,7 +42,7 @@ export function CopyResult({ result }: { result: ResultV1 }) {
         </div>
       )}
       <div className="grid gap-2">
-        {button("claude", claudePrompt(result, language))}
+        {button("claude", claudePrompt(result, language, from))}
         <p className="text-sm text-dust">{t.claudeHow}</p>
       </div>
     </section>

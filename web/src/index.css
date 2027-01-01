@@ -77,6 +77,16 @@
     @apply bg-plate;
   }
 }
+/* A 44 px handle that shows as a smaller disc. The rest of the slider lets the finger through. */
+@utility trim-handle {
+  @apply pointer-events-none touch-none appearance-none bg-transparent;
+  &::-webkit-slider-thumb {
+    @apply pointer-events-auto size-11 cursor-ew-resize appearance-none rounded-full border-8 border-solid border-transparent bg-plate bg-clip-padding;
+  }
+  &::-moz-range-thumb {
+    @apply pointer-events-auto box-border size-11 cursor-ew-resize rounded-full border-8 border-solid border-transparent bg-plate bg-clip-padding;
+  }
+}
 @utility btn {
   @apply rounded-md border border-rail bg-stand px-3 py-2 font-semibold transition-colors hover:border-dust disabled:opacity-40;
 }

@@ -1,17 +1,26 @@
 import { type ReactNode, useState } from "react";
 import type { Lift } from "../labels";
 import { LanguageButton, useCopy } from "../language";
-import { type Analysis, analyzeClip, ClipError, type Processor, type Step } from "./analyze";
+import {
+  type Analysis,
+  analyzeClip,
+  type Clip,
+  ClipError,
+  type Processor,
+  type Step,
+} from "./analyze";
 import { better, wasHardToSee } from "./calls";
 import { Results } from "./Results";
 import { Setup } from "./Setup";
+import { Trim } from "./Trim";
 import { TryAgain } from "./TryAgain";
 
 type State =
   | { at: "setup" }
+  | { at: "trim"; file: File; lift: Lift }
   | { at: "working"; step: Step; done: number }
-  | { at: "done"; analysis: Analysis; file: File; second: "untried" | "failed" | "done" }
-  | { at: "failed"; error: unknown; file: File; processor: Processor };
+  | { at: "done"; analysis: Analysis; clip: Clip; second: "untried" | "failed" | "done" }
+  | { at: "failed"; error: unknown; clip: Clip; processor: Processor };
 
 /** Phones turn the screen off in the middle of a long analysis, which pauses the page. */
 const keepScreenOn = () =>
@@ -24,23 +33,23 @@ export function ReviewApp() {
   const [lift, setLift] = useState<Lift | null>(null);
 
   /** The GPU goes first and the CPU is the second try. Neither one always sees more. */
-  const analyze = async (file: File, lift: Lift, processor: Processor, first?: Analysis) => {
+  const analyze = async (clip: Clip, lift: Lift, processor: Processor, first?: Analysis) => {
     setState({ at: "working", step: "model", done: 0 });
     const screen = await keepScreenOn();
     try {
-      const analysis = await analyzeClip(file, lift, processor, (step, done) =>
+      const analysis = await analyzeClip(clip, lift, processor, (step, done) =>
         setState({ at: "working", step, done }),
       );
       setState(
         first
-          ? { at: "done", analysis: better(first, analysis), file, second: "done" }
-          : { at: "done", analysis, file, second: processor === "GPU" ? "untried" : "done" },
+          ? { at: "done", analysis: better(first, analysis), clip, second: "done" }
+          : { at: "done", analysis, clip, second: processor === "GPU" ? "untried" : "done" },
       );
     } catch (error) {
       setState(
         first
-          ? { at: "done", analysis: first, file, second: "failed" }
-          : { at: "failed", error, file, processor },
+          ? { at: "done", analysis: first, clip, second: "failed" }
+          : { at: "failed", error, clip, processor },
       );
     } finally {
       await screen?.release();
@@ -58,7 +67,7 @@ export function ReviewApp() {
           <div className="mb-6 grid gap-4">
             <Failure error={state.error} />
             {lift && state.processor === "GPU" && !isUnreadable(state.error) && (
-              <TryAgain onTry={() => void analyze(state.file, lift, "CPU")} />
+              <TryAgain onTry={() => void analyze(state.clip, lift, "CPU")} />
             )}
           </div>
         )}
@@ -66,13 +75,20 @@ export function ReviewApp() {
           <Setup
             lift={lift}
             onLift={setLift}
-            onStart={(file, lift) => void analyze(file, lift, "GPU")}
+            onChoose={(file, lift) => setState({ at: "trim", file, lift })}
+          />
+        )}
+        {state.at === "trim" && (
+          <Trim
+            file={state.file}
+            onStart={(part) => void analyze({ file: state.file, part }, state.lift, "GPU")}
+            onBack={() => setState({ at: "setup" })}
           />
         )}
         {state.at === "working" && <Working step={state.step} done={state.done} />}
         {state.at === "done" && (
           <>
-            <Results analysis={state.analysis} file={state.file}>
+            <Results analysis={state.analysis} file={state.clip.file}>
               {state.second === "failed" && <Warning>{t.secondFailed}</Warning>}
               {wasHardToSee(state.analysis.result) &&
                 (state.second === "done" ? (
@@ -80,7 +96,7 @@ export function ReviewApp() {
                 ) : (
                   <TryAgain
                     onTry={() =>
-                      void analyze(state.file, state.analysis.result.lift, "CPU", state.analysis)
+                      void analyze(state.clip, state.analysis.result.lift, "CPU", state.analysis)
                     }
                   />
                 ))}

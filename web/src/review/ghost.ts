@@ -3,7 +3,7 @@ import type { ResultV1 } from "../types/result";
 import type { Analysis } from "./analyze";
 import { callFor, type Rep } from "./calls";
 import { phases } from "./phases";
-import { frameAt, frameOf, type Point } from "./track";
+import { frameAt, frameOf, lineAt, type Point } from "./track";
 
 const hasFault = (rep: Rep) => callFor(rep).light === "fault";
 
@@ -58,7 +58,7 @@ export function ghostAt(analysis: Analysis, time: number): Point[] | null {
     .filter(hasFault)
     .map(marksOf)
     .findLast(([start = 0, ...rest]) => start <= frame && frame <= (rest.at(-1) ?? 0));
-  if (!own || !track.lines[frame]) return null; // never alone: the lifter was not seen there
+  if (!own || !lineAt(track, time)) return null; // never alone: the lifter was not seen there
   const clean = marksOf(ghost.rep);
   const line = track.lines[carry(frame, own, clean)];
   if (!line) return null;

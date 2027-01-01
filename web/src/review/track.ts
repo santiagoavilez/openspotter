@@ -16,6 +16,9 @@ export interface PoseTrack {
   height: number;
 }
 
+/** The seconds of the video where the analyzed part starts and ends. */
+export const ends = ({ times }: PoseTrack) => ({ first: times[0] ?? 0, last: times.at(-1) ?? 0 });
+
 /** Browsers round times: asking for the exact start of a frame can show the one before it. */
 const ROUNDING_S = 0.001;
 
@@ -43,9 +46,15 @@ export const spanText = (
   { start_s, end_s }: { start_s: number; end_s: number },
 ) => `${videoTime(track, start_s).toFixed(1)}–${videoTime(track, end_s).toFixed(1)} s`;
 
-/** The line to draw at a moment of the video. */
-export const lineAt = (track: PoseTrack, time: number): Point[] | null =>
-  track.lines[frameAt(track, time)] ?? null;
+/** A clip may show its first frame a little late, and the last one stays a moment on screen. */
+const EDGE_S = 0.1;
+
+/** The line to draw at a moment of the video: none on the parts that were not analyzed. */
+export function lineAt(track: PoseTrack, time: number): Point[] | null {
+  const { first, last } = ends(track);
+  if (time < first - EDGE_S || time > last + EDGE_S) return null;
+  return track.lines[frameAt(track, time)] ?? null;
+}
 
 /** How far to each side of a frame `steadied` looks, in seconds. */
 const STEADY_S = 0.1;

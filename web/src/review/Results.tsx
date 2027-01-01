@@ -7,7 +7,7 @@ import { ClipReview } from "./ClipReview";
 import { CopyResult } from "./CopyResult";
 import { HowToFilm } from "./HowToFilm";
 import { MainFix } from "./MainFix";
-import { type PoseTrack, spanText } from "./track";
+import { ends, type PoseTrack, spanText } from "./track";
 
 /** Draws an analysis next to its clip, wherever it was computed. `children` go under the headline. */
 export function Results({
@@ -27,7 +27,7 @@ export function Results({
       <Missing result={result} track={track} />
       {children}
       <ClipReview analysis={analysis} source={file} />
-      <CopyResult result={result} />
+      <CopyResult result={result} from={ends(track).first} />
       {wasHardToSee(result) && <HowToFilm lift={result.lift} />}
       {result.rules.status === "draft" && <p className="text-sm text-dust">{t.draft}</p>}
     </div>

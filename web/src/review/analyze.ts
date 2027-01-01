@@ -4,7 +4,7 @@ import { FilesetResolver, PoseLandmarker } from "@mediapipe/tasks-vision";
 import { ALL_FORMATS, BlobSource, Input, type InputVideoTrack, VideoSampleSink } from "mediabunny";
 import { loadPyodide } from "pyodide";
 import type { Lift } from "../labels";
-import type { ResultV1 } from "../types/result";
+import type { ResultV1, TimeSpan } from "../types/result";
 import type { PoseTrack } from "./track";
 
 const PYTHON = {
@@ -86,18 +86,25 @@ interface CoreOutput extends Pick<PoseTrack, "lines" | "movement"> {
   result: ResultV1;
 }
 
+/** What to analyze. */
+export interface Clip {
+  file: File;
+  /** Only this part of the video, or null for all of it. */
+  part: TimeSpan | null;
+}
+
 /** `done` goes from 0 to 1. Nearly all the time goes to the frames. */
 type OnProgress = (step: Step, done: number) => void;
 
 export async function analyzeClip(
-  file: File,
+  { file, part }: Clip,
   lift: Lift,
   processor: Processor,
   onProgress: OnProgress,
 ): Promise<Analysis> {
   const input = new Input({ source: new BlobSource(file), formats: ALL_FORMATS });
   try {
-    return await analyzeInput(input, lift, processor, onProgress);
+    return await analyzeInput(input, part, lift, processor, onProgress);
   } finally {
     input.dispose();
   }
@@ -105,6 +112,7 @@ export async function analyzeClip(
 
 async function analyzeInput(
   input: Input,
+  part: TimeSpan | null,
   lift: Lift,
   processor: Processor,
   onProgress: OnProgress,
@@ -113,7 +121,7 @@ async function analyzeInput(
   if (!track || !(await track.canDecode())) throw new ClipError("unreadable");
   // Python loads while the frames are read. Together, so that either one failing stops the wait.
   const [{ frames, ...clock }, python] = await Promise.all([
-    readPoses(track, processor, onProgress),
+    readPoses(track, part, processor, onProgress),
     loadCore(),
   ]);
   onProgress("analysis", 1);
@@ -138,6 +146,7 @@ type Points = number[][] | null;
 
 async function readPoses(
   track: InputVideoTrack,
+  part: TimeSpan | null,
   processor: Processor,
   onProgress: OnProgress,
 ): Promise<Omit<PoseTrack, "lines" | "movement"> & { frames: Points[] }> {
@@ -154,13 +163,14 @@ async function readPoses(
   );
   try {
     onProgress("frames", 0);
+    const expected = part ? (part.end_s - part.start_s) * fps : packetCount;
     const frames: Points[] = [];
     const times: number[] = [];
     const scale = Math.min(1, MAX_SIDE / Math.max(width, height));
     const canvas = new OffscreenCanvas(Math.round(width * scale), Math.round(height * scale));
     const context = canvas.getContext("2d", { willReadFrequently: processor === "CPU" });
     if (!context) throw new Error("no canvas");
-    for await (const sample of new VideoSampleSink(track).samples()) {
+    for await (const sample of new VideoSampleSink(track).samples(part?.start_s, part?.end_s)) {
       sample.draw(context, 0, 0, canvas.width, canvas.height);
       times.push(sample.timestamp);
       sample.close();
@@ -169,7 +179,7 @@ async function readPoses(
       const [pose] = landmarker.detectForVideo(canvas, at).landmarks;
       frames.push(pose ? pose.map((p) => [p.x * width, p.y * height, p.visibility]) : null);
       if (frames.length % 10 === 0) {
-        onProgress("frames", frames.length / packetCount);
+        onProgress("frames", frames.length / expected);
         await new Promise((resolve) => setTimeout(resolve)); // lets the page paint
       }
     }
