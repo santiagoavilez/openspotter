@@ -150,7 +150,16 @@ class DeadliftRep(_Model):
     )
     end_s: float = Field(description="Bar back on the floor.")
     pull_s: float
-    lower_s: float
+    lower_s: float = Field(
+        description="Lockout to the bar back on the floor, with the time held at the top."
+    )
+    lockout_hold_s: float | None = Field(
+        default=None,
+        description=(
+            "The part of `lower_s` the bar stays at the top before it comes down. Absent before "
+            "0.4.0."
+        ),
+    )
     torso_angle_liftoff_deg: float = Field(
         description="Shoulder-hip vector against the vertical, at liftoff."
     )

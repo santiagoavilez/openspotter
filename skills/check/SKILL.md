@@ -54,7 +54,8 @@ The video never leaves the user's machine. Never upload it, never send it to any
      is at the limit and could go either way, whatever `depth_ok` says.
    - deadlift: `torso_angle_liftoff_deg`, `torso_angle_change_early_deg` (how far the chest
      drops as the pull starts: 0 is steady, large means the hips rise before the bar),
-     `bar_drift`, `pull_s`, `lower_s`, `pull_slowdown_pct`. The bar is tracked through the wrist, so bar numbers are approximate. If `no_lockout` is not empty, say when
+     `bar_drift`, `pull_s`, `lower_s` (with the time held at the top, which is
+     `lockout_hold_s`), `pull_slowdown_pct`. The bar is tracked through the wrist, so bar numbers are approximate. If `no_lockout` is not empty, say when
      each attempt happened and that it did not reach lockout, so it is not counted as a rep.
    - bench: `range_pct` (bar travel against the set's usual travel, 100 = a typical rep),
      `hip_rise` (in torso lengths), `bottom_pause_s` (time held on the chest, kept out of

@@ -162,7 +162,39 @@ const en = {
     reps: (n: number) => `${n} ${n === 1 ? "rep" : "reps"}`,
     noFaults: "No faults",
     depthAtLimit: "Depth at the limit",
-    limitMeans: "At the limit: so close that the same rep could pass or not.",
+    limitMeans: "So close to the limit that the same rep could pass or not.",
+    state: "Rep",
+    states: { good: "Good", fix: "To correct", unsure: "Not reliable" },
+    phases: (lift: Lift) => ({
+      up: "Up",
+      hold: lift === "bench" ? "On the chest" : "At the top",
+      down: "Down",
+    }),
+    movement: {
+      squat: "Hip height",
+      deadlift: "Bar height",
+      bench: "Bar height",
+    } satisfies Record<Lift, string>,
+    movementMeans: "Height through the clip. The table below has the seconds of each phase.",
+    movementHow: "Touch the curve to take the video there. Gray: between reps, or not judged.",
+    measures: {
+      names: {
+        shallow_depth: "Hip below the knee",
+        torso_lean: "Torso lean at the bottom",
+        hips_rise_first: "The chest dropped",
+        bar_drift: "The bar moved away",
+        short_range: "Bar travel",
+        hips_off_bench: "The hips rose",
+      } satisfies Record<MeasuredFault, string>,
+      units: {
+        deg: (n: string) => `${n}°`,
+        thigh: (n: string) => `${n}% of your thigh`,
+        torso: (n: string) => `${n}% of your torso`,
+        pct: (n: string) => `${n}% of your usual`,
+      } satisfies Record<FeedbackItem["unit"], (n: string) => string>,
+      against: (name: string, value: string, limit: string) =>
+        `${name}: ${value} (limit ${limit}).`,
+    },
     gates: {
       low_confidence: "Not judged: the body is hard to see",
       wrong_view: "Not judged: the camera angle is off",
@@ -447,7 +479,40 @@ const es: Copy = {
     reps: (n) => `${n} ${n === 1 ? "repetición" : "repeticiones"}`,
     noFaults: "Sin fallas",
     depthAtLimit: "Profundidad en el límite",
-    limitMeans: "En el límite: tan cerca que la misma repetición podría pasar o no.",
+    limitMeans: "Tan cerca del límite que la misma repetición podría pasar o no.",
+    state: "Rep.",
+    states: { good: "Bien", fix: "A corregir", unsure: "Poco confiable" },
+    phases: (lift) => ({
+      up: "Subida",
+      hold: lift === "bench" ? "En el pecho" : "Arriba",
+      down: "Bajada",
+    }),
+    movement: {
+      squat: "Altura de la cadera",
+      deadlift: "Altura de la barra",
+      bench: "Altura de la barra",
+    },
+    movementMeans:
+      "Altura a lo largo del video. La tabla de abajo tiene los segundos de cada fase.",
+    movementHow:
+      "Toca la curva para llevar el video a ese momento. En gris: entre repeticiones, o sin evaluar.",
+    measures: {
+      names: {
+        shallow_depth: "Cadera por debajo de la rodilla",
+        torso_lean: "Inclinación del torso en el fondo",
+        hips_rise_first: "El pecho bajó",
+        bar_drift: "La barra se alejó",
+        short_range: "Recorrido de la barra",
+        hips_off_bench: "La cadera subió",
+      },
+      units: {
+        deg: (n) => `${n}°`,
+        thigh: (n) => `${n}% del muslo`,
+        torso: (n) => `${n}% del torso`,
+        pct: (n) => `${n}% de lo habitual`,
+      },
+      against: (name, value, limit) => `${name}: ${value} (límite ${limit}).`,
+    },
     gates: {
       low_confidence: "Sin evaluar: el cuerpo se ve mal",
       wrong_view: "Sin evaluar: el ángulo de la cámara no sirve",

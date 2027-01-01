@@ -1,10 +1,33 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Route, test } from "@playwright/test";
 import { CLIP } from "./clip";
 
 // The project has no Node types.
-declare const Buffer: { from(text: string, encoding: "base64"): never };
+interface Bytes {
+  length: number;
+  subarray(start: number, end: number): never;
+}
+declare const Buffer: { from(text: string, encoding: "base64"): Bytes };
 
 const DEMO = "**/demo/deadlift.mp4";
+
+/** Playwright's Chromium has no H.264, so the gray clip stands in for the demo's. In parts when asked for
+ * them, as a real server does: WebKit on Ubuntu 26.04 cannot go back in a clip sent whole. */
+function grayClip(route: Route) {
+  const clip = Buffer.from(CLIP, "base64");
+  const range = /bytes=(\d+)-(\d*)/.exec(route.request().headers().range ?? "");
+  const start = Number(range?.[1] ?? 0);
+  const last = clip.length - 1;
+  const end = range?.[2] ? Math.min(Number(range[2]), last) : last;
+  return route.fulfill({
+    status: range ? 206 : 200,
+    contentType: "video/webm",
+    headers: {
+      "accept-ranges": "bytes",
+      ...(range && { "content-range": `bytes ${start}-${end}/${clip.length}` }),
+    },
+    body: clip.subarray(start, end + 1),
+  });
+}
 
 test("the first screen of a phone says what it does and leads to the analysis", async ({
   page,
@@ -38,42 +61,89 @@ test("the demo has its result ready and its clip, from the page's own host", asy
 
   const demo = page.getByRole("region", { name: "Example with a real deadlift" });
   await expect(demo.getByRole("heading", { name: "Hips first" })).toBeVisible();
-  await expect(demo.getByRole("listitem")).toHaveCount(2);
+  await expect(demo.locator("tbody")).toHaveCount(2);
   await expect(demo.locator("polyline")).not.toHaveCount(0);
   expect(requests.filter((url) => !url.startsWith(baseURL ?? ""))).toEqual([]);
   expect(requests.filter((url) => /\.(wasm|task|whl)$/.test(url))).toEqual([]);
   expect(blocked).toEqual([]);
 });
 
-// Playwright's Chromium has no H.264, so the gray clip stands in for the demo's.
-test("tapping a rep of the demo takes the video there, and space still scrolls", async ({
+test("tapping a rep or the curve of the demo takes the video there, and space still scrolls", async ({
   page,
 }) => {
-  await page.route(DEMO, (route) =>
-    route.fulfill({
-      contentType: "video/webm",
-      headers: { "accept-ranges": "bytes" },
-      body: Buffer.from(CLIP, "base64"),
-    }),
-  );
+  await page.route(DEMO, grayClip);
   await page.goto("/");
   await expect(page.getByRole("button", { name: "Play" })).toBeEnabled();
-  await page.getByRole("listitem").getByRole("button").first().click();
+  await page.locator("tbody").getByRole("button").first().click();
   await expect
     .poll(() => page.locator("video").evaluate((el: HTMLVideoElement) => el.currentTime))
     .toBeCloseTo(2.91, 1);
+  const mark = page.locator("circle.stroke-red-light");
+  await expect(mark).toHaveCount(0); // rep 1 had no fault
+  // A tenth of the curve. The gray clip lasts 4 s, less than the demo's.
+  const curve = page.getByRole("img", { name: /^Height through the clip/ });
+  await curve.evaluate((el) => {
+    el.scrollIntoView({ block: "end" });
+  });
+  const box = await curve.boundingBox();
+  await curve.click({ position: { x: (box?.width ?? 0) * 0.1, y: 20 } });
+  await expect
+    .poll(() => page.locator("video").evaluate((el: HTMLVideoElement) => el.currentTime))
+    .toBeCloseTo(1.42, 1);
   await page.locator("body").press("Space");
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
   await expect(page.getByRole("button", { name: "Play" })).toBeVisible();
 });
 
+test("the curve takes the demo's own clip ahead and back", async ({ page }) => {
+  await page.goto("/");
+  const video = page.locator("video");
+  const plays = await video.evaluate(
+    (el: HTMLVideoElement) => el.canPlayType('video/mp4; codecs="avc1.64001f"') !== "",
+  );
+  test.skip(!plays, "A browser without H.264");
+  await expect(page.getByRole("button", { name: "Play" })).toBeEnabled();
+  const curve = page.getByRole("img", { name: /^Height through the clip/ });
+  await curve.evaluate((el) => {
+    el.scrollIntoView({ block: "end" });
+  });
+  const width = (await curve.boundingBox())?.width ?? 0;
+  for (const [part, second] of [
+    [0.5, 7.1],
+    [0.1, 1.42],
+  ] as const) {
+    await curve.click({ position: { x: width * part, y: 20 } });
+    await expect
+      .poll(() => video.evaluate((el: HTMLVideoElement) => (el.seeking ? null : el.currentTime)))
+      .toBeCloseTo(second, 1);
+  }
+});
+
+// A seek is over a moment before its event comes: WebKit lost what was asked for in between.
+test("the video goes to the last place asked for, not to an older one", async ({ page }) => {
+  await page.route(DEMO, grayClip);
+  await page.goto("/");
+  await expect(page.getByRole("button", { name: "Play" })).toBeEnabled();
+  const video = page.locator("video");
+  await video.evaluate((el: HTMLVideoElement) => {
+    const bar = document.querySelector<HTMLInputElement>("input[type=range]");
+    const value = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value");
+    const drag = (to: number, seeking: boolean) => {
+      Object.defineProperty(el, "seeking", { value: seeking, configurable: true });
+      value?.set?.call(bar, String(to));
+      bar?.dispatchEvent(new Event("input", { bubbles: true }));
+    };
+    drag(1, false);
+    drag(2, true);
+    drag(3, false);
+  });
+  await page.waitForTimeout(500);
+  expect(await video.evaluate((el: HTMLVideoElement) => el.currentTime)).toBeCloseTo(3, 1);
+});
+
 test("a demo that did not download can be tried again", async ({ page }) => {
   let down = true;
-  await page.route(DEMO, (route) =>
-    down
-      ? route.abort()
-      : route.fulfill({ contentType: "video/webm", body: Buffer.from(CLIP, "base64") }),
-  );
+  await page.route(DEMO, (route) => (down ? route.abort() : grayClip(route)));
   await page.goto("/");
   const again = page.getByRole("button", { name: "Try again" });
   await expect(again).toBeVisible();

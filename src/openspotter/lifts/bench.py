@@ -9,6 +9,7 @@ import numpy as np
 from openspotter import __version__
 from openspotter.lifts.common import (
     Measure,
+    Tracks,
     fastest_judged,
     feedback,
     finite,
@@ -111,13 +112,18 @@ def _untracked(seq: PoseSequence) -> list[TimeSpan]:
     ]
 
 
-def analyze(seq: PoseSequence, rules: BenchRules, cfg: DetectionConfig) -> BenchResult:
-    seq = steady_lifter(seq)
+def follow(seq: PoseSequence, cfg: DetectionConfig) -> tuple[Tracks, np.ndarray]:
+    """The joints, and how far the bar has come down in each frame. `seq`: from steady_lifter."""
     t = prepare(seq, JOINTS, scale=("shoulder", "hip"), side_joints=JOINTS)
-    fps = seq.fps
     # Bar height over the hip, which lies still on the bench: a moving camera moves both.
     bar = t.joints["wrist"][:, 1] - t.joints["hip"][:, 1]
-    excursion = excursion_signal(bar, t.scale, fps, cfg)
+    return t, excursion_signal(bar, t.scale, seq.fps, cfg)
+
+
+def analyze(seq: PoseSequence, rules: BenchRules, cfg: DetectionConfig) -> BenchResult:
+    seq = steady_lifter(seq)
+    t, excursion = follow(seq, cfg)
+    fps = seq.fps
     # A smoothed value counts as seen when every frame it averages shows the lifter.
     shown = np.array([f is not None for f in seq.frames], dtype=float)
     seen = moving_average(shown, round(cfg.smooth_s * fps)) > 0.999

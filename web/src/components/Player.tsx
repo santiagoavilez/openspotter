@@ -1,12 +1,4 @@
-import {
-  type ReactNode,
-  type Ref,
-  type RefObject,
-  useEffect,
-  useImperativeHandle,
-  useRef,
-  useState,
-} from "react";
+import { type ReactNode, type Ref, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { useCopy } from "../language";
 import { useShortcuts } from "../shortcuts";
 import { type Light, RepLight } from "./RepLight";
@@ -28,6 +20,8 @@ export interface Mark {
 export interface PlayerControls {
   /** Stops the clip at a moment, over any seek or reload under way. */
   stopAt: (time: number) => void;
+  /** To follow the picture frame by frame. */
+  video: HTMLVideoElement | null;
 }
 
 /** Plays one clip. Mount it with a `key` per clip, so nothing carries over between clips. */
@@ -47,7 +41,7 @@ export function Player({
   marks: Mark[];
   selected: number | null;
   /** Drawn over the picture, which `object-contain` fits in the box. */
-  overlay?: (video: RefObject<HTMLVideoElement | null>) => ReactNode;
+  overlay?: ReactNode;
   /** Off where the keys belong to the page: space scrolls a long one. */
   shortcuts?: boolean;
   /** Marks a new rep. Without it the player only plays. */
@@ -102,14 +96,17 @@ export function Player({
     setTime(at);
     if (resume.current) resume.current.at = at;
     else if (el.seeking) wanted.current = at;
-    else el.currentTime = at;
+    else {
+      wanted.current = null; // `seeking` ends before its event, which would go back to an older one
+      el.currentTime = at;
+    }
   };
   const stopAt = (time: number) => {
     video.current?.pause();
     if (resume.current) resume.current.play = false;
     seek(time);
   };
-  useImperativeHandle(ref, () => ({ stopAt }));
+  useImperativeHandle(ref, () => ({ stopAt, video: video.current }));
   const reload = (at: number, play: boolean) => {
     resume.current = { at, play };
     wanted.current = null;
@@ -186,7 +183,7 @@ export function Player({
           }}
           onError={(e) => recover(e.currentTarget)}
         />
-        {overlay?.(video)}
+        {overlay}
         {broken !== null && (
           <div
             role="alert"

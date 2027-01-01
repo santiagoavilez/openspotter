@@ -27,7 +27,7 @@ import sys
 import numpy as np
 
 sys.path.insert(0, "/core/src")
-from openspotter.analysis import analyze, measured_poses, skeleton
+from openspotter.analysis import analyze, measured_poses, movement, skeleton
 from openspotter.pose.base import FramePose, PoseSequence
 from openspotter.rules import default_rules_path, load_rules
 
@@ -50,6 +50,7 @@ json.dumps({
         None if frame is None else frame.xy[drawn].round(1).tolist()
         for frame in measured_poses(seq, rules).frames
     ],
+    "movement": movement(seq, rules).round(3).tolist(),
 })
 `;
 
@@ -80,10 +81,9 @@ interface PythonInside {
   globals: { set(name: string, value: string): void };
 }
 
-/** What ANALYZE gives back. Only the points to draw: a phone needs the memory to play the video. */
-interface CoreOutput {
+/** What ANALYZE gives back. Only what is drawn: a phone needs the memory to play the video. */
+interface CoreOutput extends Pick<PoseTrack, "lines" | "movement"> {
   result: ResultV1;
-  lines: PoseTrack["lines"];
 }
 
 /** `done` goes from 0 to 1. Nearly all the time goes to the frames. */
@@ -121,10 +121,10 @@ async function analyzeInput(
     JSON.stringify({ fps: clock.fps, frames, lift }),
   );
   try {
-    const { result, lines } = JSON.parse(
+    const { result, ...drawn } = JSON.parse(
       (await python.runPythonAsync(ANALYZE)) as string,
     ) as CoreOutput;
-    return { result, track: { ...clock, lines } };
+    return { result, track: { ...clock, ...drawn } };
   } catch (error) {
     if (error instanceof python.ffi.PythonError && error.type === "NoPersonDetectedError")
       throw new ClipError("nobody");
@@ -139,7 +139,7 @@ async function readPoses(
   track: InputVideoTrack,
   processor: Processor,
   onProgress: OnProgress,
-): Promise<Omit<PoseTrack, "lines"> & { frames: Points[] }> {
+): Promise<Omit<PoseTrack, "lines" | "movement"> & { frames: Points[] }> {
   onProgress("model", 0);
   const { averagePacketRate: fps, packetCount } = await track.computePacketStats();
   const { displayWidth: width, displayHeight: height } = track;

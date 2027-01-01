@@ -10,6 +10,8 @@ import type {
   SquatResult,
 } from "../types/result";
 import { better, callFor, headline, keyMoment } from "./calls";
+import { measureOf, pointToMark } from "./measures";
+import { curve, phases } from "./phases";
 import { ghostAt, ghostOf } from "./ghost";
 import { Results } from "./Results";
 import { lineAt, type PoseTrack, steadied, videoTime } from "./track";
@@ -81,10 +83,27 @@ const deadlift: DeadliftResult = {
   no_lockout: [{ start_s: 3, end_s: 6.5 }],
 };
 
+const pull: DeadliftRep = {
+  n: 1,
+  start_s: 1,
+  lockout_s: 2,
+  end_s: 3,
+  pull_s: 1,
+  lower_s: 1,
+  torso_angle_liftoff_deg: 50,
+  torso_angle_change_early_deg: 0,
+  bar_drift: 0,
+  pull_slowdown_pct: 0,
+  confidence: 0.9,
+  view_width_ratio: 0.1,
+  flags: [],
+};
+
 const track: PoseTrack = {
   fps: 10,
   times: Array.from({ length: 100 }, (_, i) => i / 10),
   lines: [],
+  movement: [],
   width: 100,
   height: 100,
 };
@@ -108,12 +127,13 @@ it("does not call a rep at the depth limit a fault or clean, whichever side it l
 it("does not say there are no faults when a depth is in doubt", () => {
   const page = text(squat([rep(1), rep(2, { depth_at_limit: true })]));
   expect(headline(squat([rep(1), rep(2, { depth_at_limit: true })])).kind).toBe("limit");
-  expect(page.match(/No faults/g)).toHaveLength(1); // rep 1
+  expect(page).not.toContain("No faults");
+  expect(page.match(/Good/g)).toHaveLength(1); // rep 1
 });
 
 it("still names a firm fault on a rep whose depth is in doubt", () => {
   const both = rep(1, { depth_at_limit: true, flags: ["torso_lean"] });
-  expect(text(squat([both]))).toContain("Torso lean · Depth at the limit");
+  expect(text(squat([both]))).toMatch(/Torso lean\..*Depth at the limit\./);
 });
 
 it("gives no verdict on a rep that could not be judged", () => {
@@ -164,21 +184,6 @@ it("shows an attempt without lockout, and does not blame the filming for it", ()
 });
 
 it("goes to the bottom, or in a deadlift to the lockout or the liftoff its fault is about", () => {
-  const pull: DeadliftRep = {
-    n: 1,
-    start_s: 1,
-    lockout_s: 2,
-    end_s: 3,
-    pull_s: 1,
-    lower_s: 1,
-    torso_angle_liftoff_deg: 50,
-    torso_angle_change_early_deg: 0,
-    bar_drift: 0,
-    pull_slowdown_pct: 0,
-    confidence: 0.9,
-    view_width_ratio: 0.1,
-    flags: [],
-  };
   expect(keyMoment(rep(4))).toBe(5);
   expect(keyMoment(pull)).toBe(2);
   expect(keyMoment({ ...pull, flags: ["hips_rise_first"] })).toBe(1);
@@ -344,4 +349,93 @@ it("has every cue of the rules in Spanish", () => {
   );
   expect(cues.length).toBeGreaterThan(0);
   expect(cues.filter((cue) => COPY.es.review.cue(cue) === cue)).toEqual([]);
+});
+
+it("cuts a deadlift in up, top and down, and a bench at the chest", () => {
+  const held: DeadliftRep = { ...pull, lockout_hold_s: 0.4 };
+  expect(phases(held).map(({ kind, end_s }) => [kind, end_s])).toEqual([
+    ["up", 2],
+    ["hold", 2.4],
+    ["down", 3],
+  ]);
+  expect(phases(press(1)).map(({ kind }) => kind)).toEqual(["down", "hold", "up"]);
+  // The core's own seconds: its pause counts the last frame too.
+  const touch = { ...press(1), bottom_pause_s: 0.17 };
+  expect(phases(touch)[1]?.seconds).toBe(0.17);
+  expect(phases(held)[2]?.seconds).toBeCloseTo(held.lower_s - 0.4);
+  expect(phases(rep(1)).map(({ kind, end_s }) => [kind, end_s])).toEqual([
+    ["down", 2],
+    ["up", 3],
+  ]);
+});
+
+it("cuts the curve where the lifter was not seen", () => {
+  const seen: PoseTrack["lines"][number] = [[0, 0]];
+  const gap: PoseTrack = {
+    ...track,
+    lines: [seen, seen, null, seen, seen],
+    movement: [0, 1, 2, 3, 4],
+  };
+  expect(curve(gap, 0, 4)).toEqual([
+    [
+      [0, 0],
+      [0.1, 1],
+    ],
+    [
+      [0.3, 3],
+      [0.4, 4],
+    ],
+  ]);
+});
+
+const drift = (bar_drift: number): DeadliftResult => ({
+  ...deadlift,
+  reps: [{ ...pull, bar_drift, flags: ["bar_drift"] }],
+  feedback: [
+    { flag: "bar_drift", reps: [1], worst: bar_drift, limit: 0.25, unit: "thigh", cue: null },
+  ],
+});
+
+it("says what a fault is based on, and when it is too close to call", () => {
+  const said = (result: DeadliftResult | SquatResult, fault: "bar_drift" | "shallow_depth") => {
+    const [first] = result.reps;
+    return first && measureOf(result, first, fault, COPY.es.review);
+  };
+  expect(said(drift(0.404), "bar_drift")).toEqual({
+    text: "La barra se alejó: 40.4% del muslo (límite 25%).",
+    close: false,
+  });
+  expect(said(drift(0.26), "bar_drift")?.close).toBe(true);
+  const barely = { ...shallow, depth_margin: -0.004, depth_at_limit: true };
+  expect(said(squat([rep(1, barely)], [1]), "shallow_depth")).toEqual({
+    text: "Cadera por debajo de la rodilla: -0.4% del muslo (límite 0%).",
+    close: true,
+  });
+});
+
+it("marks the joint of the main fix, and none on a rep that was not judged", () => {
+  const both: DeadliftRep = { ...pull, flags: ["hips_rise_first", "bar_drift"] };
+  const [wrist, hip] = [0, 3];
+  expect(pointToMark(drift(0.4), both)).toBe(wrist);
+  expect(pointToMark({ ...drift(0.4), feedback: [] }, both)).toBe(hip);
+  expect(pointToMark(squat([]), rep(1))).toBeNull();
+  expect(pointToMark(squat([]), rep(1, { flags: ["low_confidence", "shallow_depth"] }))).toBeNull();
+});
+
+it("gives each rep one of three states, with the reason of an unsure one", () => {
+  const shown = text(
+    squat(
+      [
+        rep(1),
+        rep(2, shallow),
+        rep(3, unseen),
+        rep(4, { depth_at_limit: true, depth_margin: 0.01 }),
+      ],
+      [2],
+    ),
+  );
+  for (const words of ["Good", "To correct", "Not judged: the body is hard to see"])
+    expect(shown).toContain(words);
+  expect(shown.match(/Not reliable/g)).toHaveLength(2);
+  expect(shown).toContain("Depth at the limit.");
 });

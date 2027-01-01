@@ -254,8 +254,22 @@
           "type": "number"
         },
         "lower_s": {
+          "description": "Lockout to the bar back on the floor, with the time held at the top.",
           "title": "Lower S",
           "type": "number"
+        },
+        "lockout_hold_s": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The part of `lower_s` the bar stays at the top before it comes down. Absent before 0.4.0.",
+          "title": "Lockout Hold S"
         },
         "torso_angle_liftoff_deg": {
           "description": "Shoulder-hip vector against the vertical, at liftoff.",

@@ -75,7 +75,7 @@ for (const follows of [true, false])
     await page.getByRole("button", { name: "squat" }).click();
     await choose(page, CLIP);
 
-    const rep = page.getByRole("listitem").getByRole("button").nth(1);
+    const rep = page.locator("tbody").getByRole("button").nth(1);
     const again = page.getByRole("button", { name: "Try another way" });
     await expect(rep.or(again)).toBeVisible({ timeout: 80_000 });
     if (await again.isVisible()) await again.click(); // a test machine may have no GPU
@@ -93,12 +93,14 @@ for (const follows of [true, false])
         })),
       )
       .toEqual({ stopped: true, frame: 28 });
+    const skeleton = page.getByRole("region", { name: "Video" }).locator("polyline");
     // From shoulder to ankle, each with the hip at its lowest: the clean rep where the shallow one stands.
-    const [ghost, lifter] = [page.locator("polyline").first(), page.locator("polyline").last()];
+    const [ghost, lifter] = [skeleton.first(), skeleton.last()];
     await expect(lifter).toHaveAttribute("points", /^34.8,17.9 32.5,30.9 36,34 34,44$/);
     await expect(ghost).toHaveAttribute("points", /^34.09\d*,22.5 30.2\d*,35.5 36,34 34,44$/);
+    await expect(page.locator("circle.stroke-red-light")).toHaveAttribute("cx", "32.5"); // the hip
     await page.getByRole("button", { name: "Ghost: rep 1" }).click();
-    await expect(page.locator("polyline")).toHaveCount(2); // the line and its dark edge
+    await expect(skeleton).toHaveCount(2); // the line and its dark edge
   });
 
 test("a file that is not a video says so, and another one can be chosen", async ({ page }) => {

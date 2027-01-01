@@ -115,7 +115,14 @@ export type LockoutS = number;
  */
 export type EndS1 = number;
 export type PullS = number;
+/**
+ * Lockout to the bar back on the floor, with the time held at the top.
+ */
 export type LowerS = number;
+/**
+ * The part of `lower_s` the bar stays at the top before it comes down. Absent before 0.4.0.
+ */
+export type LockoutHoldS = number | null;
 /**
  * Shoulder-hip vector against the vertical, at liftoff.
  */
@@ -291,6 +298,7 @@ export interface DeadliftRep {
   end_s: EndS1;
   pull_s: PullS;
   lower_s: LowerS;
+  lockout_hold_s?: LockoutHoldS;
   torso_angle_liftoff_deg: TorsoAngleLiftoffDeg;
   torso_angle_change_early_deg: TorsoAngleChangeEarlyDeg;
   bar_drift: BarDrift;

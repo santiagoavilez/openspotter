@@ -2,6 +2,7 @@ import numpy as np
 import pytest
 
 from openspotter.analysis import analyze
+from openspotter.lifts.deadlift import _leaves_top
 from openspotter.models import DeadliftRep, DeadliftResult
 from openspotter.pose.base import FramePose, PoseSequence
 from openspotter.rules import DeadliftRules, default_rules_path, load_rules
@@ -223,6 +224,24 @@ def test_slow_camera_drift_does_not_lose_the_first_pull():
     assert result.summary.reps == 3
 
 
+def test_the_time_at_the_top_is_told_apart_from_the_lowering():
+    short, long = run(reps=1).reps[0], run(reps=1, top_s=2.0).reps[0]
+    assert short.lockout_hold_s is not None and long.lockout_hold_s is not None
+    assert long.lockout_hold_s - short.lockout_hold_s == pytest.approx(1.5, abs=0.05)
+    assert long.lower_s - long.lockout_hold_s == pytest.approx(
+        short.lower_s - short.lockout_hold_s, abs=0.05
+    )
+    # The way down takes 1 s, and counts from where the bar has come down a tenth.
+    assert long.lower_s - long.lockout_hold_s == pytest.approx(0.7, abs=0.1)
+
+
+def test_coming_down_is_not_time_at_the_top_when_the_torso_locks_out_early():
+    fps, lock = 30, 10
+    bar_rise = np.concatenate([np.linspace(0, 1, 31), np.ones(30), np.linspace(1, 0, 31)])
+    # Lockout at a third of the height: the top still ends a tenth of the way down.
+    assert _leaves_top(bar_rise, lock, len(bar_rise) - 1) == pytest.approx(64, abs=fps * 0.1)
+
+
 def test_wrist_jump_when_the_lowering_starts_does_not_move_the_lockout():
     # On real clips the wrist landmark jumps about 0.2 thigh lengths up on the last frame at the
     # top, and how far depends on the CPU. Taking the highest bar frame as lockout followed that
@@ -244,3 +263,4 @@ def test_wrist_jump_when_the_lowering_starts_does_not_move_the_lockout():
     assert isinstance(jump, DeadliftResult)
     assert jump.reps[0].lockout_s == clean.reps[0].lockout_s
     assert jump.reps[0].pull_s == clean.reps[0].pull_s
+    assert jump.reps[0].lockout_hold_s == pytest.approx(clean.reps[0].lockout_hold_s, abs=0.04)

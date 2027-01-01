@@ -2,6 +2,7 @@
 import type { ResultV1 } from "../types/result";
 import type { Analysis } from "./analyze";
 import { callFor, type Rep } from "./calls";
+import { phases } from "./phases";
 import { frameAt, frameOf, type Point } from "./track";
 
 const hasFault = (rep: Rep) => callFor(rep).light === "fault";
@@ -16,13 +17,8 @@ export function ghostOf({ reps, reference_rep }: ResultV1): Ghost {
   return rep ? { kind: "rep", rep } : { kind: "no-clean-rep" };
 }
 
-/** The moments that divide a rep, the same number for every rep of a lift. The bench has two at the chest:
- * how long the bar pauses there changes from rep to rep. */
-function moments(rep: Rep): number[] {
-  if ("bottom_pause_s" in rep)
-    return [rep.start_s, rep.start_s + rep.descent_s, rep.end_s - rep.ascent_s, rep.end_s];
-  return [rep.start_s, "bottom_s" in rep ? rep.bottom_s : rep.lockout_s, rep.end_s];
-}
+/** The moments that divide a rep: how long it pauses at the chest or at the top changes from rep to rep. */
+const moments = (rep: Rep) => [rep.start_s, ...phases(rep).map(({ end_s }) => end_s)];
 
 /** Where a frame falls in `from`, carried over to the same place in `to`. */
 function carry(frame: number, from: number[], to: number[]): number {
