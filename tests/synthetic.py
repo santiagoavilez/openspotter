@@ -102,9 +102,11 @@ def deadlift_sequence(
     camera_drift: float = 0.0,
     hips_shoot: float = 0.0,
     touch_and_go: bool = False,
+    top_s: float = 0.5,
 ) -> PoseSequence:
     """`hips_shoot`: degrees the torso drops in the last 0.3 s before the bar moves, recovered by
     the first quarter of the pull. `touch_and_go`: no time on the floor between reps.
+    `top_s`: how long every rep is held at the top.
     `creep`: slow wrist rise (bar progress) during the setup, over 1 s, before liftoff.
     `failed_at`: one more attempt that stalls at this bar progress and goes back down.
     `camera_drift`: the camera tilts so every point sinks this many thigh lengths, linearly over
@@ -116,7 +118,7 @@ def deadlift_sequence(
     for _ in range(reps):
         progress += [] if touch_and_go else setup
         pulls.append(len(progress))
-        progress += pull + [1.0] * int(fps / 2) + pull[::-1]
+        progress += pull + [1.0] * int(fps * top_s) + pull[::-1]
         progress += [] if touch_and_go else [0.0] * int(fps)
     if failed_at is not None:
         stall = [failed_at * q for q in pull]

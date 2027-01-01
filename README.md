@@ -163,6 +163,7 @@ landmark jumps up when the lowering starts, by an amount that changes with the C
 | `torso_angle_change_early_deg` | the most the torso tilts forward past the posture the lifter had settled in, from half a second before liftoff to the first 30% of the bar rise (smoothed over 0.2 s). 0 when it only comes up, large when the hips rise before the bar (`hips_rise_first` above 8°) |
 | `bar_drift` | the farthest the wrist goes away from the lifter during the pull, from liftoff, in thigh lengths; 0 when it only comes closer (`bar_drift` above 0.25) |
 | `pull_s`, `lower_s`, `pull_slowdown_pct` | tempo and a fatigue proxy |
+| `lockout_hold_s` | the part of `lower_s` the bar stays at the top, until it comes down a tenth of its height there |
 
 Both limits are drafts in `rules/deadlift.yaml`. Dropping the hips and bringing them
 back to where they were as the pull starts is settling, not a fault.

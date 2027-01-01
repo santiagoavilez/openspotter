@@ -1,8 +1,11 @@
 """Back squat, side view."""
 
+import numpy as np
+
 from openspotter import __version__
 from openspotter.lifts.common import (
     Measure,
+    Tracks,
     fastest_judged,
     feedback,
     finite,
@@ -26,11 +29,17 @@ from openspotter.reps import DetectionConfig, detect_reps, excursion_signal
 from openspotter.rules import SquatRules
 
 
-def analyze(seq: PoseSequence, rules: SquatRules, cfg: DetectionConfig) -> SquatResult:
+def follow(seq: PoseSequence, cfg: DetectionConfig) -> tuple[Tracks, np.ndarray]:
+    """The joints, and how far the hip has come down in each frame."""
     t = prepare(seq, CORE_JOINTS)
+    return t, excursion_signal(t.joints["hip"][:, 1], t.scale, seq.fps, cfg)
+
+
+def analyze(seq: PoseSequence, rules: SquatRules, cfg: DetectionConfig) -> SquatResult:
+    t, excursion = follow(seq, cfg)
     shoulder, hip, knee, ankle = (t.joints[j] for j in CORE_JOINTS)
     fps = seq.fps
-    windows = detect_reps(excursion_signal(hip[:, 1], t.scale, fps, cfg), fps, cfg)
+    windows = detect_reps(excursion, fps, cfg)
     quality = [rep_quality(t, w.start, w.end) for w in windows]
     margins = [depth_margin(hip[w.peak], knee[w.peak], t.scale) for w in windows]
     knee_angles = [angle_deg(hip[w.peak], knee[w.peak], ankle[w.peak]) for w in windows]

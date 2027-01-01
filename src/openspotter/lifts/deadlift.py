@@ -5,6 +5,7 @@ import numpy as np
 from openspotter import __version__
 from openspotter.lifts.common import (
     Measure,
+    Tracks,
     fastest_judged,
     feedback,
     finite,
@@ -56,6 +57,7 @@ LOCKOUT_MAX_TORSO_DEG = 30.0
 # most upright angle in the rep. Not the highest bar frame: the wrist landmark jumps up when the
 # lowering starts, and that jump differs between CPUs (it moved lockouts by over 1 s).
 LOCKOUT_TORSO_MARGIN_DEG = 10.0
+AT_TOP = 0.9  # the lowering starts when the bar leaves this fraction of its height at the top
 
 
 def _chest_drop(
@@ -75,12 +77,25 @@ def _chest_drop(
     return max(0.0, float(start.max() - settled.max())) if start.size else 0.0
 
 
-def analyze(seq: PoseSequence, rules: DeadliftRules, cfg: DetectionConfig) -> DeadliftResult:
+def _leaves_top(bar_rise: np.ndarray, lock: int, end: int) -> int:
+    """Last frame at the top. Against the median height up there: the wrist landmark jumps when the
+    lowering starts, so the highest frame is not a reference."""
+    after = bar_rise[lock : end + 1]
+    top = float(np.median(after[after >= after[0]]))
+    return lock + int(np.flatnonzero(after >= AT_TOP * top)[-1])
+
+
+def follow(seq: PoseSequence, cfg: DetectionConfig) -> tuple[Tracks, np.ndarray]:
+    """The joints, and how far the bar is over the floor in each frame."""
     t = prepare(seq, JOINTS)
+    return t, excursion_signal(t.joints["wrist"][:, 1], t.scale, seq.fps, cfg, downward=False)
+
+
+def analyze(seq: PoseSequence, rules: DeadliftRules, cfg: DetectionConfig) -> DeadliftResult:
+    t, bar_rise = follow(seq, cfg)
     shoulder, hip, wrist = t.joints["shoulder"], t.joints["hip"], t.joints["wrist"]
     fps = seq.fps
     window = round(cfg.smooth_s * fps)
-    bar_rise = excursion_signal(wrist[:, 1], t.scale, fps, cfg, downward=False)
     bar_x = moving_average(wrist[:, 0], window)
     # np.gradient needs two samples; a one-frame clip has no motion (and no reps).
     bar_speed = np.gradient(bar_rise) * fps if len(bar_rise) > 1 else np.zeros_like(bar_rise)
@@ -134,6 +149,7 @@ def analyze(seq: PoseSequence, rules: DeadliftRules, cfg: DetectionConfig) -> De
             end_s=round(w.end / fps, 2),
             pull_s=round(pull_s, 2),
             lower_s=round((w.end - lock) / fps, 2),
+            lockout_hold_s=round((_leaves_top(bar_rise, lock, w.end) - lock) / fps, 2),
             torso_angle_liftoff_deg=round(torso_liftoff, 1),
             torso_angle_change_early_deg=round(torso_change, 1),
             bar_drift=round(drift, 3),
