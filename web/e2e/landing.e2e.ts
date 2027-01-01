@@ -38,7 +38,7 @@ test("the demo has its result ready and its clip, from the page's own host", asy
 
   const demo = page.getByRole("region", { name: "Example with a real deadlift" });
   await expect(demo.getByRole("heading", { name: "Hips first" })).toBeVisible();
-  await expect(demo.getByRole("listitem")).toHaveCount(2);
+  await expect(demo.locator("tbody")).toHaveCount(2);
   await expect(demo.locator("polyline")).not.toHaveCount(0);
   expect(requests.filter((url) => !url.startsWith(baseURL ?? ""))).toEqual([]);
   expect(requests.filter((url) => /\.(wasm|task|whl)$/.test(url))).toEqual([]);
@@ -46,7 +46,7 @@ test("the demo has its result ready and its clip, from the page's own host", asy
 });
 
 // Playwright's Chromium has no H.264, so the gray clip stands in for the demo's.
-test("tapping a rep of the demo takes the video there, and space still scrolls", async ({
+test("tapping a rep or the curve of the demo takes the video there, and space still scrolls", async ({
   page,
 }) => {
   await page.route(DEMO, (route) =>
@@ -58,10 +58,22 @@ test("tapping a rep of the demo takes the video there, and space still scrolls",
   );
   await page.goto("/");
   await expect(page.getByRole("button", { name: "Play" })).toBeEnabled();
-  await page.getByRole("listitem").getByRole("button").first().click();
+  await page.locator("tbody").getByRole("button").first().click();
   await expect
     .poll(() => page.locator("video").evaluate((el: HTMLVideoElement) => el.currentTime))
     .toBeCloseTo(2.91, 1);
+  const mark = page.locator("circle.stroke-red-light");
+  await expect(mark).toHaveCount(0); // rep 1 had no fault
+  // A tenth of the curve. The gray clip lasts 4 s, less than the demo's.
+  const curve = page.getByRole("img", { name: /^Height through the clip/ });
+  await curve.evaluate((el) => {
+    el.scrollIntoView({ block: "end" });
+  });
+  const box = await curve.boundingBox();
+  await curve.click({ position: { x: (box?.width ?? 0) * 0.1, y: 20 } });
+  await expect
+    .poll(() => page.locator("video").evaluate((el: HTMLVideoElement) => el.currentTime))
+    .toBeCloseTo(1.42, 1);
   await page.locator("body").press("Space");
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
   await expect(page.getByRole("button", { name: "Play" })).toBeVisible();

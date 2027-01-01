@@ -9,6 +9,8 @@ export interface PoseTrack {
   times: number[];
   /** The line to draw on each frame, from end to end, or null where the lifter was not seen. */
   lines: (Point[] | null)[];
+  /** How far the hip (squat) or the bar is from its rest position on each frame, in body lengths. */
+  movement: number[];
   /** The size of the picture the points are measured on. */
   width: number;
   height: number;

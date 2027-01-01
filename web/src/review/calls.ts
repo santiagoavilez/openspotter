@@ -1,6 +1,6 @@
 // What the review says about a result: which light each rep gets and what goes first. No React here.
 import type { Light } from "../components/RepLight";
-import type { Fault, GateFlag } from "../labels";
+import type { GateFlag, MeasuredFault } from "../labels";
 import type { FeedbackItem, ResultV1 } from "../types/result";
 import type { Analysis } from "./analyze";
 
@@ -10,22 +10,23 @@ export interface Call {
   light: Light;
   /** Why the rep cannot be judged. Empty when it can. */
   gates: GateFlag[];
-  faults: Fault[];
+  faults: MeasuredFault[];
 }
 
-const isGate = (flag: Fault | GateFlag): flag is GateFlag =>
+const isGate = (flag: MeasuredFault | GateFlag): flag is GateFlag =>
   flag === "low_confidence" || flag === "wrong_view";
 
 /** The depth is too close to its limit for a firm call, whichever side it landed on. */
 export const depthAtLimit = (rep: Rep) => "depth_at_limit" in rep && rep.depth_at_limit === true;
 
 /** Whether the rep's fault could be on the other side of its limit. */
-const isDoubtful = (rep: Rep, fault: Fault) => fault === "shallow_depth" && depthAtLimit(rep);
+export const isDoubtful = (rep: Rep, fault: MeasuredFault) =>
+  fault === "shallow_depth" && depthAtLimit(rep);
 
 export function callFor(rep: Rep): Call {
-  const flags: (Fault | GateFlag)[] = rep.flags;
+  const flags: (MeasuredFault | GateFlag)[] = rep.flags;
   const gates = flags.filter(isGate);
-  const faults = flags.filter((flag) => !isGate(flag));
+  const faults = flags.filter((flag): flag is MeasuredFault => !isGate(flag));
   if (gates.length > 0) return { light: "unjudged", gates, faults };
   if (faults.some((fault) => !isDoubtful(rep, fault))) return { light: "fault", gates, faults };
   return { light: depthAtLimit(rep) ? "limit" : "clean", gates, faults };

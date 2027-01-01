@@ -15,6 +15,10 @@
   --color-chalk: #f4eee1;
   --color-red-light: #e63a2e;
   --color-plate: #f5b81c;
+  /* The phases of a rep. Told apart with any color vision on the stand, and always named. */
+  --color-up: #3987e5;
+  --color-hold: #c98500;
+  --color-down: #d55181;
   --animate-light: light 0.45s ease-out both;
   @keyframes light {
     0% {

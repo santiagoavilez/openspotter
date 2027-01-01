@@ -4,9 +4,11 @@ import { useCopy } from "../language";
 import type { Analysis } from "./analyze";
 import { callFor, keyMoment, type Rep } from "./calls";
 import { type Ghost, ghostOf } from "./ghost";
-import { RepList } from "./RepList";
+import { Movement } from "./Movement";
+import { RepTable } from "./RepTable";
 import { Skeleton } from "./Skeleton";
-import { spanText, videoTime } from "./track";
+import { videoTime } from "./track";
+import { useFrameTime } from "./useFrameTime";
 
 /** The clip with the skeleton over it and its reps. Tapping one goes to the moment worth looking at. */
 export function ClipReview({
@@ -19,9 +21,10 @@ export function ClipReview({
   shortcuts?: boolean;
 }) {
   const { result, track } = analysis;
-  const { faults, verdict } = useCopy();
+  const { verdict } = useCopy();
   const player = useRef<PlayerControls>(null);
   const [selected, setSelected] = useState<number | null>(null);
+  const time = useFrameTime(player);
   const reps: Rep[] = result.reps;
   const marks = reps.map((rep) => {
     const time = videoTime(track, keyMoment(rep));
@@ -41,17 +44,25 @@ export function ClipReview({
         selected={selected}
         shortcuts={shortcuts}
         onSelect={select}
-        overlay={(video) => <Skeleton video={video} analysis={analysis} />}
+        overlay={
+          <Skeleton
+            analysis={analysis}
+            time={time}
+            selected={selected === null ? null : (reps[selected] ?? null)}
+          />
+        }
       />
       <GhostNote ghost={ghostOf(result)} />
       {reps.length > 0 && (
-        <RepList
-          reps={reps}
-          texts={faults[result.lift]}
-          span={(rep) => spanText(track, rep)}
-          selected={selected}
-          onSelect={select}
-        />
+        <>
+          <Movement
+            analysis={analysis}
+            time={time}
+            selected={selected}
+            onSeek={(to) => player.current?.stopAt(to)}
+          />
+          <RepTable result={result} track={track} selected={selected} onSelect={select} />
+        </>
       )}
     </div>
   );

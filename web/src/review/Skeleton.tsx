@@ -1,56 +1,35 @@
-import { type ReactNode, type RefObject, useEffect, useMemo, useState } from "react";
+import { type ReactNode, useMemo, useState } from "react";
 import { useCopy } from "../language";
 import type { Analysis } from "./analyze";
+import type { Rep } from "./calls";
 import { ghostAt, ghostOf } from "./ghost";
-import { lineAt, steadied } from "./track";
-
-/** The time of the frame on screen. `currentTime` runs ahead of it, and the line would too. */
-function useFrameTime(video: RefObject<HTMLVideoElement | null>): number {
-  const [time, setTime] = useState(0);
-  useEffect(() => {
-    const el = video.current;
-    if (!el) return;
-    // Firefox before 132 has no frame callbacks: there the line can run a little ahead while playing.
-    if (!("requestVideoFrameCallback" in HTMLVideoElement.prototype)) {
-      let id = requestAnimationFrame(function tick() {
-        setTime(el.currentTime);
-        id = requestAnimationFrame(tick);
-      });
-      return () => cancelAnimationFrame(id);
-    }
-    let id = el.requestVideoFrameCallback(function onFrame(_now, { mediaTime }) {
-      setTime(mediaTime);
-      id = el.requestVideoFrameCallback(onFrame);
-    });
-    // Firefox gives no callback for a jump that interrupts playback.
-    const onSeeked = () => setTime(el.currentTime);
-    el.addEventListener("seeked", onSeeked);
-    return () => {
-      el.cancelVideoFrameCallback(id);
-      el.removeEventListener("seeked", onSeeked);
-    };
-  }, [video]);
-  return time;
-}
+import { pointToMark } from "./measures";
+import { frameAt, frameOf, lineAt, steadied } from "./track";
 
 /** The lifter's skeleton over the video, or on its own with the picture hidden, and the clean rep's as a
  * ghost under it. */
 export function Skeleton({
-  video,
   analysis,
+  time,
+  selected,
 }: {
-  video: RefObject<HTMLVideoElement | null>;
   analysis: Analysis;
+  /** The second of the video on screen. */
+  time: number;
+  /** The rep whose fault is marked on the body while it lasts. */
+  selected: Rep | null;
 }) {
   const t = useCopy().review;
   const [alone, setAlone] = useState(false);
   const [haunted, setHaunted] = useState(true);
-  const time = useFrameTime(video);
   const drawn = useMemo(() => ({ ...analysis, track: steadied(analysis.track) }), [analysis]);
   const line = lineAt(drawn.track, time);
   const ghost = ghostOf(analysis.result);
   const ghostLine = haunted ? ghostAt(drawn, time) : null;
   const { width, height } = analysis.track;
+  const marked =
+    selected && isDuring(analysis, selected, time) ? pointToMark(analysis.result, selected) : null;
+  const spot = marked === null ? null : line?.[marked];
   const size = Math.max(width, height) / 300;
   return (
     <>
@@ -95,6 +74,15 @@ export function Skeleton({
             ))}
           </>
         )}
+        {spot && (
+          <circle
+            cx={spot[0]}
+            cy={spot[1]}
+            r={size * 6}
+            strokeWidth={size * 1.5}
+            className="fill-none stroke-red-light"
+          />
+        )}
       </svg>
       <div className="absolute inset-x-2 top-2 flex flex-wrap justify-end gap-2">
         {ghost.kind === "rep" && (
@@ -108,6 +96,11 @@ export function Skeleton({
       </div>
     </>
   );
+}
+
+function isDuring({ track }: Analysis, { start_s, end_s }: Rep, time: number) {
+  const frame = frameAt(track, time);
+  return frameOf(track, start_s) <= frame && frame <= frameOf(track, end_s);
 }
 
 function Toggle({
