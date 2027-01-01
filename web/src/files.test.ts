@@ -51,3 +51,8 @@ it("tells apart two videos with the same name, even with the same size", async (
     expect(await id(`${long.slice(0, at)}b${long.slice(at + 1)}`)).not.toBe(await id(long));
   }
 });
+
+it("keeps the id of a clip as it was: the labels saved in the browser are found by it", async () => {
+  const { clips } = await pickClips([file("x.mp4", "abc")]);
+  expect(clips[0]?.id).toBe("x.mp4|3|91523c5b");
+});
