@@ -1,6 +1,7 @@
 // What the review says about a result: which light each rep gets and what goes first. No React here.
 import type { Light } from "../components/RepLight";
-import type { GateFlag, MeasuredFault } from "../labels";
+import type { Copy } from "../copy";
+import type { Fault, FaultCopy, GateFlag, Lift, MeasuredFault } from "../labels";
 import type { FeedbackItem, ResultV1 } from "../types/result";
 import type { Analysis } from "./analyze";
 
@@ -70,6 +71,23 @@ export function headline(result: ResultV1): Headline {
   const judged = judgedReps(result);
   if (judged === 0) return { kind: "unjudged" };
   return { kind: reps.some(depthAtLimit) ? "limit" : "clean", judged };
+}
+
+/** What a headline says in a few words: for a fix, the name of its fault. */
+export function headlineText(lead: Headline, lift: Lift, { review: t, faults }: Copy): string {
+  const texts: Partial<Record<Fault, FaultCopy>> = faults[lift];
+  switch (lead.kind) {
+    case "fix":
+      return texts[lead.item.flag]?.name ?? t.fix;
+    case "limit":
+      return t.depthAtLimit;
+    case "clean":
+      return t.noFaults;
+    case "unjudged":
+      return t.unjudged;
+    case "empty":
+      return t.empty;
+  }
 }
 
 /** Something was not seen well. An attempt without lockout was seen: filming it again fixes nothing. */

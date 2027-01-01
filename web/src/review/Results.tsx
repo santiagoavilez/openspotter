@@ -2,11 +2,12 @@ import { type ReactNode } from "react";
 import { useCopy } from "../language";
 import type { ResultV1 } from "../types/result";
 import type { Analysis } from "./analyze";
-import { headline, wasHardToSee } from "./calls";
+import { headline, headlineText, wasHardToSee } from "./calls";
 import { ClipReview } from "./ClipReview";
 import { CopyResult } from "./CopyResult";
 import { HowToFilm } from "./HowToFilm";
 import { MainFix } from "./MainFix";
+import { RepsAlone } from "./RepsAlone";
 import { ends, type PoseTrack, spanText } from "./track";
 
 /** Draws an analysis next to its clip, wherever it was computed. `children` go under the headline. */
@@ -16,7 +17,8 @@ export function Results({
   children,
 }: {
   analysis: Analysis;
-  file: File;
+  /** Null when the clip is not at hand: a saved analysis does not keep it. */
+  file: File | null;
   children?: ReactNode;
 }) {
   const { result, track } = analysis;
@@ -26,7 +28,7 @@ export function Results({
       <Lead result={result} />
       <Missing result={result} track={track} />
       {children}
-      <ClipReview analysis={analysis} source={file} />
+      {file ? <ClipReview analysis={analysis} source={file} /> : <RepsAlone analysis={analysis} />}
       <CopyResult result={result} from={ends(track).first} />
       {wasHardToSee(result) && <HowToFilm lift={result.lift} />}
       {result.rules.status === "draft" && <p className="text-sm text-dust">{t.draft}</p>}
@@ -50,24 +52,17 @@ function Title({ children }: { children: ReactNode }) {
 }
 
 function Lead({ result }: { result: ResultV1 }) {
-  const t = useCopy().review;
+  const copy = useCopy();
   const lead = headline(result);
-  switch (lead.kind) {
-    case "empty":
-      return <Title>{t.empty}</Title>;
-    case "unjudged":
-      return <Title>{t.unjudged}</Title>;
-    case "limit":
-    case "clean":
-      return (
-        <section className="grid gap-3">
-          <Title>{lead.kind === "limit" ? t.depthAtLimit : t.noFaults}</Title>
-          <p className="text-dust">{t.judged(lead.judged, result.reps.length)}</p>
-        </section>
-      );
-    case "fix":
-      return <MainFix {...lead} lift={result.lift} Title={Title} />;
-  }
+  if (lead.kind === "fix") return <MainFix {...lead} lift={result.lift} Title={Title} />;
+  return (
+    <section className="grid gap-3">
+      <Title>{headlineText(lead, result.lift, copy)}</Title>
+      {"judged" in lead && (
+        <p className="text-dust">{copy.review.judged(lead.judged, result.reps.length)}</p>
+      )}
+    </section>
+  );
 }
 
 /** The stretches the reps do not cover: never left out without a word. */

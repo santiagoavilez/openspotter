@@ -22,6 +22,8 @@
   hip or the bar follows the video, and touching it goes there.
 - The review page copies the result: a note of up to 140 characters to paste on the set in openGym, the same
   one the exporter writes, and a prompt for Claude with the measured numbers and no pictures.
+- The review page saves each analysis in the browser, without its video (ADR 0012): open it again from the
+  first screen, choose its video to see the skeleton over it, or delete it.
 - `lockout_hold_s` in each deadlift rep (`openspotter.result.v1`, new field): the time held at the top, which
   `lower_s` includes.
 - `reference_rep` in every result (`openspotter.result.v1`, new field): the clean rep to compare the ones
