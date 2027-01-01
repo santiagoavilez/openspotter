@@ -4,15 +4,15 @@ import type { Lift } from "../labels";
 import { useCopy } from "../language";
 import { HowToFilm } from "./HowToFilm";
 
-/** Lift first, because each one is filmed from its own place; choosing the video starts it. */
+/** Lift first, because each one is filmed from its own place. */
 export function Setup({
   lift,
   onLift,
-  onStart,
+  onChoose,
 }: {
   lift: Lift | null;
   onLift: (lift: Lift) => void;
-  onStart: (file: File, lift: Lift) => void;
+  onChoose: (file: File, lift: Lift) => void;
 }) {
   const t = useCopy().review;
   return (
@@ -28,7 +28,7 @@ export function Setup({
             multiple={false}
             className="btn-main py-3 text-center text-lg"
             onPick={([file]) => {
-              if (file) onStart(file, lift);
+              if (file) onChoose(file, lift);
             }}
           >
             {t.choose}

@@ -50,6 +50,9 @@ DETECTION = DetectionConfig(top_band=0.2, turn_band=0.3, enter=0.3, min_travel=0
 # A frame whose hips are farther than this (torso lengths) from where they lie for most of the
 # set is not the lifter on the bench: someone else in the frame, or the camera moving.
 MAX_HIP_SHIFT = 0.75
+# A torso turned more than this from where it points for most of the set is not lying on the bench.
+# Real reps measured up to 11 degrees; sitting up before the set, 40 to 55.
+MAX_TORSO_TURN_DEG = 30.0
 # The bar is "paused" while it stays this close (torso lengths) to its lowest point.
 PAUSE_BAND = 0.05
 # At least this share of a rep's travel must come from frames that show the lifter; the rest is
@@ -64,9 +67,9 @@ def _mid(f: FramePose, joint: str) -> np.ndarray:
 
 
 def steady_lifter(seq: PoseSequence) -> PoseSequence:
-    """Drop the frames that cannot be the lifter lying on the bench: a skeleton mirrored head to
-    feet (its torso points the other way) or hips away from the bench. Dropped frames are
-    interpolated and lower the confidence of the rep they fall in."""
+    """Drop the frames that cannot be the lifter lying on the bench: a torso turned another way
+    (sitting up, or a skeleton mirrored head to feet) or hips away from the bench. Dropped frames
+    are interpolated and lower the confidence of the rep they fall in."""
     found = [f for f in seq.frames if f]
     if not found:
         return seq
@@ -75,10 +78,13 @@ def steady_lifter(seq: PoseSequence) -> PoseSequence:
     direction = np.nanmedian(torso, axis=0)
     bench = np.nanmedian([_mid(f, "hip") for f in found], axis=0)
     limit = MAX_HIP_SHIFT * float(np.nanmedian(np.linalg.norm(torso, axis=1)))
+    closest = np.cos(np.radians(MAX_TORSO_TURN_DEG)) * float(np.linalg.norm(direction))
 
     def lifter(f: FramePose) -> bool:
-        pointing = float(np.dot(_mid(f, "shoulder") - _mid(f, "hip"), direction)) > 0
-        return pointing and float(np.linalg.norm(_mid(f, "hip") - bench)) <= limit
+        torso = _mid(f, "shoulder") - _mid(f, "hip")
+        along = float(np.dot(torso, direction))
+        aligned = along > closest * float(np.linalg.norm(torso))
+        return aligned and float(np.linalg.norm(_mid(f, "hip") - bench)) <= limit
 
     return PoseSequence(fps=seq.fps, frames=[f if f and lifter(f) else None for f in seq.frames])
 
@@ -148,7 +154,7 @@ def analyze(seq: PoseSequence, rules: BenchRules, cfg: DetectionConfig) -> Bench
     judged = [float(excursion[w.peak]) for w, g in zip(windows, gates, strict=True) if not g]
     median_travel = float(np.median(judged)) if judged else 0.0
     ascents = [(w.end - last) / fps for w, (_, last) in zip(windows, pauses, strict=True)]
-    fastest_ascent = fastest_judged(ascents, gates)
+    fastest_ascent = fastest_judged(ascents, windows, gates)
 
     reps: list[BenchRep] = []
     rows = zip(windows, pauses, quality, gates, strict=True)

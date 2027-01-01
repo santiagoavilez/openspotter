@@ -17,7 +17,7 @@ SKELETONS = {
     "deadlift": [*ARM, *CORE_JOINTS],
     "bench": [*ARM, "shoulder", "hip"],
 }
-DETECTION = {"bench": bench.DETECTION}  # the other lifts use the defaults
+DETECTION = {"squat": squat.DETECTION, "bench": bench.DETECTION}  # the deadlift uses the defaults
 
 
 def analyze(seq: PoseSequence, rules: AnyRules, cfg: DetectionConfig | None = None) -> Result:

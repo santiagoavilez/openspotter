@@ -41,7 +41,7 @@ Your calls are kept in this browser if you close the page; choose the clips agai
 ## Reviewing a clip
 
 `review/` is the page at <https://santiagoavilez.github.io/openspotter/review/>, for someone who
-lifts: choose the lift and a video, and it shows the main fix, its cue and the call on each rep. It
+lifts: choose the lift and a video, keep only the set to wait less, and it shows the main fix, its cue and the call on each rep. It
 analyzes the clip on the device, phones included, which takes several times the length of the clip
 (ADR 0011). The judging table does not link to it, because labels must not be influenced by what
 openspotter detects.

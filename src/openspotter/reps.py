@@ -24,7 +24,7 @@ class DetectionConfig:
     top_band: float = 0.10  # back within this band of the rest position: the rep ends
     reverse: float = 0.10  # return from the running peak that switches out -> back
     # Turning back this close to the rest position also ends the rep, once the bar has gone out
-    # min_travel again: a wobble is not a new rep. 0: only top_band ends one.
+    # min_travel again or the video is over: a wobble is not a new rep. 0: only top_band ends one.
     turn_band: float = 0.0
     min_travel: float = 0.5  # shorter excursions are noise or unracking, not reps
     min_duration_s: float = 0.6
@@ -40,6 +40,7 @@ class RepWindow:
     start: int  # last frame at the rest position (standing for a squat, floor for a deadlift)
     peak: int  # farthest point: squat bottom, deadlift lockout
     end: int  # first frame back at the rest position
+    cut_short: bool = False  # the video ended before full rest: the way back was longer
 
 
 def choose_side(seq: PoseSequence, joints: list[str] = CORE_JOINTS) -> Side:
@@ -109,9 +110,9 @@ def detect_reps(
     state: State = "waiting"
     last_top = start = peak = nearest = 0  # nearest: closest to rest since the peak
 
-    def close(end: int) -> None:
+    def close(end: int, cut_short: bool = False) -> None:
         if excursion[peak] >= cfg.min_travel and (end - start) / fps >= cfg.min_duration_s:
-            reps.append(RepWindow(start, peak, end))
+            reps.append(RepWindow(start, peak, end, cut_short))
 
     for i, d in enumerate(excursion):
         if state in ("waiting", "rest"):
@@ -134,4 +135,6 @@ def detect_reps(
             state, start, peak = "out", nearest, i
         elif d > excursion[peak]:  # on the way back, then went farther out again
             state, peak = "out", i
+    if state == "back" and excursion[nearest] <= cfg.turn_band:
+        close(nearest, cut_short=True)
     return reps

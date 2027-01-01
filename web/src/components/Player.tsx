@@ -34,6 +34,7 @@ export function Player({
   shortcuts = true,
   onMark,
   onSelect,
+  onDuration,
 }: {
   ref: Ref<PlayerControls>;
   /** The clip someone picked, or the address of one that comes with the page. */
@@ -47,6 +48,8 @@ export function Player({
   /** Marks a new rep. Without it the player only plays. */
   onMark?: (time: number) => void;
   onSelect: (index: number) => void;
+  /** Says how long the clip is, once the browser knows. */
+  onDuration?: (seconds: number) => void;
 }) {
   const { player: t } = useCopy();
   const video = useRef<HTMLVideoElement>(null);
@@ -165,6 +168,7 @@ export function Player({
           onLoadedMetadata={(e) => {
             const el = e.currentTarget;
             setDuration(el.duration);
+            onDuration?.(el.duration);
             setBroken(null);
             const back = resume.current;
             resume.current = null;

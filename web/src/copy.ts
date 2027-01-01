@@ -128,6 +128,15 @@ const en = {
     } satisfies Record<Lift, string[]>,
     filmAll: ["The phone on something fixed, good light and nobody else in frame."],
     choose: "Choose the video",
+    trim: {
+      heading: "Keep only the set",
+      how: "Move the ends of the yellow bar to leave out what is not the set: the less video, the shorter the wait. Leave a couple of seconds before the first rep and after the last one.",
+      start: "Start of the part to analyze",
+      end: "End of the part to analyze",
+      kept: (kept: number, all: number) => `${kept.toFixed(0)} of ${all.toFixed(0)} s`,
+      analyze: "Analyze",
+      back: "Choose another video",
+    },
     privacy:
       "The video stays on this device: nothing is sent. The first time, the page downloads about 40 MB, so use Wi-Fi.",
     steps: {
@@ -440,6 +449,15 @@ const es: Copy = {
     },
     filmAll: ["El celular en algo fijo, buena luz y nadie más en cuadro."],
     choose: "Elegir el video",
+    trim: {
+      heading: "Deja solo la serie",
+      how: "Mueve los extremos de la barra amarilla para dejar afuera lo que no es la serie: con menos video, la espera es más corta. Deja un par de segundos antes de la primera repetición y después de la última.",
+      start: "Inicio de la parte a analizar",
+      end: "Fin de la parte a analizar",
+      kept: (kept, all) => `${kept.toFixed(0)} de ${all.toFixed(0)} s`,
+      analyze: "Analizar",
+      back: "Elegir otro video",
+    },
     privacy:
       "El video se queda en este dispositivo: no se envía nada. La primera vez, la página descarga unos 40 MB: usa wifi.",
     steps: {

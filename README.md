@@ -136,6 +136,7 @@ reps. A hysteresis state machine goes up → descending → bottom → ascending
 |---|---|
 | Rep starts when the hip drops below standing by | 0.25 |
 | Rep ends when the hip is back within | 0.10 |
+| or turns back down, or the video ends, after coming back within (not in the deadlift) | 0.30 |
 | Descending switches to ascending after rising from the bottom by | 0.10 |
 | Minimum travel to count as a rep | 0.5 |
 | Minimum rep duration | 0.6 s |
@@ -175,9 +176,10 @@ The wrist stands in for the bar again, measured from the hip in **torso lengths*
 which cancels a camera that pans. The rest position is the bar locked out over the chest; a rep
 counts once the bar travels at least 0.35 torso lengths. The unrack and the rerack are not
 counted. MediaPipe sometimes flips the skeleton head to feet or jumps to a spotter or someone in
-the background: frames where the torso points the other way, or the hips jump more than 0.75
-torso lengths, are dropped, and reps with many of them get `low_confidence`. A rep is not counted
-when less than half of its travel was really seen. Stretches of a second or more without the
+the background, and before the set the lifter is still sitting up: frames where the torso turns more
+than 30° from where it points for most of the set, or the hips jump more than 0.75 torso lengths, are
+dropped, and reps with many of them get `low_confidence`. A rep is not counted when less than half
+of its travel was really seen. Stretches of a second or more without the
 lifter are listed in `untracked`: reps in there may be missing. Because the wrist
 is the bar, a rep also gets `low_confidence` when the wrist alone is poorly seen. The keyframes
 and the overlay skip the dropped frames too, and `ascent_slowdown_pct` is measured against the

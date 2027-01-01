@@ -30,7 +30,8 @@ const meanings = (lift: Lift) =>
       : [],
   );
 
-export function claudePrompt(result: ResultV1, language: Language): string {
+/** `from` is the second of the video where the analyzed part starts. */
+export function claudePrompt(result: ResultV1, language: Language, from = 0): string {
   return [
     `You are a strength coach. openspotter measured one set of ${result.lift} from my phone video. Explain the result below to me. You have not seen the video.`,
     `Reply in ${language === "es" ? "Spanish" : "English"}.`,
@@ -41,6 +42,11 @@ export function claudePrompt(result: ResultV1, language: Language): string {
     "- Then go rep by rep, briefly.",
     `- Do not judge the form of a rep flagged low_confidence or wrong_view: it could not be measured well. Say so, and suggest filming again (${result.view} view) with nobody else in frame.`,
     ...MISSING[result.lift],
+    ...(from > 0
+      ? [
+          `- I cut the video before measuring it: if you give a time, say that it counts from second ${from.toFixed(1)} of the video.`,
+        ]
+      : []),
     ...(result.rules.status === "draft"
       ? ["- Say once that the limits are a draft that no coach has reviewed yet."]
       : []),

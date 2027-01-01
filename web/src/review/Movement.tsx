@@ -4,7 +4,7 @@ import { useCopy } from "../language";
 import type { Analysis } from "./analyze";
 import { callFor, type Rep } from "./calls";
 import { curve, type PhaseKind, phases, spanOf } from "./phases";
-import { frameOf, type Point, type PoseTrack } from "./track";
+import { ends, frameOf, type Point, type PoseTrack } from "./track";
 
 const STROKES: Record<PhaseKind, string> = {
   up: "stroke-up",
@@ -25,9 +25,9 @@ export function PhaseName({ kind, lift }: { kind: PhaseKind; lift: Lift }) {
 }
 
 /** Where a moment falls across the chart, in percent. */
-const across = ({ times }: PoseTrack, at: number) => {
-  const length = times.at(-1) ?? 0;
-  return length > 0 ? Math.min((at / length) * 100, 100) : 0;
+const across = (track: PoseTrack, at: number) => {
+  const { first, last } = ends(track);
+  return last > first ? Math.min(Math.max((at - first) / (last - first), 0), 1) * 100 : 0;
 };
 
 /** Drawn once: the page follows the video frame by frame, and a long clip has thousands of points. */
@@ -91,10 +91,11 @@ export function Movement({
   const { result, track } = analysis;
   const t = useCopy().review;
   const reps: Rep[] = result.reps;
-  const length = track.times.at(-1) ?? 0;
+  const { first, last } = ends(track);
   const seek = (e: PointerEvent | MouseEvent) => {
     const box = e.currentTarget.getBoundingClientRect();
-    onSeek(Math.min(Math.max((e.clientX - box.left) / box.width, 0), 1) * length);
+    const along = Math.min(Math.max((e.clientX - box.left) / box.width, 0), 1);
+    onSeek(first + along * (last - first));
   };
   return (
     <section className="grid gap-2">
