@@ -10,7 +10,13 @@ import numpy as np
 from openspotter.metrics import view_width_ratio
 from openspotter.models import BenchRep, DeadliftRep, FeedbackItem, GateFlag, SquatRep, VideoInfo
 from openspotter.pose.base import CORE_JOINTS, PoseSequence, Side
-from openspotter.reps import choose_side, joint_track, segment_length, visibility_track
+from openspotter.reps import (
+    RepWindow,
+    choose_side,
+    joint_track,
+    segment_length,
+    visibility_track,
+)
 from openspotter.rules import BaseRules
 
 
@@ -139,8 +145,12 @@ def reference_rep(
     return max(clean, key=lambda r: r.confidence).n if clean else None
 
 
-def fastest_judged(seconds: Sequence[float], gates: Sequence[Sequence[str]]) -> float:
-    """The set's fastest rep among those that can be judged: a badly tracked one can look fast.
-    With none, among every rep, so the tempo is still reported."""
-    judged = [s for s, g in zip(seconds, gates, strict=True) if not g]
+def fastest_judged(
+    seconds: Sequence[float], windows: Sequence[RepWindow], gates: Sequence[Sequence[str]]
+) -> float:
+    """The set's fastest rep among those that can be judged and were seen to the end: a badly
+    tracked one, or one the video cuts, can look fast. With none, among every rep, so the tempo is
+    still reported."""
+    rows = zip(seconds, windows, gates, strict=True)
+    judged = [s for s, w, g in rows if not g and not w.cut_short]
     return min(judged or seconds, default=1.0)

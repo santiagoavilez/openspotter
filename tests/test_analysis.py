@@ -171,3 +171,13 @@ def test_slowdown_is_against_the_fastest_rep_that_can_be_judged():
     assert [r.flags for r in result.reps] == [["low_confidence"], [], []]
     assert result.reps[0].ascent_s < result.reps[1].ascent_s
     assert [r.ascent_slowdown_pct for r in result.reps[1:]] == [0.0, 0.0]
+
+
+def test_a_rep_cut_by_the_end_of_the_video_does_not_make_the_others_look_slow():
+    depths = squat_depths(3)
+    last_bottom = max(i for i, depth in enumerate(depths) if depth == max(depths))
+    almost_up = next(i for i in range(last_bottom, len(depths)) if depths[i] < 0.15)
+    result = analyze(sequence(depths[:almost_up]), RULES)
+    assert len(result.reps) == 3
+    assert result.reps[2].ascent_s < result.reps[0].ascent_s
+    assert [r.ascent_slowdown_pct for r in result.reps[:2]] == pytest.approx([0, 0], abs=5)

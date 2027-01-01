@@ -125,7 +125,7 @@ def analyze(seq: PoseSequence, rules: DeadliftRules, cfg: DetectionConfig) -> De
     quality = [rep_quality(t, w.start, w.end) for w in windows]
     gates = [gate_flags(confidence, ratio, rules) for confidence, ratio in quality]
     pulls = [(lock - s) / fps for lock, s in zip(lockouts, liftoffs, strict=True)]
-    fastest_pull = fastest_judged(pulls, gates)
+    fastest_pull = fastest_judged(pulls, windows, gates)
 
     reps: list[DeadliftRep] = []
     rows = zip(windows, liftoffs, lockouts, pulls, quality, gates, strict=True)

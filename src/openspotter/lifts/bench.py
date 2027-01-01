@@ -148,7 +148,7 @@ def analyze(seq: PoseSequence, rules: BenchRules, cfg: DetectionConfig) -> Bench
     judged = [float(excursion[w.peak]) for w, g in zip(windows, gates, strict=True) if not g]
     median_travel = float(np.median(judged)) if judged else 0.0
     ascents = [(w.end - last) / fps for w, (_, last) in zip(windows, pauses, strict=True)]
-    fastest_ascent = fastest_judged(ascents, gates)
+    fastest_ascent = fastest_judged(ascents, windows, gates)
 
     reps: list[BenchRep] = []
     rows = zip(windows, pauses, quality, gates, strict=True)

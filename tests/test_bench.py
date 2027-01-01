@@ -194,3 +194,12 @@ def test_the_text_report_names_the_bench_fault():
     report = text_report(run(bench_sequence(4, depth=[1.0, 0.5, 1.0, 1.0])))
     assert "Main fix: the bar stopped short of the set's usual depth on rep 2" in report
     assert "Cue: Bring the bar all the way down to your chest." in report
+
+
+def test_a_press_cut_by_the_end_of_the_video_does_not_make_the_others_look_slow():
+    whole = bench_sequence(3)
+    end = round(run(whole).reps[2].end_s * whole.fps)
+    result = run(PoseSequence(fps=whole.fps, frames=whole.frames[:end]))
+    assert len(result.reps) == 3
+    assert result.reps[2].ascent_s < result.reps[0].ascent_s
+    assert [r.ascent_slowdown_pct for r in result.reps[:2]] == [0.0, 0.0]
