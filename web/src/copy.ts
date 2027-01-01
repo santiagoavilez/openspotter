@@ -267,17 +267,35 @@ const en = {
     demoMeans:
       "Two reps of a longer set. In rep 2 the hips go up first on purpose, to show the fault. The clip was already analyzed on the review page: here nothing is uploaded or analyzed.",
     lifts: "What it checks",
+    liftsMeans: "Dashed yellow is a clean rep. White is the fault, circled where it shows.",
+    phone: "Where the phone goes",
     limits: "What it cannot do",
-    limitList: [
-      "It follows one person: with someone else in frame it can pick the wrong one.",
-      "It does not judge a rep it cannot see well, and it can miss one that is mostly hidden.",
-      "In the deadlift and the bench the bar is followed through the wrist, so its path is approximate.",
-      "In the bench it compares each rep with the rest of the set: if all of them are short, it does not notice.",
-      "It does not see whether your back rounds.",
-      "It measures in proportion to your body: no centimeters or m/s yet.",
-      "The analysis takes several times the length of the video, and the first time it downloads about 40 MB.",
-      "It talks about form. It is not medical advice.",
-    ],
+    limitGroups: {
+      sees: {
+        title: "In the picture",
+        items: [
+          "It follows one person: with someone else in frame it can pick the wrong one.",
+          "It does not judge a rep it cannot see well, and it can miss one that is mostly hidden.",
+          "It does not see whether your back rounds.",
+        ],
+      },
+      measures: {
+        title: "In the numbers",
+        items: [
+          "In the deadlift and the bench the bar is followed through the wrist, so its path is approximate.",
+          "In the bench it compares each rep with the rest of the set: if all of them are short, it does not notice.",
+          "It measures in proportion to your body: no centimeters or m/s yet.",
+        ],
+      },
+      expect: {
+        title: "Before you start",
+        items: [
+          "The limits are a draft: no coach has reviewed them yet.",
+          "The analysis takes several times the length of the video, and the first time it downloads about 40 MB.",
+          "It talks about form. It is not medical advice.",
+        ],
+      },
+    },
     privacy: "Your video stays with you",
     privacyMeans:
       "The browser analyzes the video on your device and the page sends it nowhere: its own policy blocks connections to any other site. No account and no ads.",
@@ -587,17 +605,36 @@ const es: Copy = {
     demoMeans:
       "Dos repeticiones de una serie más larga. En la rep 2 la cadera sube primero a propósito, para mostrar la falla. El video ya se analizó en la página de revisión: aquí no se sube ni se analiza nada.",
     lifts: "Qué revisa",
+    liftsMeans:
+      "En amarillo punteado, una repetición limpia. En blanco, la falla, con un círculo donde se nota.",
+    phone: "Dónde va el teléfono",
     limits: "Qué no puede hacer",
-    limitList: [
-      "Sigue a una sola persona: si hay alguien más en cuadro, puede confundirse.",
-      "No juzga una repetición que no ve bien, y puede no contar una que quedó muy tapada.",
-      "En el peso muerto y la banca sigue la barra a través de la muñeca, así que su recorrido es aproximado.",
-      "En la banca compara cada repetición con el resto de la serie: si todas quedan cortas, no lo nota.",
-      "No ve si se te redondea la espalda.",
-      "Mide en proporción a tu cuerpo: todavía no da centímetros ni m/s.",
-      "El análisis tarda varias veces lo que dura el video, y la primera vez descarga unos 40 MB.",
-      "Habla de técnica. No es un consejo médico.",
-    ],
+    limitGroups: {
+      sees: {
+        title: "En la imagen",
+        items: [
+          "Sigue a una sola persona: si hay alguien más en cuadro, puede confundirse.",
+          "No juzga una repetición que no ve bien, y puede no contar una que quedó muy tapada.",
+          "No ve si se te redondea la espalda.",
+        ],
+      },
+      measures: {
+        title: "En los números",
+        items: [
+          "En el peso muerto y la banca sigue la barra a través de la muñeca, así que su recorrido es aproximado.",
+          "En la banca compara cada repetición con el resto de la serie: si todas quedan cortas, no lo nota.",
+          "Mide en proporción a tu cuerpo: todavía no da centímetros ni m/s.",
+        ],
+      },
+      expect: {
+        title: "Antes de empezar",
+        items: [
+          "Los límites son un borrador: todavía no los revisó ningún coach.",
+          "El análisis tarda varias veces lo que dura el video, y la primera vez descarga unos 40 MB.",
+          "Habla de técnica. No es un consejo médico.",
+        ],
+      },
+    },
     privacy: "Tu video se queda contigo",
     privacyMeans:
       "El navegador analiza el video en tu dispositivo y la página no lo envía a ningún lado: su propia política bloquea las conexiones a cualquier otro sitio. Sin cuenta y sin anuncios.",

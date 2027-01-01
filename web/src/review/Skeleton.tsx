@@ -1,6 +1,7 @@
 import { type ReactNode, useMemo, useState } from "react";
 import { useCopy } from "../language";
 import type { Analysis } from "./analyze";
+import { Bones, GhostBones, Spot } from "./Bones";
 import type { Rep } from "./calls";
 import { ghostAt, ghostOf } from "./ghost";
 import { pointToMark } from "./measures";
@@ -38,51 +39,9 @@ export function Skeleton({
         aria-hidden="true"
         className={`pointer-events-none absolute inset-0 size-full ${alone ? "bg-black" : ""}`}
       >
-        {ghostLine && (
-          <polyline
-            points={ghostLine.join(" ")}
-            strokeWidth={size}
-            strokeDasharray={size * 2.5}
-            strokeLinejoin="round"
-            className="fill-none stroke-plate"
-          />
-        )}
-        {line && (
-          <>
-            {/* The dark edge keeps the line visible over light clothes and walls. */}
-            <polyline
-              points={line.join(" ")}
-              strokeWidth={size * 2}
-              strokeLinejoin="round"
-              className="fill-none stroke-hall/60"
-            />
-            <polyline
-              points={line.join(" ")}
-              strokeWidth={size}
-              strokeLinejoin="round"
-              className="fill-none stroke-chalk"
-            />
-            {line.map(([x, y], i) => (
-              <circle
-                key={i}
-                cx={x}
-                cy={y}
-                r={size * 1.4}
-                strokeWidth={size * 0.7}
-                className="fill-hall stroke-chalk"
-              />
-            ))}
-          </>
-        )}
-        {spot && (
-          <circle
-            cx={spot[0]}
-            cy={spot[1]}
-            r={size * 6}
-            strokeWidth={size * 1.5}
-            className="fill-none stroke-red-light"
-          />
-        )}
+        {ghostLine && <GhostBones line={ghostLine} size={size} />}
+        {line && <Bones line={line} size={size} />}
+        {spot && <Spot at={spot} size={size} />}
       </svg>
       <div className="absolute inset-x-2 top-2 flex flex-wrap justify-end gap-2">
         {ghost.kind === "rep" && (

@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
-import { LIFTS, measuredFaults, type Fault, type FaultCopy } from "../labels";
+import { type Fault, type FaultCopy, type Lift, LIFTS, measuredFaults } from "../labels";
 import { LanguageButton, useCopy } from "../language";
 import { DemoReview } from "./DemoReview";
+import { FaultDrawing, PhoneDrawing } from "./LiftDrawings";
 
 const REPO = "https://github.com/santiagoavilez/openspotter";
 const OPENGYM = "https://github.com/DuarteSantos8/openGym";
@@ -11,7 +12,7 @@ const INSTALL = [
 ];
 
 export function Landing() {
-  const { landing: t, review } = useCopy();
+  const t = useCopy().landing;
   return (
     <>
       <header className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
@@ -32,26 +33,39 @@ export function Landing() {
           <DemoReview />
         </div>
 
+        <section className="grid gap-4 border-y border-rail py-10 sm:py-14 lg:grid-cols-2 lg:gap-14">
+          <h2 className="font-display text-5xl leading-[0.9] font-bold text-balance uppercase sm:text-7xl">
+            {t.privacy}
+          </h2>
+          <p className="max-w-xl text-lg lg:self-end">{t.privacyMeans}</p>
+        </section>
+
         <Section title={t.lifts}>
-          <ul className="grid gap-4 sm:grid-cols-3">
+          <p className="max-w-xl text-dust">{t.liftsMeans}</p>
+          <ul>
             {LIFTS.map((lift) => (
-              <Lift key={lift} lift={lift} />
+              <LiftRow key={lift} lift={lift} />
             ))}
           </ul>
+          <AnalyzeLink />
         </Section>
 
         <Section title={t.limits}>
-          <ul className="grid list-disc gap-2 pl-5 text-dust sm:grid-cols-2 sm:gap-x-12">
-            {[review.draft, ...t.limitList].map((limit) => (
-              <li key={limit}>{limit}</li>
+          <div className="mt-2 grid gap-8 md:grid-cols-3 md:gap-10">
+            {Object.values(t.limitGroups).map(({ title, items }) => (
+              <div key={title}>
+                <h3 className="font-display text-2xl font-semibold uppercase">{title}</h3>
+                <ul className="mt-3 grid gap-3 text-dust">
+                  {items.map((limit) => (
+                    <li key={limit}>{limit}</li>
+                  ))}
+                </ul>
+              </div>
             ))}
-          </ul>
+          </div>
         </Section>
 
-        <div className="grid gap-14 sm:grid-cols-2 sm:gap-12">
-          <Section title={t.privacy}>
-            <p className="text-dust">{t.privacyMeans}</p>
-          </Section>
+        <div className="grid gap-14 md:grid-cols-2 md:gap-12">
           <Section title={t.openGym}>
             <p className="text-dust">{t.openGymMeans}</p>
             <p className="text-dust">{t.openGymNeeds}</p>
@@ -60,15 +74,14 @@ export function Landing() {
               <Out href={`${REPO}#roadmap`}>{t.openGymHow}</Out>
             </div>
           </Section>
+          <Section title={t.plugin}>
+            <p className="text-dust">{t.pluginMeans}</p>
+            <pre className="rounded-lg border border-rail bg-stand p-4 text-sm break-words whitespace-pre-wrap select-all">
+              {INSTALL.join("\n")}
+            </pre>
+            <Out href={`${REPO}#install`}>{t.pluginHow}</Out>
+          </Section>
         </div>
-
-        <Section title={t.plugin}>
-          <p className="max-w-xl text-dust">{t.pluginMeans}</p>
-          <pre className="rounded-lg border border-rail bg-stand p-4 text-sm break-words whitespace-pre-wrap select-all">
-            {INSTALL.join("\n")}
-          </pre>
-          <Out href={`${REPO}#install`}>{t.pluginHow}</Out>
-        </Section>
 
         <Section title={t.support}>
           <p className="max-w-xl text-dust">{t.supportMeans}</p>
@@ -95,24 +108,34 @@ function AnalyzeLink() {
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="grid content-start gap-4">
-      <h2 className="font-display text-4xl leading-none font-bold uppercase">{title}</h2>
+      <h2 className="font-display text-5xl leading-none font-bold text-balance uppercase">
+        {title}
+      </h2>
       {children}
     </section>
   );
 }
 
-function Lift({ lift }: { lift: (typeof LIFTS)[number] }) {
+function LiftRow({ lift }: { lift: Lift }) {
   const { lifts, faults, review } = useCopy();
   const texts: Partial<Record<Fault, FaultCopy>> = faults[lift];
   return (
-    <li className="rounded-lg border border-rail bg-stand p-4">
-      <h3 className="font-display text-2xl font-semibold uppercase">{lifts[lift]}</h3>
-      <p className="mt-1 text-sm text-plate">{review.film[lift][0]}</p>
-      <ul className="mt-3 grid gap-2">
+    <li className="grid gap-6 border-t border-rail py-8 md:grid-cols-[5fr_7fr] md:gap-12">
+      <div className="grid content-start gap-3">
+        <h3 className="font-display text-3xl leading-none font-semibold uppercase">
+          {lifts[lift]}
+        </h3>
+        <div className="grid grid-cols-[9rem_1fr] items-center gap-4 md:max-w-60 md:grid-cols-1">
+          <PhoneDrawing lift={lift} />
+          <p className="text-dust">{review.film[lift][0]}</p>
+        </div>
+      </div>
+      <ul className="grid grid-cols-2 gap-4 sm:gap-8">
         {measuredFaults(lift).map((fault) => (
           <li key={fault}>
-            <span className="font-semibold">{texts[fault]?.name}</span>
-            <span className="block text-dust">{texts[fault]?.hint}</span>
+            <FaultDrawing lift={lift} fault={fault} />
+            <h4 className="mt-3 text-lg leading-tight font-semibold">{texts[fault]?.name}</h4>
+            <p className="text-dust">{texts[fault]?.hint}</p>
           </li>
         ))}
       </ul>
