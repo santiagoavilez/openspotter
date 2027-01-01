@@ -1,4 +1,4 @@
-import { type ReactNode, useState } from "react";
+import { Suspense, use, useState } from "react";
 import type { Lift } from "../labels";
 import { LanguageButton, useCopy } from "../language";
 import {
@@ -11,15 +11,27 @@ import {
 } from "./analyze";
 import { better, wasHardToSee } from "./calls";
 import { Results } from "./Results";
+import { saveAnalysis, type SavedAnalysis } from "./saved";
+import { SavedReview } from "./SavedReview";
 import { Setup } from "./Setup";
 import { Trim } from "./Trim";
 import { TryAgain } from "./TryAgain";
+import { Warning } from "./Warning";
+
+/** The id of the analysis once it is saved, or null when the browser refused. */
+type Saving = Promise<number | null>;
+
+interface Finished {
+  analysis: Analysis;
+  saving: Saving;
+}
 
 type State =
   | { at: "setup" }
   | { at: "trim"; file: File; lift: Lift }
   | { at: "working"; step: Step; done: number }
-  | { at: "done"; analysis: Analysis; clip: Clip; second: "untried" | "failed" | "done" }
+  | ({ at: "done"; clip: Clip; second: "untried" | "failed" | "done" } & Finished)
+  | { at: "saved"; saved: SavedAnalysis }
   | { at: "failed"; error: unknown; clip: Clip; processor: Processor };
 
 /** Phones turn the screen off in the middle of a long analysis, which pauses the page. */
@@ -33,22 +45,27 @@ export function ReviewApp() {
   const [lift, setLift] = useState<Lift | null>(null);
 
   /** The GPU goes first and the CPU is the second try. Neither one always sees more. */
-  const analyze = async (clip: Clip, lift: Lift, processor: Processor, first?: Analysis) => {
+  const analyze = async (clip: Clip, lift: Lift, processor: Processor, first?: Finished) => {
     setState({ at: "working", step: "model", done: 0 });
     const screen = await keepScreenOn();
     try {
       const analysis = await analyzeClip(clip, lift, processor, (step, done) =>
         setState({ at: "working", step, done }),
       );
-      setState(
-        first
-          ? { at: "done", analysis: better(first, analysis), clip, second: "done" }
-          : { at: "done", analysis, clip, second: processor === "GPU" ? "untried" : "done" },
-      );
+      const second = processor === "GPU" ? "untried" : "done";
+      if (first && better(first.analysis, analysis) !== analysis)
+        setState({ at: "done", ...first, clip, second });
+      else {
+        // The better try takes the place of the first one: they are the same set.
+        const saving = (first?.saving ?? Promise.resolve(null)).then((id) =>
+          saveAnalysis(analysis, clip.file, id),
+        );
+        setState({ at: "done", analysis, saving, clip, second });
+      }
     } catch (error) {
       setState(
         first
-          ? { at: "done", analysis: first, clip, second: "failed" }
+          ? { at: "done", ...first, clip, second: "failed" }
           : { at: "failed", error, clip, processor },
       );
     } finally {
@@ -76,6 +93,7 @@ export function ReviewApp() {
             lift={lift}
             onLift={setLift}
             onChoose={(file, lift) => setState({ at: "trim", file, lift })}
+            onOpen={(saved) => setState({ at: "saved", saved })}
           />
         )}
         {state.at === "trim" && (
@@ -86,29 +104,31 @@ export function ReviewApp() {
           />
         )}
         {state.at === "working" && <Working step={state.step} done={state.done} />}
+        {state.at === "saved" && <SavedReview saved={state.saved} />}
         {state.at === "done" && (
-          <>
-            <Results analysis={state.analysis} file={state.clip.file}>
-              {state.second === "failed" && <Warning>{t.secondFailed}</Warning>}
-              {wasHardToSee(state.analysis.result) &&
-                (state.second === "done" ? (
-                  <p className="text-dust">{t.betterOfTwo}</p>
-                ) : (
-                  <TryAgain
-                    onTry={() =>
-                      void analyze(state.clip, state.analysis.result.lift, "CPU", state.analysis)
-                    }
-                  />
-                ))}
-            </Results>
-            <button
-              type="button"
-              className="mt-8 w-full btn-main py-3 text-lg"
-              onClick={() => setState({ at: "setup" })}
-            >
-              {t.another}
-            </button>
-          </>
+          <Results analysis={state.analysis} file={state.clip.file}>
+            <Suspense>
+              <SavedNote saving={state.saving} />
+            </Suspense>
+            {state.second === "failed" && <Warning>{t.secondFailed}</Warning>}
+            {wasHardToSee(state.analysis.result) &&
+              (state.second === "done" ? (
+                <p className="text-dust">{t.betterOfTwo}</p>
+              ) : (
+                <TryAgain
+                  onTry={() => void analyze(state.clip, state.analysis.result.lift, "CPU", state)}
+                />
+              ))}
+          </Results>
+        )}
+        {(state.at === "done" || state.at === "saved") && (
+          <button
+            type="button"
+            className="mt-8 w-full btn-main py-3 text-lg"
+            onClick={() => setState({ at: "setup" })}
+          >
+            {t.another}
+          </button>
         )}
       </main>
     </>
@@ -119,11 +139,13 @@ export function ReviewApp() {
 const isUnreadable = (error: unknown) =>
   error instanceof ClipError && error.reason === "unreadable";
 
-function Warning({ children }: { children: ReactNode }) {
-  return (
-    <p role="alert" className="rounded-md border border-plate/40 bg-plate/10 p-3 text-plate">
-      {children}
-    </p>
+/** Says whether the analysis will still be there after closing the page. */
+function SavedNote({ saving }: { saving: Saving }) {
+  const t = useCopy().review.saved;
+  return use(saving) === null ? (
+    <Warning>{t.refused}</Warning>
+  ) : (
+    <p className="text-sm text-dust">{t.kept}</p>
   );
 }
 

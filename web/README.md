@@ -73,7 +73,8 @@ result and the track, upload the clip and update the hash.
 - `src/storage.ts`, `src/clips.ts`: saved labels and picked files. `src/shortcuts.ts`: the keys.
 - `src/review/`: the review page. `analyze.ts` turns a clip into the core's result, `calls.ts` decides what
   to say about it and `Results.tsx` draws it, wherever the result was computed. `track.ts` finds the frame on
-  screen: a phone's video has no steady rate, so it keeps the real time of each one.
+  screen: a phone's video has no steady rate, so it keeps the real time of each one. `saved.ts` keeps the
+  analyses in IndexedDB and `identity.ts` tells whether a chosen file is the clip of one.
 - `e2e/`: the browser tests. `clip.ts` is a synthetic clip kept as text.
 - `src/components/`: the interface. `Player.tsx` is shared by both pages and knows nothing about
   labels or detections, only marks on a timeline.

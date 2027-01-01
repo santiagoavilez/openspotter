@@ -84,9 +84,10 @@ export function Movement({
   onSeek,
 }: {
   analysis: Analysis;
-  time: number;
+  /** The second of the video on screen. Without a video, neither this nor `onSeek`. */
+  time?: number;
   selected: number | null;
-  onSeek: (time: number) => void;
+  onSeek?: (time: number) => void;
 }) {
   const { result, track } = analysis;
   const t = useCopy().review;
@@ -95,13 +96,13 @@ export function Movement({
   const seek = (e: PointerEvent | MouseEvent) => {
     const box = e.currentTarget.getBoundingClientRect();
     const along = Math.min(Math.max((e.clientX - box.left) / box.width, 0), 1);
-    onSeek(first + along * (last - first));
+    onSeek?.(first + along * (last - first));
   };
   return (
     <section className="grid gap-2">
       <h2 className="font-display text-2xl font-semibold uppercase">{t.movement[result.lift]}</h2>
       <div
-        className="relative h-36 cursor-pointer touch-pan-y overflow-hidden rounded-lg border border-rail bg-stand"
+        className={`relative h-36 touch-pan-y overflow-hidden rounded-lg border border-rail bg-stand ${onSeek ? "cursor-pointer" : ""}`}
         onClick={seek}
         onPointerMove={(e) => {
           // A finger going up or down is scrolling the page.
@@ -127,13 +128,17 @@ export function Movement({
           );
         })}
         <Curve analysis={analysis} />
-        <span
-          aria-hidden="true"
-          style={{ left: `${across(track, time)}%` }}
-          className="pointer-events-none absolute inset-y-0 w-0.5 -translate-x-1/2 bg-chalk"
-        />
+        {time !== undefined && (
+          <span
+            aria-hidden="true"
+            style={{ left: `${across(track, time)}%` }}
+            className="pointer-events-none absolute inset-y-0 w-0.5 -translate-x-1/2 bg-chalk"
+          />
+        )}
       </div>
-      <p className="text-sm text-dust">{t.movementHow}</p>
+      <p className="text-sm text-dust">
+        {onSeek && t.movementHow} {t.movementGray}
+      </p>
     </section>
   );
 }

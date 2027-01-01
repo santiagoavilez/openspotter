@@ -13,6 +13,7 @@ import { better, callFor, headline, keyMoment } from "./calls";
 import { measureOf, pointToMark } from "./measures";
 import { curve, phases } from "./phases";
 import { ghostAt, ghostOf } from "./ghost";
+import { compareClips } from "./identity";
 import { Results } from "./Results";
 import { lineAt, type PoseTrack, steadied, videoTime } from "./track";
 import { withEnd, withStart } from "./part";
@@ -113,6 +114,27 @@ const text = (result: SquatResult | DeadliftResult) =>
   renderToStaticMarkup(
     <Results analysis={{ result, track }} file={new File([], "a.mp4")} />,
   ).replace(/<[^>]+>/g, " ");
+
+it("shows a saved analysis without its clip: the verdict, the curve and the reps, and no player", () => {
+  const page = renderToStaticMarkup(
+    <Results analysis={{ result: squat([rep(1, shallow)], [1]), track }} file={null} />,
+  );
+  const { review } = COPY.en;
+  for (const said of [review.fix, review.movement.squat, review.reps(1), review.movementGray])
+    expect(page).toContain(said);
+  expect(page).not.toContain("<video");
+  expect(page).not.toContain(review.movementHow); // there is no video to take anywhere
+});
+
+it("knows the clip of a saved analysis by its content, and a converted copy by its length", () => {
+  const saved = { name: "a.mov", content: "10|ff", duration_s: 12 };
+  const chosen = (content: string, duration_s: number | null) =>
+    compareClips(saved, { name: "b.mp4", content, duration_s });
+  expect(chosen("10|ff", 12)).toBe("same");
+  expect(chosen("9|aa", 12.05)).toBe("likely");
+  expect(chosen("9|aa", 12.5)).toBe("other");
+  expect(chosen("9|aa", null)).toBe("other"); // not a video
+});
 
 it("does not call a rep at the depth limit a fault or clean, whichever side it landed on", () => {
   const atLimit = { depth_at_limit: true };

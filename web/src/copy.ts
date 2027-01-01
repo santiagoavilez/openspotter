@@ -185,7 +185,8 @@ const en = {
       bench: "Bar height",
     } satisfies Record<Lift, string>,
     movementMeans: "Height through the clip. The table below has the seconds of each phase.",
-    movementHow: "Touch the curve to take the video there. Gray: between reps, or not judged.",
+    movementHow: "Touch the curve to take the video there.",
+    movementGray: "Gray: between reps, or not judged.",
     measures: {
       names: {
         shallow_depth: "Hip below the knee",
@@ -251,6 +252,23 @@ const en = {
         "Paste it in Claude to go over the set rep by rep. It carries the measured numbers and instructions, with no pictures.",
       copied: "Copied",
       failed: "This browser did not let the page copy. Copy it from here:",
+    },
+    saved: {
+      heading: "Your analyses",
+      where:
+        "They are only in this browser, without the videos. It can delete them: when you clear its data, when it runs out of space or, in some, after days without opening this page.",
+      blocked: "This browser does not let the page save analyses.",
+      kept: "Saved in this browser, without the video. You will find it on the first screen.",
+      refused:
+        "This browser did not let the page save this analysis: you will lose it when you close the page.",
+      delete: "Delete",
+      confirmDelete: (label: string) => `Delete this analysis? ${label}`,
+      chooseClip: "Choose its video",
+      chooseClipMeans:
+        "The video was not saved. Choose it again to see it with the skeleton over it; nothing is analyzed again.",
+      otherClip: "That is not the video of this analysis. Choose the same one.",
+      likelyClip:
+        "It lasts the same, but it is not the same file. If the skeleton does not follow the lifter, it is another video.",
     },
     another: "Review another video",
   },
@@ -533,8 +551,8 @@ const es: Copy = {
     },
     movementMeans:
       "Altura a lo largo del video. La tabla de abajo tiene los segundos de cada fase.",
-    movementHow:
-      "Toca la curva para llevar el video a ese momento. En gris: entre repeticiones, o sin evaluar.",
+    movementHow: "Toca la curva para llevar el video a ese momento.",
+    movementGray: "En gris: entre repeticiones, o sin evaluar.",
     measures: {
       names: {
         shallow_depth: "Cadera por debajo de la rodilla",
@@ -589,6 +607,22 @@ const es: Copy = {
         "Pégalo en Claude para repasar la serie repetición por repetición. Lleva los números medidos e instrucciones, sin imágenes.",
       copied: "Copiado",
       failed: "Este navegador no dejó copiar. Cópialo desde aquí:",
+    },
+    saved: {
+      heading: "Tus análisis",
+      where:
+        "Están solo en este navegador, sin los videos. Puede borrarlos: si limpias sus datos, si se queda sin espacio o, en algunos, si pasas días sin abrir esta página.",
+      blocked: "Este navegador no deja guardar los análisis.",
+      kept: "Guardado en este navegador, sin el video. Lo encuentras en la primera pantalla.",
+      refused: "Este navegador no dejó guardar este análisis: lo perderás al cerrar la página.",
+      delete: "Borrar",
+      confirmDelete: (label) => `¿Borrar este análisis? ${label}`,
+      chooseClip: "Elegir su video",
+      chooseClipMeans:
+        "El video no se guardó. Elígelo otra vez para verlo con el esqueleto encima; no se vuelve a analizar.",
+      otherClip: "Ese no es el video de este análisis. Elige el mismo.",
+      likelyClip:
+        "Dura lo mismo, pero no es el mismo archivo. Si el esqueleto no sigue a la persona, es otro video.",
     },
     another: "Revisar otro video",
   },
