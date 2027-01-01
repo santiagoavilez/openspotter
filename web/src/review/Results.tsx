@@ -4,6 +4,7 @@ import type { ResultV1 } from "../types/result";
 import type { Analysis } from "./analyze";
 import { headline, wasHardToSee } from "./calls";
 import { ClipReview } from "./ClipReview";
+import { CopyResult } from "./CopyResult";
 import { HowToFilm } from "./HowToFilm";
 import { MainFix } from "./MainFix";
 import { type PoseTrack, spanText } from "./track";
@@ -26,6 +27,7 @@ export function Results({
       <Missing result={result} track={track} />
       {children}
       <ClipReview analysis={analysis} source={file} />
+      <CopyResult result={result} />
       {wasHardToSee(result) && <HowToFilm lift={result.lift} />}
       {result.rules.status === "draft" && <p className="text-sm text-dust">{t.draft}</p>}
     </div>

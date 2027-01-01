@@ -9,6 +9,7 @@ type CoreFault<L extends Lift> = Exclude<
   Extract<ResultV1, { lift: L }>["reps"][number]["flags"][number],
   GateFlag
 >;
+export type MeasuredFault = { [L in Lift]: CoreFault<L> }[Lift];
 /** Faults the core does not measure yet. evals/faults.py keeps them in the CSV and ignores them. */
 interface ExtraFault {
   squat: "knees_in";

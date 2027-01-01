@@ -52,6 +52,9 @@ about 40 MB checked by hash, so the page only talks to the host that serves it. 
 send usage metrics to Google (never the video) and has no switch for it: the page's policy blocks that in
 the build, but not under `npm run dev`.
 
+The result can be copied as a note for openGym (`note.ts`; `tests/opengym_notes.json` keeps it equal to the
+exporter's) or as a prompt for Claude (`prompt.ts`, which takes the meaning of each number from the schema).
+
 ## Landing page
 
 `index.html` and `src/landing/`: what openspotter does, its limits and a demo, at
