@@ -59,7 +59,8 @@ exporter's) or as a prompt for Claude (`prompt.ts`, which takes the meaning of e
 
 `index.html` and `src/landing/`: what openspotter does, its limits and a demo, at
 <https://santiagoavilez.github.io/openspotter/>. The demo draws a saved result (`demo.json`) with the review
-page's own components, so nothing is analyzed there. Its clip is never committed: `scripts/page-assets.mjs`
+page's own components, so nothing is analyzed there. It plays by itself once (`useTour.ts`) and stops
+at the fault; with reduced motion it is still from the start. Its clip is never committed: `scripts/page-assets.mjs`
 downloads it from a release, checked by hash. To change it, analyze the new clip on the review page, save the
 result and the track, upload the clip and update the hash.
 

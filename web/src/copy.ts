@@ -261,6 +261,9 @@ const en = {
       "openspotter checks your squat, deadlift or bench press from a phone video and tells you the main thing to correct. Free, open source, and the video never leaves your device.",
     analyze: "Analyze a video",
     demo: "Example with a real deadlift",
+    demoWatch: "Two deadlifts. Watch the hips on the second one.",
+    demoNumbers: "The numbers of each rep",
+    demoCopy: "Take the result to openGym or Claude",
     demoMeans:
       "Two reps of a longer set. In rep 2 the hips go up first on purpose, to show the fault. The clip was already analyzed on the review page: here nothing is uploaded or analyzed.",
     lifts: "What it checks",
@@ -578,6 +581,9 @@ const es: Copy = {
       "openspotter revisa tu sentadilla, peso muerto o press de banca en un video del celular y te dice lo principal que debes corregir. Gratis, de código abierto, y el video nunca sale de tu dispositivo.",
     analyze: "Analizar un video",
     demo: "Ejemplo con un peso muerto real",
+    demoWatch: "Dos repeticiones de peso muerto. Mira la cadera en la segunda.",
+    demoNumbers: "Los números de cada repetición",
+    demoCopy: "Lleva el resultado a openGym o a Claude",
     demoMeans:
       "Dos repeticiones de una serie más larga. En la rep 2 la cadera sube primero a propósito, para mostrar la falla. El video ya se analizó en la página de revisión: aquí no se sube ni se analiza nada.",
     lifts: "Qué revisa",
