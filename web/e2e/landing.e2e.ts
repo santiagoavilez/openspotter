@@ -67,6 +67,34 @@ test("tapping a rep of the demo takes the video there, and space still scrolls",
   await expect(page.getByRole("button", { name: "Play" })).toBeVisible();
 });
 
+// A seek is over a moment before its event comes: WebKit lost what was asked for in between.
+test("the video goes to the last place asked for, not to an older one", async ({ page }) => {
+  await page.route(DEMO, (route) =>
+    route.fulfill({
+      contentType: "video/webm",
+      headers: { "accept-ranges": "bytes" },
+      body: Buffer.from(CLIP, "base64"),
+    }),
+  );
+  await page.goto("/");
+  await expect(page.getByRole("button", { name: "Play" })).toBeEnabled();
+  const video = page.locator("video");
+  await video.evaluate((el: HTMLVideoElement) => {
+    const bar = document.querySelector<HTMLInputElement>("input[type=range]");
+    const value = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value");
+    const drag = (to: number, seeking: boolean) => {
+      Object.defineProperty(el, "seeking", { value: seeking, configurable: true });
+      value?.set?.call(bar, String(to));
+      bar?.dispatchEvent(new Event("input", { bubbles: true }));
+    };
+    drag(1, false);
+    drag(2, true);
+    drag(3, false);
+  });
+  await page.waitForTimeout(500);
+  expect(await video.evaluate((el: HTMLVideoElement) => el.currentTime)).toBeCloseTo(3, 1);
+});
+
 test("a demo that did not download can be tried again", async ({ page }) => {
   let down = true;
   await page.route(DEMO, (route) =>

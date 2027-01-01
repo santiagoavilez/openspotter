@@ -102,7 +102,10 @@ export function Player({
     setTime(at);
     if (resume.current) resume.current.at = at;
     else if (el.seeking) wanted.current = at;
-    else el.currentTime = at;
+    else {
+      wanted.current = null; // `seeking` ends before its event, which would go back to an older one
+      el.currentTime = at;
+    }
   };
   const stopAt = (time: number) => {
     video.current?.pause();
