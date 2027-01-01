@@ -44,3 +44,31 @@ export const spanText = (
 /** The line to draw at a moment of the video. */
 export const lineAt = (track: PoseTrack, time: number): Point[] | null =>
   track.lines[frameAt(track, time)] ?? null;
+
+/** How far to each side of a frame `steadied` looks, in seconds. */
+const STEADY_S = 0.1;
+
+/** The mean of what is left without the highest and lowest third: one wild frame does not move it. */
+function steadyMean(values: number[]): number {
+  const cut = Math.floor(values.length / 3);
+  const kept = values.toSorted((a, b) => a - b).slice(cut, values.length - cut);
+  return kept.reduce((sum, value) => sum + value, 0) / kept.length;
+}
+
+/** The same track without the shake of the landmarks, only to draw it: the numbers are already measured. */
+export function steadied(track: PoseTrack): PoseTrack {
+  const { times } = track;
+  let first = 0;
+  let end = 0;
+  const lines = track.lines.map((line, frame) => {
+    const now = times[frame] ?? 0;
+    while ((times[first] ?? now) < now - STEADY_S - ROUNDING_S) first++;
+    while ((times[end] ?? Infinity) <= now + STEADY_S + ROUNDING_S) end++;
+    if (!line) return null;
+    const near = track.lines.slice(first, end);
+    const along = (joint: number, axis: 0 | 1) =>
+      steadyMean(near.flatMap((other) => other?.[joint]?.[axis] ?? []));
+    return line.map((_, joint): Point => [along(joint, 0), along(joint, 1)]);
+  });
+  return { ...track, lines };
+}
