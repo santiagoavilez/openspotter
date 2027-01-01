@@ -19,9 +19,9 @@ implementation. The page draws a `result.v1`, so it does not depend on where it 
   (ADR 0002).
 - **A server on the user's own computer** (`docker compose`): faster, but it needs the computer on and
   on the same network. Planned as a second way to run it.
-- **Every second frame, to halve the wait:** the pose model follows the lifter from frame to frame and
-  does it worse with fewer. On 16 real clips, three changed their number of reps, and a deadlift rep got
-  a bar drift fault it did not have (0.21 to 0.28, with the limit at 0.25).
+- **Every second frame, to halve the wait:** on 16 real clips, three changed their number of reps (one of
+  them to the right one), and a deadlift rep got a bar drift fault it did not have (0.21 to 0.28, with the
+  limit at 0.25). It may not be the fewer frames: see the last consequence.
 
 ## Consequences
 
@@ -30,3 +30,5 @@ implementation. The page draws a `result.v1`, so it does not depend on where it 
 - The browser shrinks big clips to 960 px, and reads frames with another runtime, so landmarks differ
   slightly from the command line's. A rep close to a limit can change sides: `depth_at_limit` says so.
 - MediaPipe's web version sends usage metrics to Google. The page's content security policy blocks them.
+- The pose model follows the lifter from frame to frame, so where it starts changes what it sees after.
+  The same clip without its first 0.4 s went from 7 reps to 5. Cutting the end changes nothing before it.
